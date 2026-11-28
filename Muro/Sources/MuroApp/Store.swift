@@ -3831,7 +3831,11 @@ final class AppStore: ObservableObject {
     var clearPlan: ClearPlan {
         let keep = protectedWallpaperIDs
         let playing = playingWallpaperIDs
-        let remote = Set(catalog.map(\.id))
+        // What can be downloaded again: everything with an entry on the
+        // server, the other colours of a live wallpaper included. Those have
+        // a list of their own, so checking the catalog alone called them the
+        // person's own videos that cannot be recovered (found 2026-11-28).
+        let remote = Set(items.compactMap { $0.remote == nil && !$0.isBuiltInInteractive ? nil : $0.id })
         let removed = manifest.wallpapers.filter { !keep.contains($0.id) }
         return ClearPlan(
             removed: removed,
