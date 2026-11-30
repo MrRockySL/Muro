@@ -249,6 +249,11 @@ if [[ "$EXT_VERSION" != "$VERSION" || "$EXT_BUILD" != "$BUILD" ]]; then
 fi
 echo "==> version $VERSION ($BUILD), app and extension agree"
 
+# Nothing in the bundle keeps the marks of where a file came from. The
+# welcome music carried the quarantine and where-from marks of its Pixabay
+# download, copied straight from the repo, into every build.
+xattr -cr "$APP" 2>/dev/null || true
+
 echo "==> ad-hoc codesign"
 codesign --force --sign - \
     --entitlements "$DIR/Sources/MuroWallpaperExtension/MuroWallpaperExtension.entitlements" \
