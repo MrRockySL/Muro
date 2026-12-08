@@ -48,7 +48,13 @@ struct ExploreView: View {
                 // Not a category: the live wallpapers that have colours,
                 // whatever their own category is (owner, 2026-11-27).
                 if store.colorFamily(of: item.id) == nil { return false }
-            } else if category != "All", item.category != category {
+            } else if category == "All" {
+                // Still pictures and interactive wallpapers have sections of
+                // their own, and All is for live wallpapers, which is what
+                // people come to Explore for (owner, 2026-12-01, after a
+                // tester asked how to hide the still ones).
+                if item.isStatic || item.isInteractive { return false }
+            } else if item.category != category {
                 return false
             }
             // An interactive wallpaper has no resolution or frame rate: it is
@@ -220,7 +226,7 @@ struct ExploreView: View {
 
     private var countLine: String {
         let count = filtered.count
-        if category == "All" { return LN("%@ wallpapers", count) }
+        if category == "All" { return LN("%@ live wallpapers", count) }
         if category == InteractiveWallpapers.category { return LN("%@ interactive wallpapers", count) }
         if category == HostedStatics.category { return LN("%@ static wallpapers", count) }
         if category == HostedColors.section { return LN("%@ live wallpapers with colors", count) }

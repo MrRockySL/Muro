@@ -815,7 +815,13 @@ final class AppStore: ObservableObject {
         let drop = Set(latestDropItems.map(\.id))
         // The person's own videos are not Muro's to pick; they stay in the
         // Library like everywhere else outside it.
-        let pool = items.filter { !drop.contains($0.id) && !$0.isPersonalImport && !$0.isColorVariant }
+        // Still pictures and interactive wallpapers stay in their own
+        // sections, here too: the main row on Home is live wallpapers
+        // (owner, 2026-12-01).
+        let pool = items.filter {
+            !drop.contains($0.id) && !$0.isPersonalImport && !$0.isColorVariant
+                && !$0.isStatic && !$0.isInteractive
+        }
         let today = Calendar.current.startOfDay(for: Date())
         let drawnIDs = defaults.stringArray(forKey: "pickIDs") ?? []
         let sawCatalog = !catalog.isEmpty
@@ -824,7 +830,12 @@ final class AppStore: ObservableObject {
            drawnDay == today,
            !provisional,
            drawnIDs.count >= min(AppStore.pickCount, pool.count) {
-            return drawnIDs.compactMap { item(id: $0) }
+            // Today's draw may have been made under an older rule, so it is
+            // read back through the same filter rather than trusted. Too few
+            // left and the day is drawn again.
+            let saved = drawnIDs.compactMap { item(id: $0) }
+                .filter { !$0.isStatic && !$0.isInteractive }
+            if saved.count >= min(AppStore.pickCount, pool.count) { return saved }
         }
         let drawn = Array(pool.shuffled().prefix(AppStore.pickCount))
         defaults.set(today, forKey: "pickDrawDay")
