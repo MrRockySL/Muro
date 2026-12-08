@@ -28,6 +28,10 @@ public struct WallpaperEntry: Codable, Identifiable, Equatable {
     /// Nil for every download, which is always silent, and for imports made
     /// before Muro kept sound.
     public var hasSound: Bool?
+    /// Who shared this live wallpaper with Muro (`CatalogEntry.sharedBy`):
+    /// set by `muro-import --shared-by` for publishing, and kept with a
+    /// download so its page still says so when the catalog cannot be reached.
+    public var sharedBy: String?
 
     public init(
         id: String, title: String, category: String, file: String,
@@ -37,7 +41,8 @@ public struct WallpaperEntry: Codable, Identifiable, Equatable {
         liked: Bool = false, dateAdded: Date = Date(),
         pauseAfterSeconds: Int? = nil,
         sourceFingerprint: String? = nil,
-        hasSound: Bool? = nil
+        hasSound: Bool? = nil,
+        sharedBy: String? = nil
     ) {
         self.id = id
         self.title = title
@@ -56,6 +61,7 @@ public struct WallpaperEntry: Codable, Identifiable, Equatable {
         self.pauseAfterSeconds = pauseAfterSeconds
         self.sourceFingerprint = sourceFingerprint
         self.hasSound = hasSound
+        self.sharedBy = sharedBy
     }
 
     /// Every file this wallpaper owns inside the library root. Deleting a

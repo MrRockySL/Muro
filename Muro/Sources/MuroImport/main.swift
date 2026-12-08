@@ -3,9 +3,13 @@ import MuroKit
 
 // muro-import: brings a video into the Muro library.
 //   muro-import --title "Snowy Japan" --category "Nature" [--library DIR]
-//               [--original] <video>
+//               [--original] [--shared-by NAME] <video>
 // Makes the master, a thumbnail and a p720 preview, then appends the
 // wallpaper to library.json.
+//
+// --shared-by names the person who shared the clip with Muro (their Discord
+// name); muro-publish carries it into the catalog and the app shows "Shared
+// by NAME" on the wallpaper's page.
 //
 // --original copies the source video stream instead of re-encoding it to
 // HEVC, so the master is the source picture to the bit. Use it for anything
@@ -22,6 +26,7 @@ var category: String?
 var libraryRoot = LibraryManifest.defaultRoot()
 var sourcePath: String?
 var preserveOriginal = false
+var sharedBy: String?
 
 var args = Array(CommandLine.arguments.dropFirst())
 while !args.isEmpty {
@@ -35,6 +40,11 @@ while !args.isEmpty {
         category = args.removeFirst()
     case "--original", "--no-transcode":
         preserveOriginal = true
+    case "--shared-by":
+        guard !args.isEmpty else { fail("--shared-by needs a value") }
+        let name = args.removeFirst().trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { fail("--shared-by needs a name") }
+        sharedBy = name
     case "--library":
         guard !args.isEmpty else { fail("--library needs a value") }
         libraryRoot = URL(fileURLWithPath: args.removeFirst(), isDirectory: true)
@@ -44,7 +54,7 @@ while !args.isEmpty {
 }
 
 guard let sourcePath else {
-    fail("usage: muro-import --title T --category C [--library DIR] [--original] <video>")
+    fail("usage: muro-import --title T --category C [--library DIR] [--original] [--shared-by NAME] <video>")
 }
 let source = URL(fileURLWithPath: sourcePath)
 guard FileManager.default.fileExists(atPath: source.path) else {
@@ -58,15 +68,17 @@ do {
         title: title,
         category: category ?? "Uncategorized",
         root: libraryRoot,
-        preserveOriginal: preserveOriginal
+        preserveOriginal: preserveOriginal,
+        sharedBy: sharedBy
     )
     let mb = Double(entry.sizeBytes) / 1_048_576
     let secs = Date().timeIntervalSince(started)
     print(String(
-        format: "imported \"%@\" [%@] %dx%d @%.0ffps %.0fs %.1fMB %@ (took %.1fs) id=%@",
+        format: "imported \"%@\" [%@] %dx%d @%.0ffps %.0fs %.1fMB %@ (took %.1fs) id=%@%@",
         entry.title, entry.category, entry.width, entry.height,
         entry.fps, entry.duration, mb,
-        preserveOriginal ? "original quality" : "hevc", secs, entry.id
+        preserveOriginal ? "original quality" : "hevc", secs, entry.id,
+        entry.sharedBy.map { " shared by \($0)" } ?? ""
     ))
 } catch let error as LibraryWriter.WriteError {
     // This one has a sentence written for a person. Interpolating it would

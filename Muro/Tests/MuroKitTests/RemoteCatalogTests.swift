@@ -88,6 +88,65 @@ final class RemoteCatalogTests: XCTestCase {
         XCTAssertThrowsError(try decode("{\"wallpapers\": \"not an array\"}"))
     }
 
+    // MARK: - Shared by
+
+    /// The person who shared a live wallpaper with Muro reaches the app with
+    /// it; nearly every entry has none.
+    func testSharedByDecodesAndIsAbsentByDefault() throws {
+        let shared = entryJSON(id: "tree").replacingOccurrences(
+            of: "\"title\": \"Test\"", with: "\"title\": \"Test\", \"sharedBy\": \"thoong\""
+        )
+        let catalog = try decode("{\"wallpapers\": [\(shared), \(entryJSON(id: "plain"))]}")
+        XCTAssertEqual(catalog.wallpapers[0].sharedBy, "thoong")
+        XCTAssertEqual(catalog.wallpapers[0].sharedByName, "thoong")
+        XCTAssertNil(catalog.wallpapers[1].sharedBy)
+        XCTAssertNil(catalog.wallpapers[1].sharedByName)
+    }
+
+    /// A blank name is no name: no empty "Shared by" tag.
+    func testABlankSharedByIsNoName() throws {
+        var entry = try decode("{\"wallpapers\": [\(entryJSON(id: "a"))]}").wallpapers[0]
+        entry.sharedBy = "  \n"
+        XCTAssertNil(entry.sharedByName)
+        entry.sharedBy = " Fireball "
+        XCTAssertEqual(entry.sharedByName, "Fireball")
+    }
+
+    /// muro-publish writes the whole catalog again on every drop, so the name
+    /// has to survive a round trip, and an entry without one must not grow an
+    /// empty key (the other 1,000 entries stay byte for byte as they were).
+    func testSharedBySurvivesARoundTripAndIsLeftOutWhenNil() throws {
+        var catalog = try decode("{\"wallpapers\": [\(entryJSON(id: "a")), \(entryJSON(id: "b"))]}")
+        catalog.wallpapers[0].sharedBy = "Fireball"
+        let data = try RemoteCatalog.makeEncoder().encode(catalog)
+        let again = try RemoteCatalog.makeDecoder().decode(RemoteCatalog.self, from: data)
+        XCTAssertEqual(again.wallpapers[0].sharedBy, "Fireball")
+        XCTAssertNil(again.wallpapers[1].sharedBy)
+        let text = String(decoding: data, as: UTF8.self)
+        XCTAssertEqual(text.components(separatedBy: "sharedBy").count - 1, 1)
+    }
+
+    /// A library entry carries the name from muro-import to muro-publish, and
+    /// a library.json written before the field existed still reads.
+    func testALibraryEntryKeepsSharedByAndOldLibrariesStillRead() throws {
+        let entry = WallpaperEntry(
+            id: "x", title: "Tree", category: "Christmas", file: "Masters/x.mov",
+            thumbnail: "Thumbnails/x.jpg", width: 3840, height: 2160, fps: 30,
+            duration: 13.5, sizeBytes: 1, sharedBy: "thoong"
+        )
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let again = try decoder.decode(WallpaperEntry.self, from: encoder.encode(entry))
+        XCTAssertEqual(again.sharedBy, "thoong")
+
+        var old = try JSONSerialization.jsonObject(with: encoder.encode(entry)) as! [String: Any]
+        old.removeValue(forKey: "sharedBy")
+        let read = try decoder.decode(WallpaperEntry.self, from: JSONSerialization.data(withJSONObject: old))
+        XCTAssertNil(read.sharedBy)
+    }
+
     // MARK: - Why the catalog did not arrive
     //
     // A user reported an empty Explore as "how can I view the explore

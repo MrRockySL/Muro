@@ -540,6 +540,8 @@
 "Nature@@category" = "自然";
 "Sci-fi@@category" = "SF";
 "Video Games@@category" = "ゲーム";
+"Animals@@category" = "動物";
+"Christmas@@category" = "クリスマス";
 "My Videos@@category" = "マイビデオ";
 "Other@@category" = "その他";
 "Yours@@category" = "自分のもの";
@@ -566,6 +568,7 @@
 /* Interactive wallpapers (issue #59). */
 "Interactive wallpaper. Uses more CPU and RAM than a live wallpaper. Works only on the desktop." = "インタラクティブ壁紙。ライブ壁紙よりも CPU と RAM を多く使います。デスクトップでのみ動作します。";
 "By %@" = "作者：%@";
+"Shared by %@" = "提供：%@";
 "Desktop only" = "デスクトップのみ";
 "An interactive wallpaper moves with your pointer and your Mac's sound. The lock screen and the screen saver have neither, so it plays on the desktop." = "インタラクティブ壁紙は、ポインタと Mac のサウンドに合わせて動きます。ロック画面とスクリーンセーバにはどちらもないため、デスクトップで再生されます。";
 "INTERACTIVE" = "インタラクティブ";

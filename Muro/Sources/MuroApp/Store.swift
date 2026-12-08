@@ -33,6 +33,13 @@ struct WallpaperItem: Identifiable, Equatable {
     /// apart from a download while the catalog cannot be reached (then no
     /// download has a catalog entry either).
     var isPersonalImport: Bool { remote == nil && local?.category == importedVideoCategory }
+    /// The person who shared this live wallpaper with Muro, for "Shared by"
+    /// on its page: the catalog's word, else what its download kept.
+    var sharedBy: String? {
+        if let name = remote?.sharedByName { return name }
+        let kept = local?.sharedBy?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return kept?.isEmpty == false ? kept : nil
+    }
     /// An interactive wallpaper (issue #59): a page that moves with the
     /// pointer and the Mac's sound, where a live wallpaper is a video. It
     /// plays on the desktop only, and has no size, frame rate or length.
@@ -4288,7 +4295,8 @@ func downloadRemoteWallpaper(
         height: remote.height,
         fps: remote.fps,
         duration: remote.duration,
-        sizeBytes: sizeBytes
+        sizeBytes: sizeBytes,
+        sharedBy: remote.sharedByName
     )
     try LibraryWriter.update(root: root) { manifest in
         // Re-downloading something already listed replaces its entry rather

@@ -101,10 +101,17 @@ struct PreviewView: View {
     }
 
     /// Who made an interactive wallpaper, on its page only (owner,
-    /// 2026-11-19). Muro's own say who made them too.
+    /// 2026-11-19). Muro's own say who made them too. A live wallpaper someone
+    /// shared with Muro says who shared it, in the same place (owner,
+    /// 2026-12-08).
     @ViewBuilder private func creditBadge(_ item: WallpaperItem) -> some View {
         if item.isInteractive, let author = store.interactiveAuthor(of: item.id) {
-            CreditBadge(author: author)
+            CreditBadge(label: L("By %@", author))
+                .padding(.top, 22)
+                .padding(.trailing, 24)
+                .allowsHitTesting(false)
+        } else if !item.isInteractive, let name = item.sharedBy {
+            CreditBadge(label: L("Shared by %@", name))
                 .padding(.top, 22)
                 .padding(.trailing, 24)
                 .allowsHitTesting(false)

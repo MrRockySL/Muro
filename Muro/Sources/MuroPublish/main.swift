@@ -251,7 +251,8 @@ if let r2 {
             video: URL(string: "\(base)/masters/\(entry.id).mov")!,
             thumbnail: URL(string: "\(base)/thumbs/\(entry.id).jpg")!,
             preview720: entry.previewFile != nil
-                ? URL(string: "\(base)/p720/\(entry.id).mov") : nil
+                ? URL(string: "\(base)/p720/\(entry.id).mov") : nil,
+            sharedBy: entry.sharedBy
         )
     }
 } else {
@@ -267,7 +268,8 @@ if let r2 {
             thumbnail: URL(string: base + (entry.thumbnail as NSString).lastPathComponent)!,
             preview720: entry.previewFile.map {
                 URL(string: base + ($0 as NSString).lastPathComponent)!
-            }
+            },
+            sharedBy: entry.sharedBy
         )
     }
 }
@@ -381,6 +383,9 @@ func merging(live: CatalogEntry, with published: CatalogEntry) -> CatalogEntry {
     // the whole library look brand new to every install at once — exactly
     // the bug this field exists to fix.
     result.publishedAt = live.publishedAt ?? published.publishedAt
+    // Who shared it stays unless this library names someone: a republish
+    // from a library that never had the name must not take the credit away.
+    if result.sharedBy == nil { result.sharedBy = live.sharedBy }
     return result
 }
 

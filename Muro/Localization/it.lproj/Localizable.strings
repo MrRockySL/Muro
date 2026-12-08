@@ -557,6 +557,8 @@
 "Nature@@category" = "Natura";
 "Sci-fi@@category" = "Fantascienza";
 "Video Games@@category" = "Videogiochi";
+"Animals@@category" = "Animali";
+"Christmas@@category" = "Natale";
 "My Videos@@category" = "I miei video";
 "Other@@category" = "Altro";
 "Yours@@category" = "Tuoi";
@@ -583,6 +585,7 @@
 /* Interactive wallpapers (issue #59). */
 "Interactive wallpaper. Uses more CPU and RAM than a live wallpaper. Works only on the desktop." = "Sfondo interattivo. Usa più CPU e RAM di uno sfondo animato. Funziona solo sulla scrivania.";
 "By %@" = "Di %@";
+"Shared by %@" = "Condiviso da %@";
 "Desktop only" = "Solo scrivania";
 "An interactive wallpaper moves with your pointer and your Mac's sound. The lock screen and the screen saver have neither, so it plays on the desktop." = "Uno sfondo interattivo si muove con il puntatore e con l’audio del Mac. La schermata di blocco e il salvaschermo non hanno né l’uno né l’altro, quindi funziona sulla scrivania.";
 "INTERACTIVE" = "INTERATTIVO";

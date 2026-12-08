@@ -1102,18 +1102,20 @@ struct InteractiveBadge: View {
     }
 }
 
-/// Who made an interactive wallpaper, in the top corner of its page in the
-/// gallery. The same small dark tag as `InteractiveBadge`, and only a label:
-/// nothing happens when it is clicked, and it is never on a card or on the
-/// desktop once the wallpaper is applied.
+/// Who made an interactive wallpaper ("By <name>"), or who shared a live
+/// wallpaper with Muro ("Shared by <name>"), in the top corner of its page in
+/// the gallery. The same small dark tag as `InteractiveBadge`, and only a
+/// label: nothing happens when it is clicked, and it is never on a card or on
+/// the desktop once the wallpaper is applied.
 struct CreditBadge: View {
-    let author: String
+    /// The whole line, already in the chosen language.
+    let label: String
 
     var body: some View {
         HStack(spacing: 4.5) {
             Image(systemName: "person.fill")
                 .font(.system(size: 8, weight: .bold))
-            Text(L("By %@", author))
+            Text(label)
                 .font(.system(size: 9.5, weight: .semibold))
                 .tracking(0.3)
                 .lineLimit(1)

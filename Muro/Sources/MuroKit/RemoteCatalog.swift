@@ -24,11 +24,17 @@ public struct CatalogEntry: Codable, Identifiable, Equatable {
     /// ago — a local `dateAdded` only says when *this user* downloaded it.
     /// Optional so catalogs published before the field existed still decode.
     public var publishedAt: Date?
+    /// The person who shared this live wallpaper with Muro, shown on its page
+    /// as "Shared by <name>" (owner, 2026-12-08: thoong's Christmas tree and
+    /// Fireball's Hogwarts video, both from the Discord). Shared, not made:
+    /// the clips come from elsewhere. Nil for nearly every entry, and older
+    /// copies of Muro skip the field.
+    public var sharedBy: String?
 
     public init(
         id: String, title: String, category: String, width: Int, height: Int,
         fps: Double, duration: Double, sizeBytes: Int64, video: URL, thumbnail: URL,
-        preview720: URL? = nil, publishedAt: Date? = nil
+        preview720: URL? = nil, publishedAt: Date? = nil, sharedBy: String? = nil
     ) {
         self.id = id
         self.title = title
@@ -42,6 +48,13 @@ public struct CatalogEntry: Codable, Identifiable, Equatable {
         self.thumbnail = thumbnail
         self.preview720 = preview720
         self.publishedAt = publishedAt
+        self.sharedBy = sharedBy
+    }
+
+    /// `sharedBy` as it is shown: trimmed, and nil when there is no name.
+    public var sharedByName: String? {
+        let name = sharedBy?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return name?.isEmpty == false ? name : nil
     }
 }
 
