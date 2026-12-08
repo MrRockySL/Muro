@@ -27,6 +27,7 @@
 "There is not enough space there. Your wallpapers need %@ and %@ is free." = "그곳에 공간이 충분하지 않습니다. 배경화면에 %@이(가) 필요하지만 사용 가능한 공간은 %@입니다.";
 "%@ could not be copied. Nothing was moved." = "‘%@’을(를) 복사할 수 없습니다. 아무것도 이동되지 않았습니다.";
 "The move was cancelled. Your wallpapers stayed where they were." = "이동이 취소되었습니다. 배경화면은 원래 위치에 그대로 있습니다.";
+"Pick a folder outside your %@ folder." = "‘%@’ 폴더 바깥의 폴더를 선택하십시오.";
 
 /* Apple section: light and dark */
 "Light@@look" = "라이트";
@@ -156,6 +157,8 @@
 "You can download them again any time." = "언제든지 다시 다운로드할 수 있습니다.";
 "This is your own video. Deleting it is permanent." = "직접 추가한 비디오입니다. 삭제하면 복구할 수 없습니다.";
 "These are your own videos. Deleting them is permanent." = "직접 추가한 비디오입니다. 삭제하면 복구할 수 없습니다.";
+"This is your own video. It is deleted on all your Macs, and that is permanent." = "직접 추가한 비디오입니다. 모든 Mac에서 삭제되며 복구할 수 없습니다.";
+"These are your own videos. They are deleted on all your Macs, and that is permanent." = "직접 추가한 비디오입니다. 모든 Mac에서 삭제되며 복구할 수 없습니다.";
 "%@ are your own videos, and those are permanent.#other" = "그중 %@개는 직접 추가한 비디오이며, 삭제하면 복구할 수 없습니다.";
 "LOCK SCREEN" = "잠금 화면";
 "SCREEN SAVER" = "화면 보호기";
@@ -429,7 +432,7 @@
 "Starts after %@ with no activity" = "%@ 동안 아무 활동이 없으면 시작합니다";
 "Nothing to clear. Every wallpaper here is playing, or in a playlist or an automation." = "지울 항목이 없습니다. 이곳의 모든 배경화면이 재생 중이거나 플레이리스트 또는 자동화에 포함되어 있습니다.";
 "Nothing to clear. The only wallpapers here are the ones in use." = "지울 항목이 없습니다. 이곳에는 사용 중인 배경화면만 있습니다.";
-"This removes %@ wallpapers and frees about %@.#other" = "배경화면 %@개를 제거하고 약 %@을(를) 확보합니다.";
+"This removes %@ and frees about %@." = "%@을(를) 제거하고 약 %@을(를) 확보합니다.";
 "%@ of them are from the Apple section and can be downloaded again.#other" = "그중 %@개는 Apple 섹션의 항목이며 다시 다운로드할 수 있습니다.";
 "The %@ in use stay.#=1" = "재생 중인 1개는 유지됩니다.";
 "The %@ in use stay.#other" = "사용 중인 %@개는 유지됩니다.";
@@ -603,3 +606,71 @@
 "Pink@@color" = "분홍";
 "Gold@@color" = "골드";
 "Green@@color" = "초록";
+
+/* Cloud sync: Settings > Sync, its cards and the Delete card with sync on (2026-11-24). */
+"SYNC" = "동기화";
+"Sync with Your Cloud" = "클라우드와 동기화";
+"Keep Muro the same on all your Macs" = "모든 Mac에서 Muro를 똑같이 유지합니다";
+"Sync Folder" = "동기화 폴더";
+"Your Macs" = "내 Mac";
+"Only this Mac so far" = "아직 이 Mac뿐입니다";
+"This Mac and %@" = "이 Mac 및 %@";
+"1 Mac" = "Mac 1대";
+"%@ Macs#other" = "Mac %@대";
+"Getting ready" = "준비 중";
+"Synced just now" = "방금 동기화됨";
+"Synced %@" = "%@ 동기화됨";
+"Syncing %@ of %@" = "동기화 중(%@/%@)";
+"Waiting for %@ to download your files" = "%@에서 파일을 다운로드하기를 기다리는 중";
+"The Muro Sync folder is missing. Is %@ running?" = "‘Muro Sync’ 폴더가 없습니다. %@이(가) 실행 중입니까?";
+"The Muro Sync folder is missing." = "‘Muro Sync’ 폴더가 없습니다.";
+"Muro on another Mac is newer. Update Muro to keep syncing." = "다른 Mac의 Muro가 더 최신입니다. 계속 동기화하려면 Muro를 업데이트하십시오.";
+"There is not enough space on this Mac for your own live wallpapers. They need %@." = "이 Mac에 내 라이브 배경화면을 저장할 공간이 부족합니다. %@이(가) 필요합니다.";
+"Could not sync: %@" = "동기화할 수 없음: %@";
+"%@ is full, so your other Macs cannot get changes from this Mac." = "%@이(가) 가득 차서 다른 Mac에서 이 Mac의 변경 사항을 받을 수 없습니다.";
+"%@ cannot upload this Mac's changes. Check that it is not full and that this Mac is online." = "%@에서 이 Mac의 변경 사항을 업로드할 수 없습니다. 저장 공간이 가득 차지 않았는지, 이 Mac이 온라인 상태인지 확인하십시오.";
+"This Mac is offline. Muro syncs as soon as it is back." = "이 Mac이 오프라인입니다. 연결되면 바로 동기화합니다.";
+"Waiting for %@ to upload this Mac's changes." = "%@에서 이 Mac의 변경 사항을 업로드하기를 기다리는 중입니다.";
+"%@ could not upload: %@" = "%@에서 업로드할 수 없음: %@";
+"Stop syncing on this Mac?" = "이 Mac에서 동기화를 중단하겠습니까?";
+"Stop Syncing" = "동기화 중단";
+"This Mac keeps everything it has. Your other Macs keep syncing, and your cloud folder stays." = "이 Mac에 있는 항목은 모두 그대로 유지됩니다. 다른 Mac은 계속 동기화되며 클라우드 폴더도 그대로 남습니다.";
+"Sync Here" = "여기에서 동기화";
+"Pick a folder outside the one Muro uses for its own files." = "Muro가 자체 파일에 사용하는 폴더 바깥의 폴더를 선택하십시오.";
+"If macOS asks if Muro can use the folder, click Allow." = "macOS에서 Muro가 폴더를 사용해도 되는지 물으면 ‘허용’을 클릭하십시오.";
+"Muro cannot save files in this folder. Pick another one, like My Drive in Google Drive." = "Muro가 이 폴더에 파일을 저장할 수 없습니다. Google Drive의 ‘내 드라이브’ 등 다른 폴더를 선택하십시오.";
+"Choose Folder" = "폴더 선택";
+"Muro Sync is already here" = "Muro Sync가 이미 있습니다";
+"Found %@." = "%@을(를) 찾았습니다.";
+"Found %@, last synced %@." = "%@을(를) 찾았습니다. 마지막 동기화: %@.";
+"This Mac, before" = "이 Mac(이전)";
+"This Mac joins it, and nothing is deleted." = "이 Mac이 합류하며 아무것도 삭제되지 않습니다.";
+"Your settings come from your other Macs." = "설정은 다른 Mac에서 가져옵니다.";
+"Combine and Sync" = "병합 후 동기화";
+"It is deleted on all your Macs. You can download it again any time." = "모든 Mac에서 삭제됩니다. 언제든지 다시 다운로드할 수 있습니다.";
+"They are deleted on all your Macs. You can download them again any time." = "모든 Mac에서 삭제됩니다. 언제든지 다시 다운로드할 수 있습니다.";
+"It is removed from this Mac only. You can download it again any time." = "이 Mac에서만 제거됩니다. 언제든지 다시 다운로드할 수 있습니다.";
+"They are removed from this Mac only. You can download them again any time." = "이 Mac에서만 제거됩니다. 언제든지 다시 다운로드할 수 있습니다.";
+"%@ of them are your own videos. They stay in your cloud folder, so you can download them again.#other" = "그중 %@개는 직접 추가한 비디오입니다. 클라우드 폴더에 남아 있으므로 다시 다운로드할 수 있습니다.";
+"Pick a folder in iCloud Drive, Google Drive, OneDrive, Dropbox or any cloud you use. Every Mac that picks the same folder gets the same Muro." = "iCloud Drive, Google Drive, OneDrive, Dropbox 등 사용하는 클라우드에서 폴더를 선택하십시오. 같은 폴더를 선택한 모든 Mac에서 Muro가 똑같아집니다.";
+"Same likes, playlists, Library and settings on both. Each Mac still plays its own live wallpaper." = "두 Mac의 즐겨찾기, 플레이리스트, 보관함 및 설정이 같습니다. 화면의 라이브 배경화면은 Mac마다 따로 재생됩니다.";
+"Pick a folder in any cloud you use, like iCloud Drive, Google Drive, OneDrive or Dropbox. Muro makes a folder called %@ in it." = "iCloud Drive, Google Drive, OneDrive, Dropbox 등 사용하는 클라우드에서 폴더를 선택하십시오. Muro가 그 안에 ‘%@’ 폴더를 만듭니다.";
+
+/* Cloud sync: live wallpapers on this Mac, 2026-11-28 */
+"Live Wallpapers on This Mac" = "이 Mac의 라이브 배경화면";
+"Every one from your other Macs. Using %@." = "다른 Mac의 배경화면 전부. %@ 사용 중.";
+"Only the ones this Mac plays, to save space. Using %@." = "이 Mac에서 재생하는 것만, 공간 절약. %@ 사용 중.";
+"All" = "모두";
+"Only when this Mac plays them" = "이 Mac에서 재생할 때만";
+"When Played" = "재생할 때";
+"From your other Macs" = "다른 Mac에서";
+"Download all to this Mac" = "모두 이 Mac에 다운로드";
+"Ready to play, even offline" = "오프라인에서도 바로 재생할 수 있습니다";
+"Saves space on this Mac" = "이 Mac의 공간을 절약합니다";
+"ON YOUR OTHER MACS" = "다른 Mac에 있음";
+"On your other Macs" = "다른 Mac에 있음";
+"Downloading %@" = "다운로드 중 %@";
+"Download %@" = "다운로드 %@";
+"%@ live wallpapers#other" = "라이브 배경화면 %@개";
+"%@ still pictures#other" = "정지 이미지 %@개";
+"%@, %@" = "%@, %@";

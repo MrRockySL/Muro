@@ -38,6 +38,10 @@ enum SettingsIcon {
     /// Community (2026-11-13): Discord's own logo, outlined and softly filled
     /// like every other glyph, on Discord's blurple.
     case community
+    /// Sync with Your Cloud (2026-11-24): a cloud holding two round arrows,
+    /// idea A of the three in the Muro Figma file, on a sky blue no other row
+    /// uses. Same grid and rules.
+    case sync
 
     /// The tile's colour. Nil for the replay arrow, which has no tile.
     var tint: Color? {
@@ -65,6 +69,7 @@ enum SettingsIcon {
         case .sound: return Color(hex: 0xE763FF)
         case .language: return Color(hex: 0x3F9BFF)
         case .community: return Color(hex: 0x5865F2)
+        case .sync: return Color(hex: 0x5AB4FF)
         }
     }
 
@@ -94,6 +99,7 @@ enum SettingsIcon {
         case .sound: return Color(hex: 0xF3B1FF)
         case .language: return Color(hex: 0x9FCDFF)
         case .community: return Color(hex: 0xACB2F8)
+        case .sync: return Color(hex: 0xADDAFF)
         }
     }
 
@@ -120,6 +126,39 @@ enum SettingsIcon {
                            style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
         }
         switch self {
+        case .sync:
+            // Three round lobes (the arcs of circles at 5.4,11.35 r3.15,
+            // 9,8.4 r4.4 and 12.75,11.6 r2.9) on a flat base at 14.5, written
+            // as curves; two arrows chasing each other round 9.05,10.55.
+            let cloud = Path { p in
+                p.move(to: pt(5.4, 14.5))
+                p.addCurve(to: pt(2.276, 11.753), control1: pt(3.816, 14.5), control2: pt(2.478, 13.324))
+                p.addCurve(to: pt(4.601, 8.303), control1: pt(2.073, 10.182), control2: pt(3.069, 8.705))
+                p.addCurve(to: pt(6.965, 4.499), control1: pt(4.636, 6.699), control2: pt(5.542, 5.241))
+                p.addCurve(to: pt(11.437, 4.737), control1: pt(8.388, 3.757), control2: pt(10.101, 3.848))
+                p.addCurve(to: pt(13.384, 8.77), control1: pt(12.773, 5.626), control2: pt(13.519, 7.171))
+                p.addCurve(to: pt(15.632, 11.919), control1: pt(14.826, 9.093), control2: pt(15.795, 10.45))
+                p.addCurve(to: pt(12.75, 14.5), control1: pt(15.47, 13.388), control2: pt(14.228, 14.5))
+                p.closeSubpath()
+            }
+            fill(cloud, soft: true)
+            stroke(cloud)
+            stroke(Path { p in
+                p.move(to: pt(6.748, 9.712))
+                p.addCurve(to: pt(8.943, 8.102), control1: pt(7.087, 8.781), control2: pt(7.953, 8.146))
+                p.addCurve(to: pt(11.27, 9.515), control1: pt(9.933, 8.059), control2: pt(10.852, 8.616))
+                p.move(to: pt(11.665, 8.224))
+                p.addLine(to: pt(11.27, 9.515))
+                p.addLine(to: pt(10.028, 8.987))
+            }, width: 1.25)
+            stroke(Path { p in
+                p.move(to: pt(11.352, 11.388))
+                p.addCurve(to: pt(9.157, 12.998), control1: pt(11.013, 12.319), control2: pt(10.147, 12.954))
+                p.addCurve(to: pt(6.83, 11.585), control1: pt(8.167, 13.041), control2: pt(7.248, 12.484))
+                p.move(to: pt(6.435, 12.876))
+                p.addLine(to: pt(6.83, 11.585))
+                p.addLine(to: pt(8.072, 12.113))
+            }, width: 1.25)
         case .community:
             // 16 wide on the 18 point grid, centred; the eyes are holes.
             let logo = discordLogoPath(in: CGRect(x: 1, y: 1, width: 16, height: 16))

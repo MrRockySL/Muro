@@ -179,6 +179,22 @@ final class DownloadFolderTests: XCTestCase {
         }
     }
 
+    /// The Download Folder may not go into the folder cloud sync uses, or
+    /// every Mac would see the videos, and a sweep of the Download Folder
+    /// would reach sync's own files.
+    func testThePlaceSyncUsesIsRefused() throws {
+        try addVideos(["a.mov"], to: masters)
+        let cloud = try place("Google Drive")
+        let sync = try SyncFolder.prepare(picked: cloud, library: root)
+        XCTAssertThrowsError(try DownloadFolder.move(root: root, into: sync, avoiding: sync)) { error in
+            XCTAssertEqual(error as? DownloadFolder.MoveError, .insideSyncFolder)
+        }
+        // Beside it is fine.
+        try DownloadFolder.move(root: root, into: cloud, avoiding: sync)
+        XCTAssertEqual(DownloadFolder.location(root: root),
+                       .custom(cloud.appendingPathComponent(DownloadFolder.folderName, isDirectory: true)))
+    }
+
     func testTheSamePlaceTwiceSaysSo() throws {
         let drive = try place("Drive")
         try DownloadFolder.move(root: root, into: drive)

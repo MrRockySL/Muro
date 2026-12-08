@@ -27,6 +27,7 @@
 "There is not enough space there. Your wallpapers need %@ and %@ is free." = "Não há espaço suficiente ali. Suas imagens de fundo precisam de %@ e há %@ livres.";
 "%@ could not be copied. Nothing was moved." = "Não foi possível copiar “%@”. Nada foi movido.";
 "The move was cancelled. Your wallpapers stayed where they were." = "A transferência foi cancelada. Suas imagens de fundo ficaram onde estavam.";
+"Pick a folder outside your %@ folder." = "Escolha uma pasta fora da sua pasta “%@”.";
 
 /* Apple section: light and dark */
 "Light@@look" = "Clara";
@@ -168,6 +169,8 @@
 "You can download them again any time." = "Você pode baixá-las de novo quando quiser.";
 "This is your own video. Deleting it is permanent." = "Este é um vídeo seu. Apagá-lo é permanente.";
 "These are your own videos. Deleting them is permanent." = "Estes são vídeos seus. Apagá-los é permanente.";
+"This is your own video. It is deleted on all your Macs, and that is permanent." = "Este é um vídeo seu. Ele será apagado em todos os seus Macs, e isso é permanente.";
+"These are your own videos. They are deleted on all your Macs, and that is permanent." = "Estes são vídeos seus. Eles serão apagados em todos os seus Macs, e isso é permanente.";
 "%@ are your own videos, and those are permanent.#one" = "%@ é um vídeo seu, e apagá-lo é permanente.";
 "%@ are your own videos, and those are permanent.#other" = "%@ são vídeos seus, e apagá-los é permanente.";
 "LOCK SCREEN" = "TELA BLOQUEADA";
@@ -446,8 +449,7 @@
 "Starts after %@ with no activity" = "Inicia após %@ sem atividade";
 "Nothing to clear. Every wallpaper here is playing, or in a playlist or an automation." = "Nada para limpar. Todas as imagens de fundo aqui estão tocando ou estão em uma playlist ou automação.";
 "Nothing to clear. The only wallpapers here are the ones in use." = "Nada para limpar. As únicas imagens de fundo aqui são as que estão em uso.";
-"This removes %@ wallpapers and frees about %@.#one" = "Isso remove %@ imagem de fundo e libera cerca de %@.";
-"This removes %@ wallpapers and frees about %@.#other" = "Isso remove %@ imagens de fundo e libera cerca de %@.";
+"This removes %@ and frees about %@." = "Isso remove %@ e libera cerca de %@.";
 "%@ of them are from the Apple section and can be downloaded again.#one" = "%@ delas é da seção Apple e pode ser baixada de novo.";
 "%@ of them are from the Apple section and can be downloaded again.#other" = "%@ delas são da seção Apple e podem ser baixadas de novo.";
 "The %@ in use stay.#=1" = "A que está tocando fica.";
@@ -632,3 +634,75 @@
 "Pink@@color" = "Rosa";
 "Gold@@color" = "Dourado";
 "Green@@color" = "Verde";
+
+/* Cloud sync: Settings > Sync, its cards and the Delete card with sync on (2026-11-24). */
+"SYNC" = "SINCRONIZAÇÃO";
+"Sync with Your Cloud" = "Sincronizar com Sua Nuvem";
+"Keep Muro the same on all your Macs" = "Mantenha o Muro igual em todos os seus Macs";
+"Sync Folder" = "Pasta de Sincronização";
+"Your Macs" = "Seus Macs";
+"Only this Mac so far" = "Por enquanto, só este Mac";
+"This Mac and %@" = "Este Mac e %@";
+"1 Mac" = "1 Mac";
+"%@ Macs#one" = "%@ Mac";
+"%@ Macs#other" = "%@ Macs";
+"Getting ready" = "Preparando";
+"Synced just now" = "Sincronizado agora mesmo";
+"Synced %@" = "Sincronizado %@";
+"Syncing %@ of %@" = "Sincronizando %@ de %@";
+"Waiting for %@ to download your files" = "Aguardando o %@ baixar seus arquivos";
+"The Muro Sync folder is missing. Is %@ running?" = "A pasta “Muro Sync” não foi encontrada. O %@ está aberto?";
+"The Muro Sync folder is missing." = "A pasta “Muro Sync” não foi encontrada.";
+"Muro on another Mac is newer. Update Muro to keep syncing." = "O Muro está mais novo em outro Mac. Atualize o Muro para continuar sincronizando.";
+"There is not enough space on this Mac for your own live wallpapers. They need %@." = "Não há espaço suficiente neste Mac para suas próprias imagens de fundo animadas. Elas precisam de %@.";
+"Could not sync: %@" = "Não foi possível sincronizar: %@";
+"%@ is full, so your other Macs cannot get changes from this Mac." = "O %@ está cheio, então seus outros Macs não recebem as alterações deste Mac.";
+"%@ cannot upload this Mac's changes. Check that it is not full and that this Mac is online." = "O %@ não consegue enviar as alterações deste Mac. Verifique se ele não está cheio e se este Mac está online.";
+"This Mac is offline. Muro syncs as soon as it is back." = "Este Mac está offline. O Muro sincroniza assim que ele voltar.";
+"Waiting for %@ to upload this Mac's changes." = "Esperando o %@ enviar as alterações deste Mac.";
+"%@ could not upload: %@" = "O %@ não conseguiu enviar os arquivos: %@";
+"Stop syncing on this Mac?" = "Parar de sincronizar neste Mac?";
+"Stop Syncing" = "Parar de Sincronizar";
+"This Mac keeps everything it has. Your other Macs keep syncing, and your cloud folder stays." = "Este Mac mantém tudo o que tem. Seus outros Macs continuam sincronizando, e a sua pasta na nuvem continua lá.";
+"Sync Here" = "Sincronizar Aqui";
+"Pick a folder outside the one Muro uses for its own files." = "Escolha uma pasta fora da que o Muro usa para os próprios arquivos.";
+"If macOS asks if Muro can use the folder, click Allow." = "Se o macOS perguntar se o Muro pode usar a pasta, clique em “Permitir”.";
+"Muro cannot save files in this folder. Pick another one, like My Drive in Google Drive." = "O Muro não pode salvar arquivos nesta pasta. Escolha outra, como “Meu Drive” no Google Drive.";
+"Choose Folder" = "Escolher Pasta";
+"Muro Sync is already here" = "O Muro Sync já está aqui";
+"Found %@." = "Encontrado: %@.";
+"Found %@, last synced %@." = "Encontrado: %@, última sincronização %@.";
+"This Mac, before" = "Este Mac, antes";
+"This Mac joins it, and nothing is deleted." = "Este Mac entra, e nada é apagado.";
+"Your settings come from your other Macs." = "Seus ajustes vêm dos seus outros Macs.";
+"Combine and Sync" = "Combinar e Sincronizar";
+"It is deleted on all your Macs. You can download it again any time." = "Ela será apagada em todos os seus Macs. Você pode baixá-la de novo quando quiser.";
+"They are deleted on all your Macs. You can download them again any time." = "Elas serão apagadas em todos os seus Macs. Você pode baixá-las de novo quando quiser.";
+"It is removed from this Mac only. You can download it again any time." = "Ela será removida só deste Mac. Você pode baixá-la de novo quando quiser.";
+"They are removed from this Mac only. You can download them again any time." = "Elas serão removidas só deste Mac. Você pode baixá-las de novo quando quiser.";
+"%@ of them are your own videos. They stay in your cloud folder, so you can download them again.#one" = "%@ delas é um vídeo seu. Ele fica na sua pasta na nuvem, então você pode baixá-lo de novo.";
+"%@ of them are your own videos. They stay in your cloud folder, so you can download them again.#other" = "%@ delas são vídeos seus. Eles ficam na sua pasta na nuvem, então você pode baixá-los de novo.";
+"Pick a folder in iCloud Drive, Google Drive, OneDrive, Dropbox or any cloud you use. Every Mac that picks the same folder gets the same Muro." = "Escolha uma pasta no iCloud Drive, Google Drive, OneDrive, Dropbox ou em qualquer nuvem que você usa. Todo Mac que escolher a mesma pasta terá o mesmo Muro.";
+"Same likes, playlists, Library and settings on both. Each Mac still plays its own live wallpaper." = "Os mesmos favoritos, playlists, biblioteca e ajustes nos dois. Cada Mac continua mostrando a própria imagem de fundo animada.";
+"Pick a folder in any cloud you use, like iCloud Drive, Google Drive, OneDrive or Dropbox. Muro makes a folder called %@ in it." = "Escolha uma pasta em qualquer nuvem que você usa, como iCloud Drive, Google Drive, OneDrive ou Dropbox. O Muro cria nela uma pasta chamada “%@”.";
+
+/* Cloud sync: live wallpapers on this Mac, 2026-11-28 */
+"Live Wallpapers on This Mac" = "Imagens de fundo animadas neste Mac";
+"Every one from your other Macs. Using %@." = "Todas as dos seus outros Macs. Usa %@.";
+"Only the ones this Mac plays, to save space. Using %@." = "Só as que este Mac reproduz, para poupar espaço. Usa %@.";
+"All" = "Todas";
+"Only when this Mac plays them" = "Só quando este Mac as reproduz";
+"When Played" = "Ao reproduzir";
+"From your other Macs" = "Dos seus outros Macs";
+"Download all to this Mac" = "Baixar todas neste Mac";
+"Ready to play, even offline" = "Prontas para reproduzir, mesmo offline";
+"Saves space on this Mac" = "Economiza espaço neste Mac";
+"ON YOUR OTHER MACS" = "NOS SEUS OUTROS MACS";
+"On your other Macs" = "Nos seus outros Macs";
+"Downloading %@" = "Baixando %@";
+"Download %@" = "Baixar %@";
+"%@ live wallpapers#one" = "%@ imagem de fundo animada";
+"%@ live wallpapers#other" = "%@ imagens de fundo animadas";
+"%@ still pictures#one" = "%@ imagem estática";
+"%@ still pictures#other" = "%@ imagens estáticas";
+"%@, %@" = "%@, %@";

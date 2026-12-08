@@ -28,6 +28,7 @@
 "There is not enough space there. Your wallpapers need %@ and %@ is free." = "Там недостаточно места. Вашим обоям нужно %@, а свободно %@.";
 "%@ could not be copied. Nothing was moved." = "Не удалось скопировать «%@». Ничего не перемещено.";
 "The move was cancelled. Your wallpapers stayed where they were." = "Перемещение отменено. Ваши обои остались на прежнем месте.";
+"Pick a folder outside your %@ folder." = "Выберите папку вне вашей папки «%@».";
 
 /* Apple section: light and dark */
 "Light@@look" = "Светлые";
@@ -163,6 +164,8 @@
 "You can download them again any time." = "Их можно загрузить снова в любое время.";
 "This is your own video. Deleting it is permanent." = "Это ваше собственное видео. Удаление необратимо.";
 "These are your own videos. Deleting them is permanent." = "Это ваши собственные видео. Удаление необратимо.";
+"This is your own video. It is deleted on all your Macs, and that is permanent." = "Это ваше собственное видео. Оно будет удалено на всех ваших Mac, и это необратимо.";
+"These are your own videos. They are deleted on all your Macs, and that is permanent." = "Это ваши собственные видео. Они будут удалены на всех ваших Mac, и это необратимо.";
 "%@ are your own videos, and those are permanent.#other" = "Ваших собственных видео среди них: %@. Их удаление необратимо.";
 "LOCK SCREEN" = "ЭКРАН БЛОКИРОВКИ";
 "SCREEN SAVER" = "ЗАСТАВКА";
@@ -442,7 +445,7 @@
 "Starts after %@ with no activity" = "Запускается через %@ бездействия";
 "Nothing to clear. Every wallpaper here is playing, or in a playlist or an automation." = "Очищать нечего. Все обои здесь воспроизводятся или входят в плейлист либо автоматизацию.";
 "Nothing to clear. The only wallpapers here are the ones in use." = "Очищать нечего. Здесь только используемые обои.";
-"This removes %@ wallpapers and frees about %@.#other" = "Будет удалено обоев: %@. Освободится около %@.";
+"This removes %@ and frees about %@." = "Будет удалено: %@. Освободится около %@.";
 "%@ of them are from the Apple section and can be downloaded again.#other" = "Из раздела Apple: %@, их можно загрузить снова.";
 "The %@ in use stay.#=1" = "Обои, которые сейчас воспроизводятся, останутся.";
 "The %@ in use stay.#other" = "Используемые обои (%@) останутся.";
@@ -625,3 +628,71 @@
 "Pink@@color" = "Розовый";
 "Gold@@color" = "Золотой";
 "Green@@color" = "Зелёный";
+
+/* Cloud sync: Settings > Sync, its cards and the Delete card with sync on (2026-11-24). */
+"SYNC" = "СИНХРОНИЗАЦИЯ";
+"Sync with Your Cloud" = "Синхронизация через ваше облако";
+"Keep Muro the same on all your Macs" = "Muro будет одинаковым на всех ваших Mac";
+"Sync Folder" = "Папка синхронизации";
+"Your Macs" = "Ваши Mac";
+"Only this Mac so far" = "Пока только этот Mac";
+"This Mac and %@" = "Этот Mac и %@";
+"1 Mac" = "1 Mac";
+"%@ Macs#other" = "%@ Mac";
+"Getting ready" = "Подготовка";
+"Synced just now" = "Только что синхронизировано";
+"Synced %@" = "Синхронизировано %@";
+"Syncing %@ of %@" = "Синхронизация: %@ из %@";
+"Waiting for %@ to download your files" = "Ожидание, пока %@ загрузит ваши файлы";
+"The Muro Sync folder is missing. Is %@ running?" = "Папка «Muro Sync» не найдена. Запущен ли %@?";
+"The Muro Sync folder is missing." = "Папка «Muro Sync» не найдена.";
+"Muro on another Mac is newer. Update Muro to keep syncing." = "На другом Mac установлена более новая версия Muro. Обновите Muro, чтобы продолжить синхронизацию.";
+"There is not enough space on this Mac for your own live wallpapers. They need %@." = "На этом Mac недостаточно места для ваших собственных живых обоев. Нужно %@.";
+"Could not sync: %@" = "Не удалось синхронизировать: %@";
+"%@ is full, so your other Macs cannot get changes from this Mac." = "%@ заполнен, поэтому другие ваши Mac не получают изменения с этого Mac.";
+"%@ cannot upload this Mac's changes. Check that it is not full and that this Mac is online." = "%@ не может отправить изменения с этого Mac. Проверьте, не заполнено ли хранилище и подключен ли этот Mac к интернету.";
+"This Mac is offline. Muro syncs as soon as it is back." = "Этот Mac не в сети. Muro синхронизирует, как только связь вернётся.";
+"Waiting for %@ to upload this Mac's changes." = "Ожидание: %@ ещё не отправил изменения с этого Mac.";
+"%@ could not upload: %@" = "%@ не удалось отправить файлы: %@";
+"Stop syncing on this Mac?" = "Остановить синхронизацию на этом Mac?";
+"Stop Syncing" = "Остановить синхронизацию";
+"This Mac keeps everything it has. Your other Macs keep syncing, and your cloud folder stays." = "На этом Mac всё останется как есть. Другие ваши Mac продолжат синхронизацию, а папка в облаке сохранится.";
+"Sync Here" = "Синхронизировать здесь";
+"Pick a folder outside the one Muro uses for its own files." = "Выберите папку за пределами той, которую Muro использует для своих файлов.";
+"If macOS asks if Muro can use the folder, click Allow." = "Если macOS спросит, может ли Muro использовать папку, нажмите «Разрешить».";
+"Muro cannot save files in this folder. Pick another one, like My Drive in Google Drive." = "Muro не может сохранять файлы в этой папке. Выберите другую, например «Мой диск» в Google Drive.";
+"Choose Folder" = "Выбрать папку";
+"Muro Sync is already here" = "Muro Sync уже здесь";
+"Found %@." = "Найдено: %@.";
+"Found %@, last synced %@." = "Найдено: %@, последняя синхронизация %@.";
+"This Mac, before" = "Этот Mac, ранее";
+"This Mac joins it, and nothing is deleted." = "Этот Mac присоединится, и ничего не будет удалено.";
+"Your settings come from your other Macs." = "Настройки будут взяты с других ваших Mac.";
+"Combine and Sync" = "Объединить и синхронизировать";
+"It is deleted on all your Macs. You can download it again any time." = "Обои будут удалены на всех ваших Mac. Их можно загрузить снова в любое время.";
+"They are deleted on all your Macs. You can download them again any time." = "Обои будут удалены на всех ваших Mac. Их можно загрузить снова в любое время.";
+"It is removed from this Mac only. You can download it again any time." = "Обои будут удалены только с этого Mac. Их можно загрузить снова в любое время.";
+"They are removed from this Mac only. You can download them again any time." = "Обои будут удалены только с этого Mac. Их можно загрузить снова в любое время.";
+"%@ of them are your own videos. They stay in your cloud folder, so you can download them again.#other" = "Ваших собственных видео среди них: %@. Они останутся в папке в облаке, и их можно будет загрузить снова.";
+"Pick a folder in iCloud Drive, Google Drive, OneDrive, Dropbox or any cloud you use. Every Mac that picks the same folder gets the same Muro." = "Выберите папку в iCloud Drive, Google Drive, OneDrive, Dropbox или любом другом облаке, которым вы пользуетесь. На всех Mac, где выбрана эта папка, Muro будет одинаковым.";
+"Same likes, playlists, Library and settings on both. Each Mac still plays its own live wallpaper." = "На обоих одинаковые избранное, плейлисты, медиатека и настройки. На каждом Mac по-прежнему свои живые обои.";
+"Pick a folder in any cloud you use, like iCloud Drive, Google Drive, OneDrive or Dropbox. Muro makes a folder called %@ in it." = "Выберите папку в облаке, которым вы пользуетесь, например iCloud Drive, Google Drive, OneDrive или Dropbox. Muro создаст в ней папку «%@».";
+
+/* Cloud sync: live wallpapers on this Mac, 2026-11-28 */
+"Live Wallpapers on This Mac" = "Живые обои на этом Mac";
+"Every one from your other Macs. Using %@." = "Все обои с других ваших Mac. Занято %@.";
+"Only the ones this Mac plays, to save space. Using %@." = "Только те, что воспроизводит этот Mac, чтобы сэкономить место. Занято %@.";
+"All" = "Все";
+"Only when this Mac plays them" = "Только когда этот Mac их воспроизводит";
+"When Played" = "При показе";
+"From your other Macs" = "С других ваших Mac";
+"Download all to this Mac" = "Загрузить все на этот Mac";
+"Ready to play, even offline" = "Готовы к показу, даже без интернета";
+"Saves space on this Mac" = "Экономит место на этом Mac";
+"ON YOUR OTHER MACS" = "НА ДРУГИХ ВАШИХ MAC";
+"On your other Macs" = "На других ваших Mac";
+"Downloading %@" = "Загрузка %@";
+"Download %@" = "Загрузить (%@)";
+"%@ live wallpapers#other" = "Живых обоев: %@";
+"%@ still pictures#other" = "Неподвижных изображений: %@";
+"%@, %@" = "%@, %@";

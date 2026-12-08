@@ -460,14 +460,20 @@ final class AppStore: ObservableObject {
         recentIDs = defaults.stringArray(forKey: "recents") ?? []
         scheduler.apply = { [weak self] id in
             guard let self, let item = self.item(id: id) else { return }
+            // Not on this Mac, which keeps only what it plays: it comes first.
+            if SyncController.shared.bringsHereFirst(item, on: .desktop) { return }
             self.setWallpaper(item, mode: self.defaultMode(for: item), fromSchedule: true)
         }
         scheduler.currentIDForOrdering = { [weak self] in self?.currentAppliedID }
-        for (placeScheduler, role) in [
-            (lockScheduler, AppleWallpaperStore.Surface.desktop),
-            (saverScheduler, AppleWallpaperStore.Surface.screenSaver),
+        for (placeScheduler, role, place) in [
+            (lockScheduler, AppleWallpaperStore.Surface.desktop, SchedulePlace.lockScreen),
+            (saverScheduler, AppleWallpaperStore.Surface.screenSaver, SchedulePlace.screenSaver),
         ] {
-            placeScheduler.apply = { [weak self] id in self?.showScheduledStep(id, on: role) }
+            placeScheduler.apply = { [weak self] id in
+                guard let self else { return }
+                if let item = self.item(id: id), SyncController.shared.bringsHereFirst(item, on: place) { return }
+                self.showScheduledStep(id, on: role)
+            }
             placeScheduler.currentIDForOrdering = { [weak self] in
                 self?.lockScreen.rotationWallpaperID(role)
             }
@@ -489,7 +495,10 @@ final class AppStore: ObservableObject {
         // at once: WallpaperAgent has just been restarted, and what it names
         // as a display's picture is only true once it is back.
         lockScreen.onLockScreensChanged = { [weak self] in
-            DispatchQueue.main.async { self?.reconcileDesktopStillsSoon() }
+            DispatchQueue.main.async {
+                self?.reconcileDesktopStillsSoon()
+                SyncController.shared.usageChanged()
+            }
         }
         if !lockScreen.isAvailable { applySurface = .desktop }
         // Seed the default so the Settings field shows the real URL instead
@@ -523,6 +532,9 @@ final class AppStore: ObservableObject {
         Task { await refreshHostedStatics() }
         Task { await refreshHostedColors() }
         Task { await checkForUpdatesIfDue() }
+        // Cloud sync: off by default, and while it is off it touches no
+        // folder. Started once this init is over, since it reads the store.
+        DispatchQueue.main.async { SyncController.shared.start() }
         // Reads Apple's wallpaper plists and may run pluginkit and restart
         // WallpaperAgent, so it must never sit on the launch path.
         let heal = Task { await lockScreen.healIfNeeded() }
@@ -621,6 +633,9 @@ final class AppStore: ObservableObject {
     func staticFilesChanged() {
         invalidateItemCache()
         objectWillChange.send()
+        // They are in the synced Library list, kept as files rather than in
+        // `library.json`, so the manifest's change never tells sync.
+        SyncController.shared.localChanged()
     }
 
     var items: [WallpaperItem] {
@@ -995,6 +1010,9 @@ final class AppStore: ObservableObject {
         }
         // Only on a change: this runs on every write to the library folder.
         if playing != nowPlaying { nowPlaying = playing }
+        // A playlist started, stopped or changed: what this Mac plays. Later,
+        // since this also runs while the store itself starts.
+        DispatchQueue.main.async { SyncController.shared.usageChanged() }
     }
 
     /// The desktop's is the scheduler Muro always had. The lock screen and the
@@ -2173,6 +2191,14 @@ final class AppStore: ObservableObject {
         }
     }
 
+    /// A live wallpaper of the person's own, renamed on another Mac.
+    func setTitle(_ title: String, for item: WallpaperItem) {
+        write { manifest in
+            guard let index = manifest.wallpapers.firstIndex(where: { $0.id == item.id }) else { return }
+            manifest.wallpapers[index].title = title
+        }
+    }
+
     func setAutoPauseFullScreen(_ on: Bool) {
         config.autoPauseFullScreen = on
         saveConfig()
@@ -2747,9 +2773,20 @@ final class AppStore: ObservableObject {
         objectWillChange.send()
         if likedIDs.contains(item.id) {
             likedIDs.remove(item.id)
+            SyncController.shared.noteDeleted(.like, [item.id])
         } else {
             likedIDs.insert(item.id)
         }
+        defaults.set(Array(likedIDs), forKey: "likedIDs")
+        invalidateItemCache()
+    }
+
+    /// Hearts from the person's other Macs (cloud sync).
+    func applySyncedLikes(add: Set<String>, remove: Set<String>) {
+        guard !add.isEmpty || !remove.isEmpty else { return }
+        objectWillChange.send()
+        likedIDs.formUnion(add)
+        likedIDs.subtract(remove)
         defaults.set(Array(likedIDs), forKey: "likedIDs")
         invalidateItemCache()
     }
@@ -3024,6 +3061,15 @@ final class AppStore: ObservableObject {
         }
     }
 
+    /// The picture of an interactive wallpaper of the person's own that came
+    /// from another Mac without one, before that Mac had taken it.
+    func takePictureIfMissing(_ entry: WallpaperEntry) {
+        guard entry.isInteractive,
+              !FileManager.default.fileExists(atPath: resolveLibraryFile(entry.thumbnail, root: root).path)
+        else { return }
+        takePicture(of: entry)
+    }
+
     /// Takes the picture an imported interactive wallpaper is shown by: the
     /// page itself, a moment after it has started.
     private func takePicture(of entry: WallpaperEntry) {
@@ -3089,6 +3135,28 @@ final class AppStore: ObservableObject {
         stopEverywhere(.playlist(playlist.id))
         playlists.removeAll { $0.id == playlist.id }
         savePlaylists()
+        SyncController.shared.noteDeleted(.playlist, [playlist.id])
+    }
+
+    /// Playlists from the person's other Macs (cloud sync): new ones, changed
+    /// ones and deleted ones. Two that end up with one name are told apart
+    /// the same way on every Mac (`withDistinctNames`), since a playlist is
+    /// picked by its name.
+    func applySyncedPlaylists(save: [Playlist], delete: Set<String>) {
+        guard !save.isEmpty || !delete.isEmpty else { return }
+        for id in delete where playlists.contains(where: { $0.id == id }) {
+            stopEverywhere(.playlist(id))
+        }
+        var updated = playlists.filter { !delete.contains($0.id) }
+        for playlist in save {
+            if let index = updated.firstIndex(where: { $0.id == playlist.id }) {
+                updated[index] = playlist
+            } else {
+                updated.append(playlist)
+            }
+        }
+        playlists = withDistinctNames(updated, id: \.id, name: \.name)
+        savePlaylists()
     }
 
     func updatePlaylist(_ playlist: Playlist) {
@@ -3136,6 +3204,25 @@ final class AppStore: ObservableObject {
     func deleteAutomation(_ automation: Automation) {
         stopEverywhere(.automation(automation.id))
         automations.removeAll { $0.id == automation.id }
+        saveAutomations()
+        SyncController.shared.noteDeleted(.automation, [automation.id])
+    }
+
+    /// Automations from the person's other Macs, the same way as playlists.
+    func applySyncedAutomations(save: [Automation], delete: Set<String>) {
+        guard !save.isEmpty || !delete.isEmpty else { return }
+        for id in delete where automations.contains(where: { $0.id == id }) {
+            stopEverywhere(.automation(id))
+        }
+        var updated = automations.filter { !delete.contains($0.id) }
+        for automation in save {
+            if let index = updated.firstIndex(where: { $0.id == automation.id }) {
+                updated[index] = automation
+            } else {
+                updated.append(automation)
+            }
+        }
+        automations = withDistinctNames(updated, id: \.id, name: \.name)
         saveAutomations()
     }
 
@@ -3220,6 +3307,15 @@ final class AppStore: ObservableObject {
         for place in places { defaults.removeObject(forKey: beforeKey(place)) }
     }
 
+    /// The wallpapers a place showed before its schedule, which come back
+    /// when that schedule stops.
+    private func beforeWallpaperIDs(_ place: SchedulePlace) -> Set<String> {
+        guard let shown = defaults.dictionary(forKey: beforeKey(place)) as? [String: String] else { return [] }
+        // The desktop keeps "id|mode", the lock screen and the screen saver
+        // the id alone.
+        return Set(shown.values.compactMap { $0.split(separator: "|", maxSplits: 1).first.map(String.init) })
+    }
+
     /// Puts a place back the way it was before its schedule started. Nothing
     /// remembered (a schedule started by an older build) keeps the last step,
     /// as before. A wallpaper deleted since is left out.
@@ -3247,10 +3343,20 @@ final class AppStore: ObservableObject {
         // `all` first: it replaces every display, then each display's own goes
         // on top of it.
         let keys = shown.keys.sorted { ($0 == "all" ? 0 : 1, $0) < ($1 == "all" ? 0 : 1, $1) }
+        // Cloud sync's "Only when this Mac plays them" keeps these on this
+        // Mac while they go back on, which takes a few seconds here: between
+        // the schedule stopping and them being shown, nothing else says they
+        // are in use.
+        let restoring = Set(shown.values)
+        restoringWallpaperIDs.formUnion(restoring)
         let previous = placeSteps
         placeSteps = Task { [weak self] in
             await previous?.value
             guard let self else { return }
+            defer {
+                self.restoringWallpaperIDs.subtract(restoring)
+                SyncController.shared.usageChanged()
+            }
             if self.lockScreen.isRotating(role) {
                 do {
                     try await self.lockScreen.removeRotation(role)
@@ -3272,6 +3378,10 @@ final class AppStore: ObservableObject {
             self.objectWillChange.send()
         }
     }
+
+    /// What `restoreBefore` is putting back on the lock screen or the screen
+    /// saver right now.
+    private var restoringWallpaperIDs: Set<String> = []
 
     /// Starting a playlist or an automation is a choice made by hand, so it
     /// plays, the way it always did. Only the steps after it keep a pause
@@ -3373,7 +3483,17 @@ final class AppStore: ObservableObject {
     /// engine drops its layer while the file it is decoding still exists, and
     /// only then does the file go. That is also why an applied wallpaper no
     /// longer has to be protected from deletion: this un-applies it first.
-    func deleteWallpapers(_ items: [WallpaperItem]) {
+    ///
+    /// With cloud sync on, a Delete takes the live wallpapers in the synced
+    /// Library list off every Mac. `onlyThisMac` is Remove Download, and a
+    /// delete that came from another Mac: those take it off this Mac alone.
+    func deleteWallpapers(_ items: [WallpaperItem], onlyThisMac: Bool = false) {
+        let synced = SyncController.libraryIDs(items)
+        if onlyThisMac {
+            SyncController.shared.noteRemovedHere(synced)
+        } else {
+            SyncController.shared.noteDeleted(.library, synced)
+        }
         // Static wallpapers leave every place they are shown, like a live
         // wallpaper, and then their downloaded picture goes.
         let statics = Set(items.filter { $0.isStatic && isStaticDownloaded($0) }.map(\.id))
@@ -3388,7 +3508,17 @@ final class AppStore: ObservableObject {
         let savers = items.map(\.id).filter(canDeleteScreenSaver)
         if !savers.isEmpty { Task { await deleteScreenSavers(savers) } }
         guard !entries.isEmpty || !apple.isEmpty || !builtIn.isEmpty || !statics.isEmpty else { return }
-        Task { await performDelete(entries, apple: apple, interactive: builtIn, statics: statics) }
+        // Taken off this Mac only, with cloud sync on: it is still in the
+        // Library, so playlists and automations keep it. They sync, and
+        // pruning them here would take it out of them on every Mac. A step
+        // with it skips it here, or brings it back when this Mac keeps only
+        // what it plays.
+        let keepSchedules = onlyThisMac && SyncController.shared.isOn
+        Task {
+            await performDelete(
+                entries, apple: apple, interactive: builtIn, statics: statics, keepSchedules: keepSchedules
+            )
+        }
     }
 
     /// What the interface calls. Nothing deletes without an answer, so the
@@ -3415,7 +3545,7 @@ final class AppStore: ObservableObject {
 
     private func performDelete(
         _ entries: [WallpaperEntry], apple: [String] = [], interactive: Set<String> = [],
-        statics: Set<String> = []
+        statics: Set<String> = [], keepSchedules: Bool = false
     ) async {
         // A shared copy is a hard link and would keep a deleted video on disk.
         ShareFile.clear()
@@ -3495,7 +3625,8 @@ final class AppStore: ObservableObject {
 
         // 4. Every list that points at it by id. Left alone, these are the
         //    dead references the old removal paths kept leaving behind.
-        let (prunedPlaylists, emptied) = PlaylistStore.pruned(playlists, removing: ids)
+        let (prunedPlaylists, emptied) = keepSchedules
+            ? (playlists, [String]()) : PlaylistStore.pruned(playlists, removing: ids)
         if prunedPlaylists != playlists {
             playlists = prunedPlaylists
             savePlaylists()
@@ -3508,8 +3639,8 @@ final class AppStore: ObservableObject {
                 message: L("%@ has no wallpapers left, so it stopped.", name)
             )
         }
-        let (prunedAutomations, emptiedAutomations) =
-            AutomationStore.pruned(automations, removing: ids)
+        let (prunedAutomations, emptiedAutomations) = keepSchedules
+            ? (automations, [String]()) : AutomationStore.pruned(automations, removing: ids)
         if prunedAutomations != automations {
             automations = prunedAutomations
             saveAutomations()
@@ -3615,6 +3746,42 @@ final class AppStore: ObservableObject {
         return ids
     }
 
+    /// For "Only when this Mac plays them" (cloud sync): `bring` is what this
+    /// Mac plays now and next, which must be here; `keep` stays here as well,
+    /// a running playlist's or automation's others it has already, so a short
+    /// playlist never downloads the same live wallpaper twice, and what a
+    /// place showed before its schedule, which comes back when the schedule
+    /// stops (it was taken off and downloaded again, found in testing,
+    /// 2026-11-28).
+    func playedUsage() -> (bring: Set<String>, keep: Set<String>) {
+        var bring = playingWallpaperIDs
+        var keep = restoringWallpaperIDs
+        for place in SchedulePlace.allCases {
+            let runner = placeScheduler(for: place)
+            bring.formUnion(runner.comingWallpaperIDs())
+            if let playlist = runner.activePlaylist { keep.formUnion(playlist.wallpaperIDs) }
+            if let automation = runner.activeAutomation { keep.formUnion(automation.steps.map(\.wallpaperID)) }
+            if runner.activePlaylistID != nil || runner.activeAutomationID != nil {
+                keep.formUnion(beforeWallpaperIDs(place))
+            }
+        }
+        return (bring, keep.union(bring))
+    }
+
+    /// A schedule's step whose live wallpaper had to come to this Mac first
+    /// (`SyncController.bringsHereFirst`) goes on now, if that schedule still
+    /// runs there.
+    func showArrivedStep(_ id: String, on place: SchedulePlace) {
+        let runner = placeScheduler(for: place)
+        guard runner.activePlaylistID != nil || runner.activeAutomationID != nil,
+              let item = item(id: id), item.isDownloaded else { return }
+        switch place {
+        case .desktop: setWallpaper(item, mode: defaultMode(for: item), fromSchedule: true)
+        case .lockScreen: showScheduledStep(id, on: .desktop)
+        case .screenSaver: showScheduledStep(id, on: .screenSaver)
+        }
+    }
+
     /// Whatever is on screen right now, on any display, the lock screen or
     /// the screen saver.
     var playingWallpaperIDs: Set<String> {
@@ -3640,6 +3807,9 @@ final class AppStore: ObservableObject {
         /// automation uses them, so the sheet can say why they stay.
         var keptForSchedules: Int = 0
         var personal: Int
+        /// Of `personal`, the person's own whose files are in the cloud sync
+        /// folder: Clear takes them off this Mac, and they can come back.
+        var personalInCloud: Int = 0
         var bytes: Int64
         /// Downloads from the Apple section that nothing is showing. Apple
         /// keeps every one, so each can be downloaded again.
@@ -3647,6 +3817,15 @@ final class AppStore: ObservableObject {
         var appleBytes: Int64 = 0
 
         var isEmpty: Bool { removed.isEmpty && apple.isEmpty }
+
+        /// What is going, by kind, so the sheet never calls a still picture
+        /// or an interactive wallpaper a live wallpaper. Apple's downloads
+        /// are its aerials, which are live wallpapers.
+        var liveCount: Int {
+            removed.filter { !HostedStatics.isStatic($0.id) && !$0.isInteractive }.count + apple.count
+        }
+        var stillCount: Int { removed.filter { HostedStatics.isStatic($0.id) }.count }
+        var interactiveCount: Int { removed.filter(\.isInteractive).count }
     }
 
     var clearPlan: ClearPlan {
@@ -3661,6 +3840,9 @@ final class AppStore: ObservableObject {
                 keep.contains($0.id) && !playing.contains($0.id)
             }.count,
             personal: removed.filter { !remote.contains($0.id) }.count,
+            personalInCloud: removed.filter {
+                !remote.contains($0.id) && SyncController.shared.keepsInCloud($0.id)
+            }.count,
             bytes: removed.reduce(0) { $0 + $1.sizeBytes } + PreviewCache.sizeOnDisk()
                 + ThumbnailCache.sizeOnDisk(),
             apple: appleClearable,
@@ -3685,6 +3867,11 @@ final class AppStore: ObservableObject {
 
     func clearDownloadedCache() {
         let plan = clearPlan
+        // Clear frees space on this Mac only. With cloud sync on, what it
+        // takes away stays in the Library on every Mac.
+        SyncController.shared.noteRemovedHere(
+            plan.removed.filter { SyncController.syncsInLibrary($0) || SyncOwnFiles.isOwn($0) }.map(\.id)
+        )
         // Apple downloads are named after their card, so a name is an id.
         let doomed = plan.removed.map(\.id)
             + plan.apple.map { $0.deletingPathExtension().lastPathComponent }

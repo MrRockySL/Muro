@@ -154,6 +154,12 @@ final class LocalizationTests: XCTestCase {
                 plist?["NSAudioCaptureUsageDescription"]?.contains("Muro") == true,
                 "\(language.rawValue) sound sentence"
             )
+            // And the one it shows if it asks whether Muro may use a folder in
+            // a cloud, after Sync with Your Cloud is turned on.
+            XCTAssertTrue(
+                plist?["NSFileProviderDomainUsageDescription"]?.contains("Muro") == true,
+                "\(language.rawValue) cloud folder sentence"
+            )
             let ext = Self.tables.appendingPathComponent("Extension/\(language.rawValue).lproj/Localizable.strings")
             let lines = (try? Data(contentsOf: ext)).flatMap {
                 try? PropertyListSerialization.propertyList(from: $0, format: nil) as? [String: String]

@@ -62,8 +62,13 @@ The main app uses normal user-level access to:
 - Answer `muro://` links from other apps, which can switch to a live wallpaper
   already in your Library and pause or resume (see **Links from other apps**
   below)
+- Keep your likes, playlists, automations, Library list, some settings and your
+  own live wallpapers in a folder you pick in your own cloud, only when you turn
+  on **Sync with Your Cloud** (see **Cloud sync** below)
 
-Imported videos stay on your Mac and are not uploaded.
+Imported videos stay on your Mac and Muro never uploads them. With **Sync with
+Your Cloud** on, Muro copies them into the cloud folder you picked, and your
+cloud app uploads them from there.
 
 While Muro's menu-bar panel is open, it temporarily observes global left-click
 and right-click events so it can close the panel when you click elsewhere. It
@@ -369,6 +374,52 @@ mistaken for someone else's, and puts a symbolic link to it in place of
 This is disclosed because that folder is outside Muro's own data directories.
 Uninstalling Muro does not remove it: delete `Muro Wallpapers` yourself if you
 no longer want the videos.
+
+### Cloud sync
+
+Settings has a **Sync with Your Cloud** switch, and it is off. Until you turn
+it on and pick a folder, none of what follows runs and Muro touches no cloud
+folder.
+
+When you pick a folder, Muro makes a folder called `Muro Sync` inside it, marks
+it with a small hidden `.muro-sync` file so it is never mistaken for someone
+else's, and reads and writes only inside it. Muro has no server and no account
+for this. Your cloud app (iCloud Drive, Google Drive, OneDrive, Dropbox or any
+other) carries the files between your Macs, and sync adds no new network
+requests to the ones listed under **Network access**. macOS may ask whether
+Muro may use the files your cloud app manages the first time it reaches the
+folder.
+
+Each Mac writes one file of its own in `Muro Sync/Macs` and reads the others'.
+The file is named after an id made from that Mac's hardware id, scrambled with
+SHA-256 so it cannot be read back. It holds the Mac's name as you set it in
+System Settings, the Muro version, and your likes, playlists, automations, the
+list of live wallpapers in your Library, and these settings: Appearance, Menu
+Bar Icon, Language, Default Quality, Playback Speed, Live Wallpaper Sound,
+Pause After and Replay on Clear Desktop. What plays on each screen, the lock
+screen and the screen saver, and every other setting stay on each Mac.
+
+Live wallpapers from Explore, Muro's own interactive wallpapers and static
+wallpapers never go into the folder: each Mac downloads them from
+`cdn.murowallpaper.com`. Videos and interactive wallpapers you added yourself
+exist nowhere else, so their files are copied into `Muro Sync/Live Wallpapers`
+and `Muro Sync/Interactive`, and every Mac checks each copy against the size and
+SHA-256 listed in the Mac file before using it. An interactive wallpaper that
+arrives this way runs under the same rules as one you import.
+
+The folder must be your own. Every Mac that picks it gets the same likes,
+playlists, automations, Library and settings, so a folder shared with someone
+else would mix your Muro with theirs, and deleting a live wallpaper from the
+Library deletes it on every Mac that syncs there.
+
+Muro keeps what it needs between rounds in
+`~/Library/Application Support/Muro/Sync`. Before sync takes anything away or
+writes over anything on this Mac, it saves a copy of `library.json`,
+`playlists.json`, `automations.json`, `config.json` and your likes in
+`Sync/Backups`, and keeps the last ten. Turning sync off leaves everything on
+this Mac as it is and leaves the `Muro Sync` folder in your cloud for your
+other Macs. Uninstalling Muro does not remove that folder: delete it yourself
+when no Mac uses it any more.
 
 ### Network access
 

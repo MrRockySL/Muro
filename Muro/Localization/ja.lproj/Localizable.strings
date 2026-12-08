@@ -27,6 +27,7 @@
 "There is not enough space there. Your wallpapers need %@ and %@ is free." = "そこには十分な空き領域がありません。壁紙には %@ が必要ですが、空き領域は %@ です。";
 "%@ could not be copied. Nothing was moved." = "“%@”をコピーできませんでした。何も移動されていません。";
 "The move was cancelled. Your wallpapers stayed where they were." = "移動はキャンセルされました。壁紙は元の場所のままです。";
+"Pick a folder outside your %@ folder." = "“%@”フォルダの外にあるフォルダを選択してください。";
 
 /* Apple section: light and dark */
 "Light@@look" = "ライト";
@@ -156,6 +157,8 @@
 "You can download them again any time." = "いつでももう一度ダウンロードできます。";
 "This is your own video. Deleting it is permanent." = "これは自分のビデオです。削除すると元に戻せません。";
 "These are your own videos. Deleting them is permanent." = "これらは自分のビデオです。削除すると元に戻せません。";
+"This is your own video. It is deleted on all your Macs, and that is permanent." = "これは自分のビデオです。すべての Mac で削除され、元に戻せません。";
+"These are your own videos. They are deleted on all your Macs, and that is permanent." = "これらは自分のビデオです。すべての Mac で削除され、元に戻せません。";
 "%@ are your own videos, and those are permanent.#other" = "そのうち %@ 本は自分のビデオで、削除すると元に戻せません。";
 "LOCK SCREEN" = "ロック画面";
 "SCREEN SAVER" = "スクリーンセーバ";
@@ -429,7 +432,7 @@
 "Starts after %@ with no activity" = "操作がない状態が %@ 続くと開始します";
 "Nothing to clear. Every wallpaper here is playing, or in a playlist or an automation." = "消去するものはありません。ここにある壁紙はすべて再生中か、プレイリストまたはオートメーションに入っています。";
 "Nothing to clear. The only wallpapers here are the ones in use." = "消去するものはありません。ここにあるのは使用中の壁紙だけです。";
-"This removes %@ wallpapers and frees about %@.#other" = "%@ 枚の壁紙を削除し、約 %@ を解放します。";
+"This removes %@ and frees about %@." = "%@ を削除し、約 %@ を解放します。";
 "%@ of them are from the Apple section and can be downloaded again.#other" = "そのうち %@ 枚は Apple セクションのもので、もう一度ダウンロードできます。";
 "The %@ in use stay.#=1" = "再生中の 1 枚は残ります。";
 "The %@ in use stay.#other" = "使用中の %@ 枚は残ります。";
@@ -603,3 +606,71 @@
 "Pink@@color" = "ピンク";
 "Gold@@color" = "ゴールド";
 "Green@@color" = "グリーン";
+
+/* Cloud sync: Settings > Sync, its cards and the Delete card with sync on (2026-11-24). */
+"SYNC" = "同期";
+"Sync with Your Cloud" = "クラウドと同期";
+"Keep Muro the same on all your Macs" = "すべての Mac で Muro を同じに保ちます";
+"Sync Folder" = "同期フォルダ";
+"Your Macs" = "あなたの Mac";
+"Only this Mac so far" = "今のところこの Mac のみ";
+"This Mac and %@" = "この Mac と %@";
+"1 Mac" = "1 台の Mac";
+"%@ Macs#other" = "%@ 台の Mac";
+"Getting ready" = "準備中";
+"Synced just now" = "たった今同期しました";
+"Synced %@" = "%@に同期しました";
+"Syncing %@ of %@" = "同期中（%@/%@）";
+"Waiting for %@ to download your files" = "%@ がファイルをダウンロードするのを待っています";
+"The Muro Sync folder is missing. Is %@ running?" = "“Muro Sync”フォルダが見つかりません。%@ は起動していますか？";
+"The Muro Sync folder is missing." = "“Muro Sync”フォルダが見つかりません。";
+"Muro on another Mac is newer. Update Muro to keep syncing." = "別の Mac の Muro の方が新しいバージョンです。同期を続けるには Muro をアップデートしてください。";
+"There is not enough space on this Mac for your own live wallpapers. They need %@." = "この Mac には、あなた自身のライブ壁紙を保存する空き容量が足りません。%@ 必要です。";
+"Could not sync: %@" = "同期できませんでした：%@";
+"%@ is full, so your other Macs cannot get changes from this Mac." = "%@ がいっぱいのため、ほかの Mac にこの Mac の変更が届きません。";
+"%@ cannot upload this Mac's changes. Check that it is not full and that this Mac is online." = "%@ がこの Mac の変更をアップロードできません。容量がいっぱいでないか、この Mac がオンラインかを確認してください。";
+"This Mac is offline. Muro syncs as soon as it is back." = "この Mac はオフラインです。接続が戻りしだい同期します。";
+"Waiting for %@ to upload this Mac's changes." = "%@ がこの Mac の変更をアップロードするのを待っています。";
+"%@ could not upload: %@" = "%@ がアップロードできませんでした：%@";
+"Stop syncing on this Mac?" = "この Mac での同期を停止しますか？";
+"Stop Syncing" = "同期を停止";
+"This Mac keeps everything it has. Your other Macs keep syncing, and your cloud folder stays." = "この Mac のデータはすべてそのまま残ります。ほかの Mac は同期を続け、クラウドのフォルダも残ります。";
+"Sync Here" = "ここで同期";
+"Pick a folder outside the one Muro uses for its own files." = "Muro が自身のファイルに使用しているフォルダの外にあるフォルダを選択してください。";
+"If macOS asks if Muro can use the folder, click Allow." = "Muro がフォルダを使用してよいか macOS から確認された場合は、“許可”をクリックしてください。";
+"Muro cannot save files in this folder. Pick another one, like My Drive in Google Drive." = "Muro はこのフォルダにファイルを保存できません。Google Drive の“マイドライブ”など、別のフォルダを選択してください。";
+"Choose Folder" = "フォルダを選択";
+"Muro Sync is already here" = "Muro Sync はすでにあります";
+"Found %@." = "%@ が見つかりました。";
+"Found %@, last synced %@." = "%@ が見つかりました（最終同期：%@）。";
+"This Mac, before" = "この Mac（以前）";
+"This Mac joins it, and nothing is deleted." = "この Mac が加わります。何も削除されません。";
+"Your settings come from your other Macs." = "設定はほかの Mac から引き継がれます。";
+"Combine and Sync" = "結合して同期";
+"It is deleted on all your Macs. You can download it again any time." = "すべての Mac で削除されます。いつでももう一度ダウンロードできます。";
+"They are deleted on all your Macs. You can download them again any time." = "すべての Mac で削除されます。いつでももう一度ダウンロードできます。";
+"It is removed from this Mac only. You can download it again any time." = "この Mac からだけ取り除かれます。いつでももう一度ダウンロードできます。";
+"They are removed from this Mac only. You can download them again any time." = "この Mac からだけ取り除かれます。いつでももう一度ダウンロードできます。";
+"%@ of them are your own videos. They stay in your cloud folder, so you can download them again.#other" = "そのうち %@ 本は自分のビデオです。クラウドのフォルダに残るので、もう一度ダウンロードできます。";
+"Pick a folder in iCloud Drive, Google Drive, OneDrive, Dropbox or any cloud you use. Every Mac that picks the same folder gets the same Muro." = "iCloud Drive、Google Drive、OneDrive、Dropbox など、使っているクラウドのフォルダを選択してください。同じフォルダを選択したすべての Mac で同じ Muro になります。";
+"Same likes, playlists, Library and settings on both. Each Mac still plays its own live wallpaper." = "お気に入り、プレイリスト、ライブラリ、設定は両方で同じです。画面のライブ壁紙は Mac ごとに別々です。";
+"Pick a folder in any cloud you use, like iCloud Drive, Google Drive, OneDrive or Dropbox. Muro makes a folder called %@ in it." = "iCloud Drive、Google Drive、OneDrive、Dropbox など、使っているクラウドのフォルダを選択してください。Muro はその中に“%@”という名前のフォルダを作成します。";
+
+/* Cloud sync: live wallpapers on this Mac, 2026-11-28 */
+"Live Wallpapers on This Mac" = "この Mac のライブ壁紙";
+"Every one from your other Macs. Using %@." = "ほかの Mac のライブ壁紙をすべて。%@ を使用中。";
+"Only the ones this Mac plays, to save space. Using %@." = "この Mac で再生するものだけ。容量を節約します。%@ を使用中。";
+"All" = "すべて";
+"Only when this Mac plays them" = "この Mac で再生するときだけ";
+"When Played" = "再生時";
+"From your other Macs" = "ほかの Mac から";
+"Download all to this Mac" = "すべてこの Mac にダウンロード";
+"Ready to play, even offline" = "オフラインでもすぐに再生できます";
+"Saves space on this Mac" = "この Mac の空き容量を節約します";
+"ON YOUR OTHER MACS" = "ほかの Mac にあるもの";
+"On your other Macs" = "ほかの Mac にあります";
+"Downloading %@" = "ダウンロード中 %@";
+"Download %@" = "ダウンロード（%@）";
+"%@ live wallpapers#other" = "%@ 枚のライブ壁紙";
+"%@ still pictures#other" = "%@ 枚の静止画";
+"%@, %@" = "%@、%@";

@@ -571,6 +571,24 @@ func speedLabel(_ speed: Double) -> String {
     speed == speed.rounded() ? "\(Int(speed))×" : String(format: "%g×", speed)
 }
 
+/// A set of wallpapers counted by kind: "12 live wallpapers",
+/// "12 live wallpapers and 3 still pictures".
+///
+/// Muro never says a bare "wallpapers", and a still picture or an
+/// interactive wallpaper is not a live one. Sync's counts said "live
+/// wallpapers" for all three and Clear said plain "wallpapers".
+func wallpaperKinds(live: Int, still: Int, interactive: Int) -> String {
+    var parts: [String] = []
+    if live > 0 { parts.append(LN("%@ live wallpapers", live)) }
+    if still > 0 { parts.append(LN("%@ still pictures", still)) }
+    if interactive > 0 { parts.append(LN("%@ interactive wallpapers", interactive)) }
+    guard !parts.isEmpty else { return LN("%@ live wallpapers", 0) }
+    guard parts.count > 1 else { return parts[0] }
+    let formatter = ListFormatter()
+    formatter.locale = Localization.shared.locale
+    return formatter.string(from: parts) ?? parts.joined(separator: ", ")
+}
+
 func formatSize(_ bytes: Int64) -> String {
     // Megabytes of a million bytes, the way Finder counts them. These were
     // 1,048,576-byte units, so a card said 129 MB for a file Finder lists as

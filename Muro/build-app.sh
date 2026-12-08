@@ -194,6 +194,11 @@ FOLDER_USE="Muro reads your desktop picture here to keep it on the desktop while
 # plays, which it asks the first time an interactive wallpaper that moves with
 # sound is shown. Each language has the same sentence in its InfoPlist.strings.
 SOUND_USE="Muro listens to the sound your Mac is playing so an interactive wallpaper can move with it. The sound is never recorded, kept or sent anywhere."
+# What macOS shows when it asks whether Muro may use a folder in iCloud Drive,
+# Google Drive or Dropbox. It only asks after the person turns on Sync with
+# Your Cloud in Settings and picks a folder there, never at install. Each
+# language has the same sentence in its InfoPlist.strings.
+CLOUD_USE="Muro keeps your likes, playlists, automations, settings and your own live wallpapers in the folder you picked, so all your Macs stay the same."
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -222,6 +227,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>NSRemovableVolumesUsageDescription</key> <string>$FOLDER_USE</string>
     <key>NSNetworkVolumesUsageDescription</key>   <string>$FOLDER_USE</string>
     <key>NSAudioCaptureUsageDescription</key>     <string>$SOUND_USE</string>
+    <key>NSFileProviderDomainUsageDescription</key> <string>$CLOUD_USE</string>
     <key>CFBundleURLTypes</key>
     <array>
         <dict>

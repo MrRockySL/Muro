@@ -10,3 +10,6 @@
 
 /* What macOS shows when it asks whether Muro may listen to the sound the Mac plays. */
 "NSAudioCaptureUsageDescription" = "Muro 會聆聽 Mac 正在播放的聲音，讓互動背景圖片隨之而動。聲音絕不會被錄製、儲存或傳送到任何地方。";
+
+/* What macOS shows if it asks whether Muro may use a folder in iCloud Drive, Google Drive, OneDrive or Dropbox, after Sync with Your Cloud is turned on. */
+"NSFileProviderDomainUsageDescription" = "Muro 會把你的喜愛、播放列表、自動化、設定和你自己的動態背景圖片儲存在你選擇的檔案夾中，讓你所有的 Mac 保持一致。";

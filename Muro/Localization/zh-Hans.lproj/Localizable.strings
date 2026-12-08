@@ -27,6 +27,7 @@
 "There is not enough space there. Your wallpapers need %@ and %@ is free." = "那里的空间不足。你的墙纸需要 %@，可用空间为 %@。";
 "%@ could not be copied. Nothing was moved." = "无法拷贝“%@”。没有移动任何文件。";
 "The move was cancelled. Your wallpapers stayed where they were." = "移动已取消。你的墙纸仍在原来的位置。";
+"Pick a folder outside your %@ folder." = "请选择“%@”文件夹以外的文件夹。";
 
 /* Apple section: light and dark */
 "Light@@look" = "浅色";
@@ -156,6 +157,8 @@
 "You can download them again any time." = "你可以随时重新下载它们。";
 "This is your own video. Deleting it is permanent." = "这是你自己的视频。删除后无法恢复。";
 "These are your own videos. Deleting them is permanent." = "这些是你自己的视频。删除后无法恢复。";
+"This is your own video. It is deleted on all your Macs, and that is permanent." = "这是你自己的视频。它将在你的所有 Mac 上被删除，且无法恢复。";
+"These are your own videos. They are deleted on all your Macs, and that is permanent." = "这些是你自己的视频。它们将在你的所有 Mac 上被删除，且无法恢复。";
 "%@ are your own videos, and those are permanent.#other" = "其中 %@ 个是你自己的视频，删除后无法恢复。";
 "LOCK SCREEN" = "锁屏";
 "SCREEN SAVER" = "屏幕保护程序";
@@ -429,7 +432,7 @@
 "Starts after %@ with no activity" = "无操作 %@ 后启动";
 "Nothing to clear. Every wallpaper here is playing, or in a playlist or an automation." = "没有可清除的内容。这里的每个墙纸都在播放，或在播放列表或自动化中。";
 "Nothing to clear. The only wallpapers here are the ones in use." = "没有可清除的内容。这里只有正在使用的墙纸。";
-"This removes %@ wallpapers and frees about %@.#other" = "这将移除 %@ 个墙纸，释放约 %@。";
+"This removes %@ and frees about %@." = "这将移除 %@，释放约 %@。";
 "%@ of them are from the Apple section and can be downloaded again.#other" = "其中 %@ 个来自 Apple 栏目，可以重新下载。";
 "The %@ in use stay.#=1" = "正在播放的那个会保留。";
 "The %@ in use stay.#other" = "正在使用的 %@ 个会保留。";
@@ -603,3 +606,71 @@
 "Pink@@color" = "粉色";
 "Gold@@color" = "金色";
 "Green@@color" = "绿色";
+
+/* Cloud sync: Settings > Sync, its cards and the Delete card with sync on (2026-11-24). */
+"SYNC" = "同步";
+"Sync with Your Cloud" = "与你的云盘同步";
+"Keep Muro the same on all your Macs" = "让 Muro 在你的所有 Mac 上保持一致";
+"Sync Folder" = "同步文件夹";
+"Your Macs" = "你的 Mac";
+"Only this Mac so far" = "目前只有这台 Mac";
+"This Mac and %@" = "这台 Mac 和 %@";
+"1 Mac" = "1 台 Mac";
+"%@ Macs#other" = "%@ 台 Mac";
+"Getting ready" = "正在准备";
+"Synced just now" = "刚刚已同步";
+"Synced %@" = "%@已同步";
+"Syncing %@ of %@" = "正在同步 %@/%@";
+"Waiting for %@ to download your files" = "正在等待 %@ 下载你的文件";
+"The Muro Sync folder is missing. Is %@ running?" = "找不到“Muro Sync”文件夹。%@ 是否正在运行？";
+"The Muro Sync folder is missing." = "找不到“Muro Sync”文件夹。";
+"Muro on another Mac is newer. Update Muro to keep syncing." = "另一台 Mac 上的 Muro 版本更新。请更新 Muro 以继续同步。";
+"There is not enough space on this Mac for your own live wallpapers. They need %@." = "这台 Mac 上没有足够的空间存放你自己的动态墙纸。需要 %@。";
+"Could not sync: %@" = "无法同步：%@";
+"%@ is full, so your other Macs cannot get changes from this Mac." = "%@ 已满，所以你的其他 Mac 无法收到这台 Mac 的更改。";
+"%@ cannot upload this Mac's changes. Check that it is not full and that this Mac is online." = "%@ 无法上传这台 Mac 的更改。请检查它是否已满，以及这台 Mac 是否已联网。";
+"This Mac is offline. Muro syncs as soon as it is back." = "这台 Mac 已离线。恢复联网后 Muro 会立即同步。";
+"Waiting for %@ to upload this Mac's changes." = "正在等待 %@ 上传这台 Mac 的更改。";
+"%@ could not upload: %@" = "%@ 无法上传：%@";
+"Stop syncing on this Mac?" = "要停止在这台 Mac 上同步吗？";
+"Stop Syncing" = "停止同步";
+"This Mac keeps everything it has. Your other Macs keep syncing, and your cloud folder stays." = "这台 Mac 会保留现有的一切。你的其他 Mac 会继续同步，云端的文件夹也会保留。";
+"Sync Here" = "在此同步";
+"Pick a folder outside the one Muro uses for its own files." = "请选择 Muro 自身文件所用文件夹之外的文件夹。";
+"If macOS asks if Muro can use the folder, click Allow." = "如果 macOS 询问是否允许 Muro 使用该文件夹，请点按“允许”。";
+"Muro cannot save files in this folder. Pick another one, like My Drive in Google Drive." = "Muro 无法在此文件夹中存储文件。请选择其他文件夹，例如 Google Drive 中的“我的云端硬盘”。";
+"Choose Folder" = "选取文件夹";
+"Muro Sync is already here" = "Muro Sync 已经在这里";
+"Found %@." = "找到了 %@。";
+"Found %@, last synced %@." = "找到了 %@，上次同步于%@。";
+"This Mac, before" = "这台 Mac（之前）";
+"This Mac joins it, and nothing is deleted." = "这台 Mac 将加入，不会删除任何内容。";
+"Your settings come from your other Macs." = "你的设置将来自你的其他 Mac。";
+"Combine and Sync" = "合并并同步";
+"It is deleted on all your Macs. You can download it again any time." = "它将在你的所有 Mac 上被删除。你可以随时重新下载它。";
+"They are deleted on all your Macs. You can download them again any time." = "它们将在你的所有 Mac 上被删除。你可以随时重新下载它们。";
+"It is removed from this Mac only. You can download it again any time." = "它只会从这台 Mac 上移除。你可以随时重新下载它。";
+"They are removed from this Mac only. You can download them again any time." = "它们只会从这台 Mac 上移除。你可以随时重新下载它们。";
+"%@ of them are your own videos. They stay in your cloud folder, so you can download them again.#other" = "其中 %@ 个是你自己的视频。它们会保留在你的云端文件夹中，所以你可以重新下载。";
+"Pick a folder in iCloud Drive, Google Drive, OneDrive, Dropbox or any cloud you use. Every Mac that picks the same folder gets the same Muro." = "在 iCloud 云盘、Google Drive、OneDrive、Dropbox 或你使用的任何云盘中选择一个文件夹。选择同一文件夹的每台 Mac 都会拥有相同的 Muro。";
+"Same likes, playlists, Library and settings on both. Each Mac still plays its own live wallpaper." = "两台 Mac 的喜欢、播放列表、资料库和设置都相同。每台 Mac 仍然播放各自的动态墙纸。";
+"Pick a folder in any cloud you use, like iCloud Drive, Google Drive, OneDrive or Dropbox. Muro makes a folder called %@ in it." = "请在你使用的云盘中选择一个文件夹，例如 iCloud 云盘、Google Drive、OneDrive 或 Dropbox。Muro 会在其中创建一个名为“%@”的文件夹。";
+
+/* Cloud sync: live wallpapers on this Mac, 2026-11-28 */
+"Live Wallpapers on This Mac" = "这台 Mac 上的动态墙纸";
+"Every one from your other Macs. Using %@." = "你其他 Mac 上的全部动态墙纸。已用 %@。";
+"Only the ones this Mac plays, to save space. Using %@." = "仅这台 Mac 播放的，节省空间。已用 %@。";
+"All" = "全部";
+"Only when this Mac plays them" = "仅在这台 Mac 播放时";
+"When Played" = "播放时";
+"From your other Macs" = "来自你其他的 Mac";
+"Download all to this Mac" = "全部下载到这台 Mac";
+"Ready to play, even offline" = "随时可播放，离线也可以";
+"Saves space on this Mac" = "节省这台 Mac 的空间";
+"ON YOUR OTHER MACS" = "在你的其他 Mac 上";
+"On your other Macs" = "在你的其他 Mac 上";
+"Downloading %@" = "正在下载 %@";
+"Download %@" = "下载（%@）";
+"%@ live wallpapers#other" = "%@ 个动态墙纸";
+"%@ still pictures#other" = "%@ 张静态图片";
+"%@, %@" = "%@，%@";

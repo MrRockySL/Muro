@@ -27,6 +27,7 @@
 "There is not enough space there. Your wallpapers need %@ and %@ is free." = "那裡的空間不足。你的背景圖片需要 %@，可用空間為 %@。";
 "%@ could not be copied. Nothing was moved." = "無法拷貝「%@」。沒有搬移任何檔案。";
 "The move was cancelled. Your wallpapers stayed where they were." = "已取消搬移。你的背景圖片仍在原來的位置。";
+"Pick a folder outside your %@ folder." = "請選擇「%@」檔案夾以外的檔案夾。";
 
 /* Apple section: light and dark */
 "Light@@look" = "淺色";
@@ -156,6 +157,8 @@
 "You can download them again any time." = "你可以隨時重新下載它們。";
 "This is your own video. Deleting it is permanent." = "這是你自己的影片。刪除後無法復原。";
 "These are your own videos. Deleting them is permanent." = "這些是你自己的影片。刪除後無法復原。";
+"This is your own video. It is deleted on all your Macs, and that is permanent." = "這是你自己的影片。它將在你所有的 Mac 上被刪除，且無法復原。";
+"These are your own videos. They are deleted on all your Macs, and that is permanent." = "這些是你自己的影片。它們將在你所有的 Mac 上被刪除，且無法復原。";
 "%@ are your own videos, and those are permanent.#other" = "其中 %@ 個是你自己的影片，刪除後無法復原。";
 "LOCK SCREEN" = "鎖定畫面";
 "SCREEN SAVER" = "螢幕保護程式";
@@ -429,7 +432,7 @@
 "Starts after %@ with no activity" = "閒置 %@ 後啟動";
 "Nothing to clear. Every wallpaper here is playing, or in a playlist or an automation." = "沒有可清除的內容。這裡的每張背景圖片都在播放，或在播放列表或自動化中。";
 "Nothing to clear. The only wallpapers here are the ones in use." = "沒有可清除的內容。這裡只有正在使用的背景圖片。";
-"This removes %@ wallpapers and frees about %@.#other" = "這會移除 %@ 張背景圖片，釋放約 %@。";
+"This removes %@ and frees about %@." = "這會移除 %@，釋放約 %@。";
 "%@ of them are from the Apple section and can be downloaded again.#other" = "其中 %@ 張來自 Apple 專區，可以重新下載。";
 "The %@ in use stay.#=1" = "正在播放的那一張會保留。";
 "The %@ in use stay.#other" = "正在使用的 %@ 張會保留。";
@@ -603,3 +606,71 @@
 "Pink@@color" = "粉紅色";
 "Gold@@color" = "金色";
 "Green@@color" = "綠色";
+
+/* Cloud sync: Settings > Sync, its cards and the Delete card with sync on (2026-11-24). */
+"SYNC" = "同步";
+"Sync with Your Cloud" = "與你的雲端同步";
+"Keep Muro the same on all your Macs" = "讓 Muro 在你所有的 Mac 上保持一致";
+"Sync Folder" = "同步檔案夾";
+"Your Macs" = "你的 Mac";
+"Only this Mac so far" = "目前只有這部 Mac";
+"This Mac and %@" = "這部 Mac 和 %@";
+"1 Mac" = "1 部 Mac";
+"%@ Macs#other" = "%@ 部 Mac";
+"Getting ready" = "正在準備";
+"Synced just now" = "剛剛已同步";
+"Synced %@" = "%@已同步";
+"Syncing %@ of %@" = "正在同步 %@/%@";
+"Waiting for %@ to download your files" = "正在等待 %@ 下載你的檔案";
+"The Muro Sync folder is missing. Is %@ running?" = "找不到「Muro Sync」檔案夾。%@ 是否正在執行？";
+"The Muro Sync folder is missing." = "找不到「Muro Sync」檔案夾。";
+"Muro on another Mac is newer. Update Muro to keep syncing." = "另一部 Mac 上的 Muro 版本較新。請更新 Muro 以繼續同步。";
+"There is not enough space on this Mac for your own live wallpapers. They need %@." = "這台 Mac 上沒有足夠的空間存放你自己的動態背景圖片。需要 %@。";
+"Could not sync: %@" = "無法同步：%@";
+"%@ is full, so your other Macs cannot get changes from this Mac." = "%@ 已滿，所以你的其他 Mac 無法收到這部 Mac 的變更。";
+"%@ cannot upload this Mac's changes. Check that it is not full and that this Mac is online." = "%@ 無法上傳這部 Mac 的變更。請檢查它是否已滿，以及這部 Mac 是否已連線。";
+"This Mac is offline. Muro syncs as soon as it is back." = "這部 Mac 已離線。恢復連線後 Muro 會立即同步。";
+"Waiting for %@ to upload this Mac's changes." = "正在等待 %@ 上傳這部 Mac 的變更。";
+"%@ could not upload: %@" = "%@ 無法上傳：%@";
+"Stop syncing on this Mac?" = "要停止在這部 Mac 上同步嗎？";
+"Stop Syncing" = "停止同步";
+"This Mac keeps everything it has. Your other Macs keep syncing, and your cloud folder stays." = "這部 Mac 會保留現有的一切。你的其他 Mac 會繼續同步，雲端的檔案夾也會保留。";
+"Sync Here" = "在此同步";
+"Pick a folder outside the one Muro uses for its own files." = "請選擇 Muro 自身檔案所用檔案夾以外的檔案夾。";
+"If macOS asks if Muro can use the folder, click Allow." = "如果 macOS 詢問是否允許 Muro 使用該檔案夾，請按一下「允許」。";
+"Muro cannot save files in this folder. Pick another one, like My Drive in Google Drive." = "Muro 無法在此檔案夾中儲存檔案。請選擇其他檔案夾，例如 Google Drive 中的「我的雲端硬碟」。";
+"Choose Folder" = "選擇檔案夾";
+"Muro Sync is already here" = "Muro Sync 已經在這裡";
+"Found %@." = "找到了 %@。";
+"Found %@, last synced %@." = "找到了 %@，上次同步於%@。";
+"This Mac, before" = "這部 Mac（之前）";
+"This Mac joins it, and nothing is deleted." = "這部 Mac 將加入，不會刪除任何內容。";
+"Your settings come from your other Macs." = "你的設定將來自你的其他 Mac。";
+"Combine and Sync" = "合併並同步";
+"It is deleted on all your Macs. You can download it again any time." = "它將在你所有的 Mac 上被刪除。你可以隨時重新下載它。";
+"They are deleted on all your Macs. You can download them again any time." = "它們將在你所有的 Mac 上被刪除。你可以隨時重新下載它們。";
+"It is removed from this Mac only. You can download it again any time." = "它只會從這部 Mac 上移除。你可以隨時重新下載它。";
+"They are removed from this Mac only. You can download them again any time." = "它們只會從這部 Mac 上移除。你可以隨時重新下載它們。";
+"%@ of them are your own videos. They stay in your cloud folder, so you can download them again.#other" = "其中 %@ 個是你自己的影片。它們會保留在你的雲端檔案夾中，所以你可以重新下載。";
+"Pick a folder in iCloud Drive, Google Drive, OneDrive, Dropbox or any cloud you use. Every Mac that picks the same folder gets the same Muro." = "在 iCloud 雲碟、Google Drive、OneDrive、Dropbox 或你使用的任何雲端中選擇一個檔案夾。選擇同一檔案夾的每部 Mac 都會擁有相同的 Muro。";
+"Same likes, playlists, Library and settings on both. Each Mac still plays its own live wallpaper." = "兩部 Mac 的喜愛、播放列表、資料庫和設定都相同。每部 Mac 仍然播放各自的動態背景圖片。";
+"Pick a folder in any cloud you use, like iCloud Drive, Google Drive, OneDrive or Dropbox. Muro makes a folder called %@ in it." = "請在你使用的雲端中選擇一個檔案夾，例如 iCloud 雲碟、Google Drive、OneDrive 或 Dropbox。Muro 會在其中建立一個名為「%@」的檔案夾。";
+
+/* Cloud sync: live wallpapers on this Mac, 2026-11-28 */
+"Live Wallpapers on This Mac" = "這部 Mac 上的動態背景圖片";
+"Every one from your other Macs. Using %@." = "你其他 Mac 上的所有動態背景圖片。已用 %@。";
+"Only the ones this Mac plays, to save space. Using %@." = "只有這部 Mac 播放的，節省空間。已用 %@。";
+"All" = "全部";
+"Only when this Mac plays them" = "只在這部 Mac 播放時";
+"When Played" = "播放時";
+"From your other Macs" = "來自你其他的 Mac";
+"Download all to this Mac" = "全部下載到這部 Mac";
+"Ready to play, even offline" = "隨時可播放，離線也可以";
+"Saves space on this Mac" = "節省這部 Mac 的空間";
+"ON YOUR OTHER MACS" = "在你的其他 Mac 上";
+"On your other Macs" = "在你的其他 Mac 上";
+"Downloading %@" = "正在下載 %@";
+"Download %@" = "下載（%@）";
+"%@ live wallpapers#other" = "%@ 張動態背景圖片";
+"%@ still pictures#other" = "%@ 張靜態圖片";
+"%@, %@" = "%@，%@";

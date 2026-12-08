@@ -42,6 +42,9 @@ public enum DownloadFolder {
         case copyFailed(String)
         /// Stopped by the person before anything changed.
         case cancelled
+        /// The folder cloud sync uses. Every Mac would see the videos there,
+        /// and a sweep of this one would reach into sync's own files.
+        case insideSyncFolder
 
         public var errorDescription: String? {
             switch self {
@@ -63,6 +66,8 @@ public enum DownloadFolder {
                 return L("%@ could not be copied. Nothing was moved.", name)
             case .cancelled:
                 return L("The move was cancelled. Your wallpapers stayed where they were.")
+            case .insideSyncFolder:
+                return L("Pick a folder outside your %@ folder.", SyncFolder.folderName)
             }
         }
     }
@@ -111,7 +116,8 @@ public enum DownloadFolder {
         into picked: URL?,
         progress: (_ done: Int, _ total: Int) -> Void = { _, _ in },
         bytes: ((_ copied: Int64, _ total: Int64) -> Void)? = nil,
-        isCancelled: (() -> Bool)? = nil
+        isCancelled: (() -> Bool)? = nil,
+        avoiding syncFolder: URL? = nil
     ) throws {
         let manager = FileManager.default
         let masters = mastersURL(root: root)
@@ -134,6 +140,9 @@ public enum DownloadFolder {
             }
             guard !isInside(destination, source), !isInside(source, destination) else {
                 throw MoveError.insideLibrary
+            }
+            if let syncFolder, isInside(destination, syncFolder) || isInside(syncFolder, destination) {
+                throw MoveError.insideSyncFolder
             }
             if manager.fileExists(atPath: destination.path) {
                 guard isFolder(destination), isOurs(destination) || isEmpty(destination) else {

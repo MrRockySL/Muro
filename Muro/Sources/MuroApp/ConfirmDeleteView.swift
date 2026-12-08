@@ -110,7 +110,8 @@ struct ConfirmDeleteView: View {
             .keyboardShortcut(.cancelAction)
 
             Button {
-                store.deleteWallpapers(items)
+                // Remove takes it off this Mac only, with or without sync.
+                store.deleteWallpapers(items, onlyThisMac: request.removingDownload)
                 dismiss()
             } label: {
                 Text(request.removingDownload ? LN("Remove %@", items.count) : LN("Delete %@", items.count))
@@ -228,12 +229,36 @@ struct ConfirmDeleteView: View {
     /// thumbnail's job and it does it better.
     private var subtitle: String {
         if let saverLine { return saverLine }
+        // With cloud sync on, a Delete of what is in the synced Library list
+        // goes from every Mac (Muro Figma file, CLOUD SYNC row, frame 8).
+        if personal.isEmpty, SyncController.shared.deletesEverywhere, !request.removingDownload,
+           !SyncController.libraryIDs(items).isEmpty {
+            return items.count == 1
+                ? L("It is deleted on all your Macs. You can download it again any time.")
+                : L("They are deleted on all your Macs. You can download them again any time.")
+        }
+        // With cloud sync on, Remove takes it off this Mac alone: it stays in
+        // the Library on every Mac, and here under "On your other Macs".
+        if personal.isEmpty, SyncController.shared.isOn, request.removingDownload,
+           !SyncController.libraryIDs(items).isEmpty {
+            return items.count == 1
+                ? L("It is removed from this Mac only. You can download it again any time.")
+                : L("They are removed from this Mac only. You can download them again any time.")
+        }
         if personal.isEmpty {
             return items.count == 1
                 ? L("You can download it again any time.")
                 : L("You can download them again any time.")
         }
         if personal.count == items.count {
+            // With cloud sync on, an own video is in every Mac's Library too,
+            // and goes from all of them, and from the cloud folder.
+            if SyncController.shared.deletesEverywhere, !request.removingDownload,
+               !SyncController.libraryIDs(items).isEmpty {
+                return items.count == 1
+                    ? L("This is your own video. It is deleted on all your Macs, and that is permanent.")
+                    : L("These are your own videos. They are deleted on all your Macs, and that is permanent.")
+            }
             return items.count == 1
                 ? L("This is your own video. Deleting it is permanent.")
                 : L("These are your own videos. Deleting them is permanent.")

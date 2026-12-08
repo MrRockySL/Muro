@@ -38,6 +38,9 @@ final class AutomationScheduler {
     private(set) var playlists: [Playlist] = []
 
     private var timer: Timer?
+    /// A shuffled playlist's next wallpaper, picked ahead so a Mac that keeps
+    /// only what it plays can have it ready. The next step takes it.
+    private var shuffleNext: String?
     private let defaults = UserDefaults.standard
     private let prefix: String
 
@@ -100,6 +103,38 @@ final class AutomationScheduler {
         activeAutomation?.name ?? activePlaylist?.name
     }
 
+    /// What this schedule shows now and next, which a Mac that keeps only what
+    /// it plays must have here. Empty when nothing runs.
+    func comingWallpaperIDs() -> [String] {
+        if let automation = activeAutomation, !automation.steps.isEmpty {
+            let steps = automation.steps
+            switch automation.mode {
+            case .timer:
+                let index = min(max(stepIndex, 0), steps.count - 1)
+                return [steps[index].wallpaperID, steps[(index + 1) % steps.count].wallpaperID]
+            case .clock:
+                let minute = Self.minuteOfDay()
+                return [automation.clockStepOrLast(at: minute), automation.nextClockStep(after: minute)]
+                    .compactMap { $0?.wallpaperID }
+            }
+        }
+        guard let playlist = activePlaylist, !playlist.wallpaperIDs.isEmpty else { return [] }
+        let ids = playlist.wallpaperIDs
+        let current = currentIDForOrdering?()
+        // Not showing one of its own yet (just started, or a step still on
+        // its way here): it wants the first, and the step after goes on.
+        let index = current.flatMap { ids.firstIndex(of: $0) }
+        let now = ids[index ?? 0]
+        guard ids.count > 1 else { return [now] }
+        if playlist.shuffle {
+            if shuffleNext == nil || !ids.contains(shuffleNext!) || shuffleNext == current {
+                shuffleNext = ids.filter { $0 != current }.randomElement()
+            }
+            return [now] + (shuffleNext.map { [$0] } ?? [])
+        }
+        return [now, ids[((index ?? 0) + 1) % ids.count]]
+    }
+
     /// Called whenever the library's schedules change on disk or in the app.
     func update(automations: [Automation], playlists: [Playlist]) {
         self.automations = automations
@@ -159,7 +194,12 @@ final class AutomationScheduler {
         let ids = playlist.wallpaperIDs
         guard !ids.isEmpty else { return }
         if playlist.shuffle {
-            apply?(ids.filter { $0 != currentIDForOrdering?() }.randomElement() ?? ids[0])
+            // The one picked ahead (`comingWallpaperIDs`), which a Mac that
+            // keeps only what it plays has brought in already.
+            let current = currentIDForOrdering?()
+            let picked = shuffleNext.flatMap { ids.contains($0) && $0 != current ? $0 : nil }
+            shuffleNext = nil
+            apply?(picked ?? ids.filter { $0 != current }.randomElement() ?? ids[0])
         } else {
             let current = currentIDForOrdering?().flatMap { ids.firstIndex(of: $0) } ?? 0
             let step = forward ? 1 : ids.count - 1

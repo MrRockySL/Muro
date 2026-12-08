@@ -10,3 +10,6 @@
 
 /* What macOS shows when it asks whether Muro may listen to the sound the Mac plays. */
 "NSAudioCaptureUsageDescription" = "Muro は、インタラクティブ壁紙がサウンドに合わせて動けるように、Mac で再生中のサウンドを聞き取ります。サウンドが録音、保存、送信されることはありません。";
+
+/* What macOS shows if it asks whether Muro may use a folder in iCloud Drive, Google Drive, OneDrive or Dropbox, after Sync with Your Cloud is turned on. */
+"NSFileProviderDomainUsageDescription" = "Muro は、お気に入り、プレイリスト、オートメーション、設定、自分のライブ壁紙を選んだフォルダに保存し、すべての Mac を同じ状態に保ちます。";

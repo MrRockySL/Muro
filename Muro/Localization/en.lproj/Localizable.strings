@@ -30,6 +30,7 @@
 "There is not enough space there. Your wallpapers need %@ and %@ is free." = "There is not enough space there. Your wallpapers need %@ and %@ is free.";
 "%@ could not be copied. Nothing was moved." = "%@ could not be copied. Nothing was moved.";
 "The move was cancelled. Your wallpapers stayed where they were." = "The move was cancelled. Your wallpapers stayed where they were.";
+"Pick a folder outside your %@ folder." = "Pick a folder outside your %@ folder.";
 
 /* Apple section: light and dark */
 "Light@@look" = "Light";
@@ -165,6 +166,8 @@
 "You can download them again any time." = "You can download them again any time.";
 "This is your own video. Deleting it is permanent." = "This is your own video. Deleting it is permanent.";
 "These are your own videos. Deleting them is permanent." = "These are your own videos. Deleting them is permanent.";
+"This is your own video. It is deleted on all your Macs, and that is permanent." = "This is your own video. It is deleted on all your Macs, and that is permanent.";
+"These are your own videos. They are deleted on all your Macs, and that is permanent." = "These are your own videos. They are deleted on all your Macs, and that is permanent.";
 "%@ are your own videos, and those are permanent.#one" = "%@ is your own video, and that one is permanent.";
 "%@ are your own videos, and those are permanent.#other" = "%@ are your own videos, and those are permanent.";
 "LOCK SCREEN" = "LOCK SCREEN";
@@ -443,8 +446,7 @@
 "Starts after %@ with no activity" = "Starts after %@ with no activity";
 "Nothing to clear. Every wallpaper here is playing, or in a playlist or an automation." = "Nothing to clear. Every wallpaper here is playing, or in a playlist or an automation.";
 "Nothing to clear. The only wallpapers here are the ones in use." = "Nothing to clear. The only wallpapers here are the ones in use.";
-"This removes %@ wallpapers and frees about %@.#one" = "This removes %@ wallpaper and frees about %@.";
-"This removes %@ wallpapers and frees about %@.#other" = "This removes %@ wallpapers and frees about %@.";
+"This removes %@ and frees about %@." = "This removes %@ and frees about %@.";
 "%@ of them are from the Apple section and can be downloaded again.#one" = "%@ of them is from the Apple section and can be downloaded again.";
 "%@ of them are from the Apple section and can be downloaded again.#other" = "%@ of them are from the Apple section and can be downloaded again.";
 "The %@ in use stay.#one" = "The one that is playing stays.";
@@ -627,3 +629,75 @@
 "Pink@@color" = "Pink";
 "Gold@@color" = "Gold";
 "Green@@color" = "Green";
+
+/* Cloud sync: Settings > Sync, its cards and the Delete card with sync on (2026-11-24). */
+"SYNC" = "SYNC";
+"Sync with Your Cloud" = "Sync with Your Cloud";
+"Keep Muro the same on all your Macs" = "Keep Muro the same on all your Macs";
+"Sync Folder" = "Sync Folder";
+"Your Macs" = "Your Macs";
+"Only this Mac so far" = "Only this Mac so far";
+"This Mac and %@" = "This Mac and %@";
+"1 Mac" = "1 Mac";
+"%@ Macs#one" = "%@ Mac";
+"%@ Macs#other" = "%@ Macs";
+"Getting ready" = "Getting ready";
+"Synced just now" = "Synced just now";
+"Synced %@" = "Synced %@";
+"Syncing %@ of %@" = "Syncing %@ of %@";
+"Waiting for %@ to download your files" = "Waiting for %@ to download your files";
+"The Muro Sync folder is missing. Is %@ running?" = "The Muro Sync folder is missing. Is %@ running?";
+"The Muro Sync folder is missing." = "The Muro Sync folder is missing.";
+"Muro on another Mac is newer. Update Muro to keep syncing." = "Muro on another Mac is newer. Update Muro to keep syncing.";
+"There is not enough space on this Mac for your own live wallpapers. They need %@." = "There is not enough space on this Mac for your own live wallpapers. They need %@.";
+"Could not sync: %@" = "Could not sync: %@";
+"%@ is full, so your other Macs cannot get changes from this Mac." = "%@ is full, so your other Macs cannot get changes from this Mac.";
+"%@ cannot upload this Mac's changes. Check that it is not full and that this Mac is online." = "%@ cannot upload this Mac's changes. Check that it is not full and that this Mac is online.";
+"This Mac is offline. Muro syncs as soon as it is back." = "This Mac is offline. Muro syncs as soon as it is back.";
+"Waiting for %@ to upload this Mac's changes." = "Waiting for %@ to upload this Mac's changes.";
+"%@ could not upload: %@" = "%@ could not upload: %@";
+"Stop syncing on this Mac?" = "Stop syncing on this Mac?";
+"Stop Syncing" = "Stop Syncing";
+"This Mac keeps everything it has. Your other Macs keep syncing, and your cloud folder stays." = "This Mac keeps everything it has. Your other Macs keep syncing, and your cloud folder stays.";
+"Sync Here" = "Sync Here";
+"Pick a folder outside the one Muro uses for its own files." = "Pick a folder outside the one Muro uses for its own files.";
+"If macOS asks if Muro can use the folder, click Allow." = "If macOS asks if Muro can use the folder, click Allow.";
+"Muro cannot save files in this folder. Pick another one, like My Drive in Google Drive." = "Muro cannot save files in this folder. Pick another one, like My Drive in Google Drive.";
+"Choose Folder" = "Choose Folder";
+"Muro Sync is already here" = "Muro Sync is already here";
+"Found %@." = "Found %@.";
+"Found %@, last synced %@." = "Found %@, last synced %@.";
+"This Mac, before" = "This Mac, before";
+"This Mac joins it, and nothing is deleted." = "This Mac joins it, and nothing is deleted.";
+"Your settings come from your other Macs." = "Your settings come from your other Macs.";
+"Combine and Sync" = "Combine and Sync";
+"It is deleted on all your Macs. You can download it again any time." = "It is deleted on all your Macs. You can download it again any time.";
+"They are deleted on all your Macs. You can download them again any time." = "They are deleted on all your Macs. You can download them again any time.";
+"It is removed from this Mac only. You can download it again any time." = "It is removed from this Mac only. You can download it again any time.";
+"They are removed from this Mac only. You can download them again any time." = "They are removed from this Mac only. You can download them again any time.";
+"%@ of them are your own videos. They stay in your cloud folder, so you can download them again.#one" = "%@ of them is your own video. It stays in your cloud folder, so you can download it again.";
+"%@ of them are your own videos. They stay in your cloud folder, so you can download them again.#other" = "%@ of them are your own videos. They stay in your cloud folder, so you can download them again.";
+"Pick a folder in iCloud Drive, Google Drive, OneDrive, Dropbox or any cloud you use. Every Mac that picks the same folder gets the same Muro." = "Pick a folder in iCloud Drive, Google Drive, OneDrive, Dropbox or any cloud you use. Every Mac that picks the same folder gets the same Muro.";
+"Same likes, playlists, Library and settings on both. Each Mac still plays its own live wallpaper." = "Same likes, playlists, Library and settings on both. Each Mac still plays its own live wallpaper.";
+"Pick a folder in any cloud you use, like iCloud Drive, Google Drive, OneDrive or Dropbox. Muro makes a folder called %@ in it." = "Pick a folder in any cloud you use, like iCloud Drive, Google Drive, OneDrive or Dropbox. Muro makes a folder called %@ in it.";
+
+/* Cloud sync: live wallpapers on this Mac, 2026-11-28 */
+"Live Wallpapers on This Mac" = "Live Wallpapers on This Mac";
+"Every one from your other Macs. Using %@." = "Every one from your other Macs. Using %@.";
+"Only the ones this Mac plays, to save space. Using %@." = "Only the ones this Mac plays, to save space. Using %@.";
+"All" = "All";
+"Only when this Mac plays them" = "Only when this Mac plays them";
+"When Played" = "When Played";
+"From your other Macs" = "From your other Macs";
+"Download all to this Mac" = "Download all to this Mac";
+"Ready to play, even offline" = "Ready to play, even offline";
+"Saves space on this Mac" = "Saves space on this Mac";
+"ON YOUR OTHER MACS" = "ON YOUR OTHER MACS";
+"On your other Macs" = "On your other Macs";
+"Downloading %@" = "Downloading %@";
+"Download %@" = "Download %@";
+"%@ live wallpapers#one" = "%@ live wallpaper";
+"%@ live wallpapers#other" = "%@ live wallpapers";
+"%@ still pictures#one" = "%@ still picture";
+"%@ still pictures#other" = "%@ still pictures";
+"%@, %@" = "%@, %@";

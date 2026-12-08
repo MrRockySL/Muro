@@ -13,6 +13,8 @@ struct SettingsView: View {
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var confirmClear = false
     @ObservedObject private var downloadFolder = DownloadFolderController.shared
+    @ObservedObject private var sync = SyncController.shared
+    @State private var confirmStopSync = false
     @State private var customPauseAfter = false
     /// macOS's own screen saver delay, not a Muro setting, so it is read from
     /// Apple's preference rather than stored here and re-read whenever this
@@ -372,6 +374,68 @@ struct SettingsView: View {
                     // than given a fake implementation.
                 }
 
+                // Cloud sync (2026-11-24). Off by default: the switch shows a
+                // card first, and macOS asks about the folder only after it.
+                section(L("SYNC")) {
+                    // Redrawn now and then, so "Synced 2 minutes ago" moves on.
+                    TimelineView(.periodic(from: .now, by: 30)) { _ in
+                        row(icon: .sync, title: L("Sync with Your Cloud"), subtitle: sync.subtitle,
+                            subtitleColor: sync.subtitleIsProblem ? Color.muroWarn : nil) {
+                            Toggle("", isOn: Binding(
+                                get: { sync.isOn },
+                                set: { on in
+                                    if on { sync.requestTurnOn() } else { confirmStopSync = true }
+                                }
+                            ))
+                            .toggleStyle(MuroSwitchStyle())
+                        }
+                    }
+                    if sync.isOn {
+                        subRow(title: L("Sync Folder"), subtitle: sync.folderLabel) {
+                            settingsPill(L("Change")) { sync.chooseFolder() }
+                        }
+                        subRow(title: L("Your Macs"), subtitle: sync.macsSubtitle) {
+                            Text(sync.macsCount)
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(Color.muroSecondary)
+                        }
+                        // The size is the whole point of the choice: a tester
+                        // read "Downloads every one from your other Macs" as a
+                        // feature and never saw what it was costing him
+                        // (2026-12-01).
+                        subRow(title: L("Live Wallpapers on This Mac"),
+                               subtitle: sync.libraryMode == .all
+                                   ? L("Every one from your other Macs. Using %@.", formatSize(store.libraryBytes))
+                                   : L("Only the ones this Mac plays, to save space. Using %@.", formatSize(store.libraryBytes))) {
+                            // Wide enough for the longest language on one line,
+                            // with its tick (Russian is the longest).
+                            GlassDropdown(width: 330, align: .trailing, options: {
+                                [
+                                    MenuOption(title: L("All"), checked: sync.libraryMode == .all) {
+                                        sync.setLibraryMode(.all)
+                                    },
+                                    MenuOption(title: L("Only when this Mac plays them"),
+                                               checked: sync.libraryMode == .played) {
+                                        sync.setLibraryMode(.played)
+                                    },
+                                ]
+                            }) {
+                                HStack(spacing: 6) {
+                                    Text(sync.libraryMode == .all ? L("All") : L("When Played"))
+                                        .font(.system(size: 12, weight: .semibold))
+                                        .foregroundStyle(Color.muroInk)
+                                    Image(systemName: "chevron.down")
+                                        .font(.system(size: 8, weight: .semibold))
+                                        .foregroundStyle(Color.muroInk.opacity(0.6))
+                                }
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 5.5)
+                                .glassCapsule(fill: 0.09, stroke: 0.15)
+                            }
+                        }
+                    }
+                }
+
                 // The wallpaper catalog URL is baked in (AppStore
                 // .defaultCatalogURL) and not shown here — a normal user never
                 // needs to change it, and a bad value only breaks their own
@@ -464,6 +528,26 @@ struct SettingsView: View {
         } message: {
             Text(clearMessage)
         }
+        .alert(L("Stop syncing on this Mac?"), isPresented: $confirmStopSync) {
+            Button(L("Cancel"), role: .cancel) {}
+            Button(L("Stop Syncing"), role: .destructive) { sync.turnOff() }
+        } message: {
+            Text(L("This Mac keeps everything it has. Your other Macs keep syncing, and your cloud folder stays."))
+        }
+        .alert(L("Sync with Your Cloud"), isPresented: Binding(
+            get: { sync.message != nil },
+            set: { if !$0 { sync.message = nil } }
+        )) {
+            Button(L("OK"), role: .cancel) { sync.message = nil }
+        } message: {
+            Text(sync.message ?? "")
+        }
+        .sheet(item: $sync.sheet) { sheet in
+            switch sheet {
+            case .turnOn: SyncTurnOnCard()
+            case .join(let info): SyncJoinCard(info: info)
+            }
+        }
     }
 
     /// Issue #3: a fast wallpaper is distracting, so let it move for a while
@@ -520,11 +604,12 @@ struct SettingsView: View {
                 ? L("Nothing to clear. Every wallpaper here is playing, or in a playlist or an automation.")
                 : L("Nothing to clear. The only wallpapers here are the ones in use.")
         }
-        let count = plan.removed.count + plan.apple.count
         // Whole sentences, each counted on its own, so every language can
         // say it its own way.
-        var text = [LN("This removes %@ wallpapers and frees about %@.",
-                       count, formatSize(plan.bytes + plan.appleBytes))]
+        let kinds = wallpaperKinds(
+            live: plan.liveCount, still: plan.stillCount, interactive: plan.interactiveCount
+        )
+        var text = [L("This removes %@ and frees about %@.", kinds, formatSize(plan.bytes + plan.appleBytes))]
         if !plan.apple.isEmpty {
             text.append(LN("%@ of them are from the Apple section and can be downloaded again.",
                            plan.apple.count))
@@ -536,8 +621,15 @@ struct SettingsView: View {
         if plan.keptForSchedules > 0 {
             text.append(LN("The %@ in your playlists and automations stay.", plan.keptForSchedules))
         }
-        if plan.personal > 0 {
-            text.append(LN("%@ of them are your own videos and cannot be recovered.", plan.personal))
+        // With cloud sync on, an own video whose files are in the cloud folder
+        // only leaves this Mac: it stays in the Library, ready to come back.
+        let lost = plan.personal - plan.personalInCloud
+        if lost > 0 {
+            text.append(LN("%@ of them are your own videos and cannot be recovered.", lost))
+        }
+        if plan.personalInCloud > 0 {
+            text.append(LN("%@ of them are your own videos. They stay in your cloud folder, so you can download them again.",
+                           plan.personalInCloud))
         }
         return joinSentences(text)
     }
@@ -727,7 +819,7 @@ struct SettingsView: View {
     }
 
     private func row(
-        icon: SettingsIcon, title: String, subtitle: String,
+        icon: SettingsIcon, title: String, subtitle: String, subtitleColor: Color? = nil,
         @ViewBuilder control: () -> some View
     ) -> some View {
         HStack(spacing: 12) {
@@ -738,7 +830,7 @@ struct SettingsView: View {
                     .foregroundStyle(Color.muroInk)
                 Text(subtitle)
                     .font(.system(size: 11))
-                    .foregroundStyle(Color.muroSecondary)
+                    .foregroundStyle(subtitleColor ?? Color.muroSecondary)
             }
             Spacer()
             control()

@@ -109,6 +109,7 @@ final class DownloadFolderController: ObservableObject {
         stopRequested.withLock { $0 = false }
         let root = self.root
         let stop = stopRequested
+        let syncFolder = SyncController.shared.folderURL
         Task.detached(priority: .userInitiated) {
             var lastShown = -1.0
             let failure: String? = {
@@ -134,7 +135,8 @@ final class DownloadFolderController: ObservableObject {
                                 if controller.moving != nil { controller.movedFraction = fraction }
                             }
                         },
-                        isCancelled: { stop.withLock { $0 } }
+                        isCancelled: { stop.withLock { $0 } },
+                        avoiding: syncFolder
                     )
                     return nil
                 } catch DownloadFolder.MoveError.cancelled {

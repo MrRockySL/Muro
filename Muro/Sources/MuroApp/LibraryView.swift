@@ -4,6 +4,7 @@ import MuroKit
 
 struct LibraryView: View {
     @EnvironmentObject var store: AppStore
+    @ObservedObject private var sync = SyncController.shared
 
     /// `all` is named for the tab it has always been rather than what it holds,
     /// and what it holds is the downloads. It reads "Downloaded" since likes
@@ -121,6 +122,7 @@ struct LibraryView: View {
                                         grid(items: searched)
                                         saverGroup(saversSearched)
                                         appleGroup(appleSearched)
+                                        if !selecting { otherMacsGroup }
                                     case .liked:
                                         grid(items: likedGridItems)
                                         saverGroup(saversSearched.filter(\.liked))
@@ -501,6 +503,27 @@ struct LibraryView: View {
             VStack(alignment: .leading, spacing: 14) {
                 SectionLabel(L("FROM APPLE"), trailing: "\(items.count)")
                 grid(items: items)
+            }
+            .padding(.top, 6)
+        }
+    }
+
+    /// Cloud sync: the live wallpapers in the Library that are not on this
+    /// Mac, at the end, under their own label. Nothing at all while sync is
+    /// off or every one is here.
+    @ViewBuilder private var otherMacsGroup: some View {
+        let query = store.searchText
+        let entries = sync.otherMacsLibrary.filter { entry in
+            guard !query.isEmpty else { return true }
+            let title = entry.own?.title ?? store.item(id: entry.id)?.title ?? ""
+            return title.localizedCaseInsensitiveContains(query)
+        }
+        if sync.isOn, !entries.isEmpty {
+            VStack(alignment: .leading, spacing: 14) {
+                SectionLabel(L("ON YOUR OTHER MACS"), trailing: "\(entries.count)")
+                LazyVGrid(columns: gridColumns, spacing: 24) {
+                    ForEach(entries) { entry in OtherMacCard(entry: entry) }
+                }
             }
             .padding(.top, 6)
         }

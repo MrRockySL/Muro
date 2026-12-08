@@ -163,6 +163,19 @@ public struct Automation: Codable, Identifiable, Equatable {
             normalizedMinute(now - a.end) < normalizedMinute(now - b.end)
         }
     }
+
+    /// The step whose window opens next after `minute`, past midnight too:
+    /// what a clock automation shows after the one showing now. Nil when no
+    /// other step is there.
+    public func nextClockStep(after minute: Int) -> Step? {
+        let now = normalizedMinute(minute)
+        let current = clockStepOrLast(at: minute)
+        // A window opening this very minute is now, not next: it counts as a
+        // whole day away.
+        return steps.filter { $0.id != current?.id }.min { a, b in
+            normalizedMinute(a.start - now - 1) < normalizedMinute(b.start - now - 1)
+        }
+    }
 }
 
 public enum AutomationStore {
@@ -173,6 +186,15 @@ public enum AutomationStore {
     public static func load(root: URL) -> [Automation] {
         guard let data = try? Data(contentsOf: url(root: root)) else { return [] }
         return (try? JSONDecoder().decode([Automation].self, from: data)) ?? []
+    }
+
+    /// Whether the automations can be trusted, the same as
+    /// `PlaylistStore.isReadable`.
+    public static func isReadable(root: URL) -> Bool {
+        let url = url(root: root)
+        guard FileManager.default.fileExists(atPath: url.path) else { return true }
+        guard let data = try? Data(contentsOf: url) else { return false }
+        return (try? JSONDecoder().decode([Automation].self, from: data)) != nil
     }
 
     public static func save(_ automations: [Automation], root: URL) throws {
