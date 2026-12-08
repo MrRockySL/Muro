@@ -28,6 +28,9 @@ struct ConfirmRequest: Identifiable {
     /// The word on the red button, like "Clear" or "Stop Syncing".
     var confirm: String
     var icon: String = "exclamationmark.triangle"
+    /// False for a question that takes nothing away, like a download: white
+    /// icon, blue button.
+    var destructive = true
     var action: () -> Void
 }
 
@@ -41,10 +44,10 @@ struct ConfirmView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 13) {
                 ZStack {
-                    Circle().fill(Self.danger.opacity(0.14))
+                    Circle().fill(request.destructive ? Self.danger.opacity(0.14) : Color.muroInk.opacity(0.09))
                     Image(systemName: request.icon)
                         .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(Self.danger)
+                        .foregroundStyle(request.destructive ? Self.danger : Color.muroInk)
                 }
                 .frame(width: 40, height: 40)
                 VStack(alignment: .leading, spacing: 4) {
@@ -77,10 +80,10 @@ struct ConfirmView: View {
                 } label: {
                     Text(request.confirm)
                         .font(.system(size: 12.5, weight: .semibold))
-                        .foregroundStyle(Color.muroInk)
+                        .foregroundStyle(request.destructive ? Color.muroInk : .white)
                         .padding(.horizontal, 20)
                         .padding(.vertical, 8)
-                        .background(Capsule().fill(Self.danger.opacity(0.9)))
+                        .background(Capsule().fill(request.destructive ? Self.danger.opacity(0.9) : Color.muroAccent))
                 }
                 .buttonStyle(.plain)
                 .keyboardShortcut(.defaultAction)

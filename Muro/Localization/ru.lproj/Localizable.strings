@@ -696,3 +696,7 @@
 "%@ live wallpapers#other" = "Живых обоев: %@";
 "%@ still pictures#other" = "Неподвижных изображений: %@";
 "%@, %@" = "%@, %@";
+"%@ of %@ not on this Mac" = "Нет на этом Mac: %@ из %@";
+"Not on this Mac" = "Нет на этом Mac";
+"Download %@ wallpapers?#other" = "Загрузить обои (%@)?";
+"“%@” plays without what is not on this Mac." = "«%@» пропускает то, чего нет на этом Mac.";

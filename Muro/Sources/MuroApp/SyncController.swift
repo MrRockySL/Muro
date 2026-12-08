@@ -548,6 +548,23 @@ final class SyncController: ObservableObject {
         return true
     }
 
+    /// Whether a step can wait for this one to come here first, the same
+    /// question as `bringsHereFirst` without starting anything, so a playlist
+    /// knows it can go to it.
+    func canBringFirst(_ id: String) -> Bool {
+        libraryMode == .played && canBring(id)
+    }
+
+    /// Whether `bringHere` can bring one that is not on this Mac.
+    func canBring(_ id: String) -> Bool {
+        guard isOn, store.item(id: id)?.isDownloaded != true, !AppleAerials.isAppleID(id),
+              let record = state?.applied[SyncKey.make(.library, id)], !record.deleted,
+              let value = record.value
+        else { return false }
+        if Self.own(in: value) != nil { return true }
+        return store.item(id: id).map { $0.remote != nil || $0.isBuiltInInteractive } ?? false
+    }
+
     /// One that was on its way here has arrived.
     private func arrived(_ id: String) {
         let deletedOnTheWay = keepIfDeletedOnTheWay(id)

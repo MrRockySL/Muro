@@ -33,14 +33,28 @@ final class AutomationScheduler {
     /// applied here, so there is still exactly one place that sets wallpapers.
     var apply: ((String) -> Void)?
     var currentIDForOrdering: (() -> String?)?
+    /// Whether a playlist's step can put a wallpaper up here now. The
+    /// playlist goes past one that cannot (see `PlaylistOrder`).
+    var canShow: ((String) -> Bool)?
 
     private(set) var automations: [Automation] = []
     private(set) var playlists: [Playlist] = []
 
     private var timer: Timer?
-    /// A shuffled playlist's next wallpaper, picked ahead so a Mac that keeps
-    /// only what it plays can have it ready. The next step takes it.
-    private var shuffleNext: String?
+    /// A shuffled playlist's turns (`PlaylistOrder.Shuffle`), kept between
+    /// launches so quitting does not start its round over. What comes next is
+    /// in it already, so a Mac that keeps only what it plays can have it
+    /// ready.
+    private var turns: PlaylistOrder.Shuffle? {
+        didSet {
+            guard turns != oldValue else { return }
+            defaults.set(turns.flatMap { try? JSONEncoder().encode($0) }, forKey: prefix + Keys.shuffle)
+        }
+    }
+    /// The wallpaper a playlist last asked for. It can take a moment to go
+    /// up, or a download when this Mac keeps only what it plays, and until
+    /// then the one before it is still what is showing.
+    private var asked: String?
     private let defaults = UserDefaults.standard
     private let prefix: String
 
@@ -62,6 +76,7 @@ final class AutomationScheduler {
         static let playlist = "activePlaylist"
         static let stepIndex = "automationStepIndex"
         static let stepStarted = "automationStepStartedAt"
+        static let shuffle = "playlistShuffle"
     }
 
     init(keyPrefix: String = "") {
@@ -71,6 +86,8 @@ final class AutomationScheduler {
         stepIndex = defaults.integer(forKey: prefix + Keys.stepIndex)
         let stored = defaults.double(forKey: prefix + Keys.stepStarted)
         stepStartedAt = stored > 0 ? Date(timeIntervalSince1970: stored) : Date()
+        turns = defaults.data(forKey: prefix + Keys.shuffle)
+            .flatMap { try? JSONDecoder().decode(PlaylistOrder.Shuffle.self, from: $0) }
 
         // A Mac that slept through three steps must wake up showing the right
         // wallpaper, not carry on from where it dozed off.
@@ -121,18 +138,38 @@ final class AutomationScheduler {
         guard let playlist = activePlaylist, !playlist.wallpaperIDs.isEmpty else { return [] }
         let ids = playlist.wallpaperIDs
         let current = currentIDForOrdering?()
-        // Not showing one of its own yet (just started, or a step still on
-        // its way here): it wants the first, and the step after goes on.
-        let index = current.flatMap { ids.firstIndex(of: $0) }
-        let now = ids[index ?? 0]
-        guard ids.count > 1 else { return [now] }
+        // Not showing one of its own yet, or a step still on its way here:
+        // what it asked for last is what it wants, or the first before that.
+        let asked = self.asked.flatMap { ids.contains($0) ? $0 : nil }
+        let now = current.flatMap { ids.contains($0) ? $0 : nil } ?? asked ?? ids[0]
+        var coming = [now]
+        if let asked, asked != now { coming.append(asked) }
+        guard ids.count > 1 else { return coming }
+        let next: String?
         if playlist.shuffle {
-            if shuffleNext == nil || !ids.contains(shuffleNext!) || shuffleNext == current {
-                shuffleNext = ids.filter { $0 != current }.randomElement()
-            }
-            return [now] + (shuffleNext.map { [$0] } ?? [])
+            var round = turns(for: playlist)
+            var random = SystemRandomNumberGenerator()
+            next = round.peek(in: ids, current: asked ?? current, canShow: showable, using: &random)
+            turns = round
+        } else {
+            next = PlaylistOrder.next(after: asked ?? now, in: ids, forward: true, canShow: showable)
         }
-        return [now, ids[((index ?? 0) + 1) % ids.count]]
+        return coming + (next.map { [$0] } ?? [])
+    }
+
+    /// Puts a playlist's wallpaper up, remembering it was asked for.
+    private func show(_ id: String) {
+        asked = id
+        apply?(id)
+    }
+
+    private func showable(_ id: String) -> Bool { canShow?(id) ?? true }
+
+    /// The round a shuffled playlist is in. A playlist that has none yet, or
+    /// another one that played here before, starts a fresh one.
+    private func turns(for playlist: Playlist) -> PlaylistOrder.Shuffle {
+        if let turns, turns.playlistID == playlist.id { return turns }
+        return PlaylistOrder.Shuffle(playlistID: playlist.id)
     }
 
     /// Called whenever the library's schedules change on disk or in the app.
@@ -173,7 +210,18 @@ final class AutomationScheduler {
         activePlaylistID = playlist.id
         stepIndex = 0
         stepStartedAt = Date()
-        apply?(playlist.wallpaperIDs[0])
+        // A shuffled playlist starts a round of its own, on any of its
+        // wallpapers. It used to start on the first one every time, shuffled
+        // or not.
+        let ids = playlist.wallpaperIDs
+        var first: String?
+        if playlist.shuffle {
+            var round = PlaylistOrder.Shuffle(playlistID: playlist.id)
+            var random = SystemRandomNumberGenerator()
+            first = round.next(in: ids, current: currentIDForOrdering?(), canShow: showable, using: &random)
+            turns = round
+        }
+        show(first ?? ids.first(where: showable) ?? ids[0])
         schedule()
     }
 
@@ -193,18 +241,21 @@ final class AutomationScheduler {
         guard let playlist = activePlaylist else { return }
         let ids = playlist.wallpaperIDs
         guard !ids.isEmpty else { return }
+        let current = currentIDForOrdering?()
+        let next: String?
         if playlist.shuffle {
-            // The one picked ahead (`comingWallpaperIDs`), which a Mac that
-            // keeps only what it plays has brought in already.
-            let current = currentIDForOrdering?()
-            let picked = shuffleNext.flatMap { ids.contains($0) && $0 != current ? $0 : nil }
-            shuffleNext = nil
-            apply?(picked ?? ids.filter { $0 != current }.randomElement() ?? ids[0])
+            var round = turns(for: playlist)
+            var random = SystemRandomNumberGenerator()
+            next = forward
+                ? round.next(in: ids, current: current, canShow: showable, using: &random)
+                : round.previous(in: ids, current: current, canShow: showable, using: &random)
+            turns = round
         } else {
-            let current = currentIDForOrdering?().flatMap { ids.firstIndex(of: $0) } ?? 0
-            let step = forward ? 1 : ids.count - 1
-            apply?(ids[(current + step) % ids.count])
+            next = PlaylistOrder.next(after: current, in: ids, forward: forward, canShow: showable)
         }
+        // Nil when none of the others can be shown: what is up stays, and the
+        // next step looks again.
+        if let next { show(next) }
         stepStartedAt = Date()
         schedule()
     }

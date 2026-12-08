@@ -705,3 +705,8 @@
 "%@ still pictures#one" = "%@ image fixe";
 "%@ still pictures#other" = "%@ images fixes";
 "%@, %@" = "%@, %@";
+"%@ of %@ not on this Mac" = "%@ sur %@ hors de ce Mac";
+"Not on this Mac" = "Absent de ce Mac";
+"Download %@ wallpapers?#one" = "Télécharger %@ fond d’écran ?";
+"Download %@ wallpapers?#other" = "Télécharger %@ fonds d’écran ?";
+"“%@” plays without what is not on this Mac." = "« %@ » passe ce qui n’est pas sur ce Mac.";

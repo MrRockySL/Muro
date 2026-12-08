@@ -650,6 +650,7 @@ struct PlaylistCard: View {
 
     @State private var hovering = false
     @State private var confirmingDelete = false
+    @State private var confirmingDownload = false
 
     /// Where it is playing, if anywhere. A card has no play button of its
     /// own: playlists are played from Now Playing and the menu bar.
@@ -682,13 +683,12 @@ struct PlaylistCard: View {
             // Three facts, three chips. The old single sentence ran them
             // together and none of them could be read at a glance.
             HStack(spacing: 8) {
-                MetaChip(
-                    systemImage: "rectangle.stack",
-                    text: LN("%@ wallpapers", playlist.wallpaperIDs.count)
-                )
+                countChip
                 MetaChip(systemImage: "clock", text: intervalText)
                 MetaChip(systemImage: "shuffle", text: playlist.shuffle ? L("Shuffle on") : L("Shuffle off"))
             }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
             .padding(.top, 11)
             Spacer(minLength: 8)
             ThumbStrip(items: thumbs)
@@ -708,6 +708,56 @@ struct PlaylistCard: View {
         .confirmScheduleDelete($confirmingDelete, kind: "playlist", name: playlist.name) {
             store.deletePlaylist(playlist)
         }
+        .sheet(isPresented: $confirmingDownload) { downloadQuestion }
+    }
+
+    // MARK: Not on this Mac
+
+    /// How many wallpapers it has. When some are not on this Mac, which the
+    /// playlist plays without, how many of them, and pressing it asks to
+    /// download them. One that cannot be downloaded, a video of the person's
+    /// own, opens the editor instead.
+    @ViewBuilder private var countChip: some View {
+        let missing = store.notHere(in: playlist)
+        if missing.isEmpty {
+            MetaChip(
+                systemImage: "rectangle.stack",
+                text: LN("%@ wallpapers", playlist.wallpaperIDs.count)
+            )
+        } else {
+            let coming = missing.compactMap { store.downloads[$0] }
+            Button {
+                guard coming.isEmpty else { return }
+                if missing.contains(where: store.canDownloadAgain) {
+                    for id in missing where AppleAerials.isAppleID(id) { store.askAerialSize(id) }
+                    confirmingDownload = true
+                } else {
+                    onEdit()
+                }
+            } label: {
+                MetaChip(
+                    systemImage: "arrow.down.circle",
+                    text: coming.isEmpty
+                        ? L("%@ of %@ not on this Mac", missing.count, playlist.wallpaperIDs.count)
+                        : L("Downloading %@", "\(Int((coming.reduce(0, +) / Double(coming.count) * 100).rounded()))%"),
+                    tint: .sysWarn
+                )
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var downloadQuestion: some View {
+        let ids = store.notHere(in: playlist).filter(store.canDownloadAgain)
+        // Only a size that is known for every one of them is a size.
+        let sizes = ids.map { store.item(id: $0)?.sizeBytes ?? 0 }
+        let total = sizes.contains(0) ? 0 : sizes.reduce(0, +)
+        return ConfirmView(request: ConfirmRequest(
+            title: LN("Download %@ wallpapers?", ids.count),
+            message: L("“%@” plays without what is not on this Mac.", playlist.name),
+            confirm: total > 0 ? L("Download %@", formatSize(total)) : L("Download"),
+            icon: "arrow.down.circle", destructive: false
+        ) { store.downloadAgain(ids) })
     }
 
     private var menuOptions: [MenuOption] {
@@ -1099,7 +1149,7 @@ struct PlaylistEditorView: View {
             HStack(spacing: 10) {
                 SectionLabel(L("CHOOSE WALLPAPERS"))
                 Spacer()
-                Text(L("%@ selected", selected.count))
+                Text(L("%@ selected", selected.intersection(pickable.map(\.id)).count))
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(Color.muroSecondary)
                 selectAllButton
@@ -1112,11 +1162,12 @@ struct PlaylistEditorView: View {
             // `GlassScrollView`.
             GlassScrollView(fadeTop: 14, fadeBottom: 24) {
                 LazyVGrid(columns: columns, spacing: 12) {
-                    ForEach(store.scheduleItems) { item in
+                    ForEach(pickable) { item in
                         PickerTile(
                             item: item,
                             selected: selected.contains(item.id),
-                            titleSize: 11
+                            titleSize: 11,
+                            notHere: !store.isHere(item.id)
                         ) {
                             if selected.contains(item.id) { selected.remove(item.id) }
                             else { selected.insert(item.id) }
@@ -1154,8 +1205,17 @@ struct PlaylistEditorView: View {
         }
     }
 
+    /// What can be picked, and what this playlist already has that is not on
+    /// this Mac, so it is not a secret and can be taken out.
+    private var pickable: [WallpaperItem] {
+        let here = store.scheduleItems
+        guard case .edit(let playlist) = target else { return here }
+        let ids = Set(here.map(\.id))
+        return here + playlist.wallpaperIDs.filter { !ids.contains($0) }.compactMap { store.item(id: $0) }
+    }
+
     private var summaryLine: String {
-        let count = selected.count
+        let count = selected.intersection(pickable.map(\.id)).count
         let shuffled = shuffle ? L("Shuffle on") : L("Shuffle off")
         return "\(LN("%@ wallpapers", count))  ·  \(intervalLabel(intervalMinutes).lowercased())  ·  \(shuffled.lowercased())"
     }
@@ -1187,10 +1247,10 @@ struct PlaylistEditorView: View {
     }
 
     private var selectAllButton: some View {
-        let pickable = store.scheduleItems
-        let allSelected = selected.count == pickable.count && !pickable.isEmpty
+        let all = Set(pickable.map(\.id))
+        let allSelected = !all.isEmpty && selected.isSuperset(of: all)
         return Button(allSelected ? L("Select None") : L("Select All")) {
-            selected = allSelected ? [] : Set(pickable.map(\.id))
+            if allSelected { selected.subtract(all) } else { selected.formUnion(all) }
         }
         .buttonStyle(.plain)
         .font(.system(size: 11, weight: .semibold))
@@ -1224,8 +1284,16 @@ struct PlaylistEditorView: View {
     }
 
     private func save() {
-        // Keep library order so the cycle order is predictable.
-        let ordered = store.scheduleItems.map(\.id).filter(selected.contains)
+        // Keep library order so the cycle order is predictable. What is not
+        // on this Mac stays in the playlist, after the rest: saving used to
+        // take it out without a word, on every Mac with cloud sync on. The
+        // ids with nothing to show a tile for, like a video still on its way
+        // from another Mac, stay the same way.
+        let shown = pickable.map(\.id)
+        var ordered = shown.filter(selected.contains)
+        if case .edit(let original) = target {
+            ordered += original.wallpaperIDs.filter { !shown.contains($0) && selected.contains($0) }
+        }
         switch target {
         case .new:
             store.addPlaylist(Playlist(

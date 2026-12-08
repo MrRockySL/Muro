@@ -429,6 +429,9 @@ final class AppStore: ObservableObject {
     /// full apply to Apple's store, and two of those at once would each save
     /// the record the other had not finished writing.
     private var placeSteps: Task<Void, Never>?
+    /// A copy of an aerial a schedule uses is being made. See
+    /// `keepScheduledAerials`.
+    var keepingAerials = false
     private let defaults = UserDefaults.standard
     private lazy var lockScreen = LockScreenService(root: root)
     /// The still frame behind the video, so the desktop still shows the right
@@ -465,6 +468,7 @@ final class AppStore: ObservableObject {
             self.setWallpaper(item, mode: self.defaultMode(for: item), fromSchedule: true)
         }
         scheduler.currentIDForOrdering = { [weak self] in self?.currentAppliedID }
+        scheduler.canShow = { [weak self] in self?.canShowInSchedule($0, on: .desktop) ?? true }
         for (placeScheduler, role, place) in [
             (lockScheduler, AppleWallpaperStore.Surface.desktop, SchedulePlace.lockScreen),
             (saverScheduler, AppleWallpaperStore.Surface.screenSaver, SchedulePlace.screenSaver),
@@ -477,6 +481,7 @@ final class AppStore: ObservableObject {
             placeScheduler.currentIDForOrdering = { [weak self] in
                 self?.lockScreen.rotationWallpaperID(role)
             }
+            placeScheduler.canShow = { [weak self] in self?.canShowInSchedule($0, on: place) ?? true }
         }
         syncScheduler()
         watchRoot()
@@ -1023,7 +1028,10 @@ final class AppStore: ObservableObject {
         if playing != nowPlaying { nowPlaying = playing }
         // A playlist started, stopped or changed: what this Mac plays. Later,
         // since this also runs while the store itself starts.
-        DispatchQueue.main.async { SyncController.shared.usageChanged() }
+        DispatchQueue.main.async {
+            SyncController.shared.usageChanged()
+            AppStore.shared.keepScheduledAerials()
+        }
     }
 
     /// The desktop's is the scheduler Muro always had. The lock screen and the
@@ -1707,6 +1715,19 @@ final class AppStore: ObservableObject {
         }
     }
 
+    /// A wallpaper whose card picture was deleted outside Muro gets a new one
+    /// from its video. The lock screen and the screen saver carry a picture
+    /// beside the video, and a playlist's step there went nowhere without it.
+    private func ensureLibraryThumbnail(_ entry: WallpaperEntry) {
+        guard !AppleAerials.isAppleID(entry.id), !entry.isStatic, !entry.isInteractive else { return }
+        let picture = resolveLibraryFile(entry.thumbnail, root: root)
+        guard !FileManager.default.fileExists(atPath: picture.path) else { return }
+        try? FileManager.default.createDirectory(
+            at: picture.deletingLastPathComponent(), withIntermediateDirectories: true
+        )
+        try? generateThumbnail(video: resolveLibraryFile(entry.file, root: root), destination: picture)
+    }
+
     /// The title of a wallpaper Muro has an entry for but no video file, or
     /// nil when its video is there (or it is one macOS shows itself).
     func missingVideo(_ item: WallpaperItem) -> String? {
@@ -1728,15 +1749,19 @@ final class AppStore: ObservableObject {
         // Apple ships these at 240 fps, so the Efficient rule below would fire
         // on every one of them, transcode 170 MB of somebody else's video and
         // write the result into `library.json`. Smooth only.
-        let resolvedMode = AppleAerials.isAppleID(entry.id)
+        var resolvedMode = AppleAerials.isAppleID(entry.id)
             ? "smooth"
             : (entry.fps > 40 ? mode : "smooth")
 
         if resolvedMode == "efficient", entry.efficientFile == nil {
-            guard await ensureEfficientVariant(entry),
-                  let refreshed = manifest.wallpapers.first(where: { $0.id == entry.id })
-            else { return }
+            let made = await ensureEfficientVariant(entry)
+            // Deleted while its copy was being made.
+            guard let refreshed = manifest.wallpapers.first(where: { $0.id == entry.id }) else { return }
             entry = refreshed
+            // The 30 fps copy could not be made, a full disk for one. It
+            // plays Smooth: pressing Set and seeing nothing happen, or a
+            // playlist that never shows it, is worse.
+            if !made { resolvedMode = "smooth" }
         }
 
         // An All apply is committed to the desktop engine only after the
@@ -2032,14 +2057,17 @@ final class AppStore: ObservableObject {
     ) async {
         guard lockScreenAvailable else { return }
         var entry = original
-        let resolvedMode = entry.fps > 40 ? mode : "smooth"
+        var resolvedMode = entry.fps > 40 ? mode : "smooth"
         if resolvedMode == "efficient", entry.efficientFile == nil {
-            guard await ensureEfficientVariant(entry),
-                  let refreshed = manifest.wallpapers.first(where: { $0.id == entry.id })
-            else { return }
+            let made = await ensureEfficientVariant(entry)
+            // Deleted while its copy was being made.
+            guard let refreshed = manifest.wallpapers.first(where: { $0.id == entry.id }) else { return }
             entry = refreshed
+            // Played Smooth rather than left out of the playlist for good.
+            if !made { resolvedMode = "smooth" }
         }
         ensureAerialThumbnail(entry)
+        ensureLibraryThumbnail(entry)
         // A static wallpaper plays its picture as a still video here, the one
         // made for it when it is set by hand (`staticStillVideo`).
         let videoURL: URL

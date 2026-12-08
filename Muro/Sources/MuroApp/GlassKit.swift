@@ -695,6 +695,8 @@ struct PickerTile: View {
     let item: WallpaperItem
     var selected: Bool
     var titleSize: CGFloat = 11
+    /// In the playlist, but its files are not on this Mac: dimmed, and said.
+    var notHere = false
     var action: () -> Void
 
     var body: some View {
@@ -708,7 +710,7 @@ struct PickerTile: View {
     private var tile: some View {
         Color.black
             .aspectRatio(16 / 9, contentMode: .fit)
-            .overlay(ThumbImage(item: item, maxPixels: 480))
+            .overlay(ThumbImage(item: item, maxPixels: 480).saturation(notHere ? 0.75 : 1).opacity(notHere ? 0.5 : 1))
             .overlay(
                 LinearGradient(
                     colors: [.clear, .black.opacity(0.72)],
@@ -728,6 +730,13 @@ struct PickerTile: View {
                     if let colour = store.colorMember(for: item.id) {
                         ColorNameLine(member: colour, size: titleSize - 1.5)
                             .foregroundStyle(.white.opacity(0.8))
+                    }
+                    if notHere {
+                        Text(L("Not on this Mac"))
+                            .font(.system(size: titleSize - 1.5, weight: .medium))
+                            .foregroundStyle(Color(nsColor: .systemOrange))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                     }
                 }
                 .padding(9)

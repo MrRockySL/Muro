@@ -674,3 +674,7 @@
 "%@ live wallpapers#other" = "%@ 張動態背景圖片";
 "%@ still pictures#other" = "%@ 張靜態圖片";
 "%@, %@" = "%@，%@";
+"%@ of %@ not on this Mac" = "%2$@ 個中有 %1$@ 個不在這部 Mac 上";
+"Not on this Mac" = "不在這部 Mac 上";
+"Download %@ wallpapers?#other" = "要下載 %@ 張背景圖片嗎？";
+"“%@” plays without what is not on this Mac." = "「%@」會略過不在這部 Mac 上的背景圖片。";

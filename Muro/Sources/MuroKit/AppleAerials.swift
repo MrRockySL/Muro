@@ -150,6 +150,42 @@ public enum AppleAerials {
         }
     }
 
+    /// Muro's own copy of an aerial macOS has, for one a playlist or an
+    /// automation uses. Returns whether a copy was made.
+    ///
+    /// On the same disk this is a clone, which takes no space while macOS
+    /// keeps its own. On another one, where the person keeps their
+    /// wallpapers, it is a real copy, made only when it leaves the disk room.
+    /// Written under another name first, so a copy cut short is never taken
+    /// for the aerial.
+    public static func keepCopy(of applePath: String, at cachePath: String) throws -> Bool {
+        let manager = FileManager.default
+        guard manager.fileExists(atPath: applePath), !manager.fileExists(atPath: cachePath) else { return false }
+        let source = URL(fileURLWithPath: applePath)
+        let destination = URL(fileURLWithPath: cachePath)
+        let folder = destination.deletingLastPathComponent()
+        guard manager.fileExists(atPath: folder.path) else { return false }
+        func volume(_ url: URL) -> NSObjectProtocol? {
+            (try? url.resolvingSymlinksInPath().resourceValues(forKeys: [.volumeIdentifierKey]))?.volumeIdentifier
+        }
+        if let here = volume(source), let there = volume(folder), !here.isEqual(there) {
+            let size = (try? manager.attributesOfItem(atPath: applePath)[.size] as? NSNumber)?.int64Value ?? 0
+            let free = (try? folder.resolvingSymlinksInPath()
+                .resourceValues(forKeys: [.volumeAvailableCapacityKey]))?.volumeAvailableCapacity ?? 0
+            guard Int64(free) > size + 2_000_000_000 else { return false }
+        }
+        let partial = folder.appendingPathComponent("." + destination.lastPathComponent + ".partial")
+        try? manager.removeItem(at: partial)
+        do {
+            try manager.copyItem(at: source, to: partial)
+            try manager.moveItem(at: partial, to: destination)
+        } catch {
+            try? manager.removeItem(at: partial)
+            throw error
+        }
+        return true
+    }
+
     public static func thumbnailsDir(root: URL) -> URL {
         root.appendingPathComponent("thumbnails", isDirectory: true)
     }

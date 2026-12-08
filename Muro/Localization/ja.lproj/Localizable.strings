@@ -674,3 +674,7 @@
 "%@ live wallpapers#other" = "%@ 枚のライブ壁紙";
 "%@ still pictures#other" = "%@ 枚の静止画";
 "%@, %@" = "%@、%@";
+"%@ of %@ not on this Mac" = "%2$@ 個中 %1$@ 個がこの Mac になし";
+"Not on this Mac" = "この Mac にありません";
+"Download %@ wallpapers?#other" = "%@ 枚の壁紙をダウンロードしますか？";
+"“%@” plays without what is not on this Mac." = "“%@”は、この Mac にないものを飛ばして再生します。";

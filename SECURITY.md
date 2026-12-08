@@ -234,7 +234,9 @@ in `/Library/Application Support/com.apple.idleassetsd/Customer`,
 `/System/Library/Wallpapers` and `/System/Library/ExtensionKit/Extensions`, and
 the screen savers in `/Library/Screen Savers` and `~/Library/Screen Savers`. It
 only reads these folders and never writes into them. An aerial macOS has already
-downloaded is played from where it is.
+downloaded is played from where it is. macOS deletes its aerials whenever it
+wants the space, so one that a playlist or an automation uses is also copied
+beside your other wallpapers while macOS still has it.
 
 Aerials and still pictures download from Apple's servers, at the addresses
 those catalogues give, and only when you choose **Download**, **Preview** or

@@ -701,3 +701,8 @@
 "%@ still pictures#one" = "%@ still picture";
 "%@ still pictures#other" = "%@ still pictures";
 "%@, %@" = "%@, %@";
+"%@ of %@ not on this Mac" = "%@ of %@ not on this Mac";
+"Not on this Mac" = "Not on this Mac";
+"Download %@ wallpapers?#one" = "Download %@ wallpaper?";
+"Download %@ wallpapers?#other" = "Download %@ wallpapers?";
+"“%@” plays without what is not on this Mac." = "“%@” plays without what is not on this Mac.";

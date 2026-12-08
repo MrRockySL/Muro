@@ -698,3 +698,8 @@
 "%@ still pictures#one" = "%@ Standbild";
 "%@ still pictures#other" = "%@ Standbilder";
 "%@, %@" = "%@, %@";
+"%@ of %@ not on this Mac" = "%@ von %@ nicht auf diesem Mac";
+"Not on this Mac" = "Nicht auf diesem Mac";
+"Download %@ wallpapers?#one" = "%@ Hintergrundbild laden?";
+"Download %@ wallpapers?#other" = "%@ Hintergrundbilder laden?";
+"“%@” plays without what is not on this Mac." = "„%@“ lässt aus, was nicht auf diesem Mac ist.";

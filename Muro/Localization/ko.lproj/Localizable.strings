@@ -674,3 +674,7 @@
 "%@ live wallpapers#other" = "라이브 배경화면 %@개";
 "%@ still pictures#other" = "정지 이미지 %@개";
 "%@, %@" = "%@, %@";
+"%@ of %@ not on this Mac" = "%2$@개 중 %1$@개가 이 Mac에 없음";
+"Not on this Mac" = "이 Mac에 없음";
+"Download %@ wallpapers?#other" = "배경화면 %@개를 다운로드하겠습니까?";
+"“%@” plays without what is not on this Mac." = "‘%@’은(는) 이 Mac에 없는 것을 건너뜁니다.";

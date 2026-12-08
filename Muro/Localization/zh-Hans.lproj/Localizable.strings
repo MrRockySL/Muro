@@ -674,3 +674,7 @@
 "%@ live wallpapers#other" = "%@ 个动态墙纸";
 "%@ still pictures#other" = "%@ 张静态图片";
 "%@, %@" = "%@，%@";
+"%@ of %@ not on this Mac" = "%2$@ 个中有 %1$@ 个不在此 Mac 上";
+"Not on this Mac" = "不在此 Mac 上";
+"Download %@ wallpapers?#other" = "下载 %@ 个墙纸？";
+"“%@” plays without what is not on this Mac." = "“%@”会跳过不在此 Mac 上的墙纸。";
