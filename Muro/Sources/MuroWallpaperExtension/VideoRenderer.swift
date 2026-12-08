@@ -491,18 +491,50 @@ final class VideoRenderer: @unchecked Sendable {
             }
             noteFeed()
 
+            let began = CACurrentMediaTime()
             while renderer.isReadyForMoreMediaData {
+                // On a Mac too busy to keep up, the layer is never full and
+                // this loop never ended, so a pause waited behind it for a
+                // minute and a half while the video went on playing. Stopping
+                // here only lets a waiting pause or stop go first: the layer
+                // calls again at once.
+                guard CACurrentMediaTime() - began < Self.feedBudget else { return }
                 guard let sample = currentOutput?.copyNextSampleBuffer() else {
                     renderer.stopRequestingMediaData()
                     queue.async { [weak self] in self?.beginNextLoop() }
                     return
                 }
                 let adjusted = offsetTiming(of: sample)
+                waitForVideo(at: adjusted)
                 noteEnd(of: adjusted)
                 renderer.enqueue(adjusted)
                 promiseUpcomingTimes(after: adjusted)
             }
         }
+    }
+
+    private static let feedBudget = 0.1
+
+    /// How far behind its clock the video may fall before the clock waits for
+    /// it. Frames come out of order by a sixth of a second at most, and a
+    /// video that keeps up is fed about two seconds ahead.
+    private static let mostBehind = 0.5
+
+    /// The clock waits for a video that fell behind, as every player does.
+    ///
+    /// Right after a restart a Mac can be too busy to hand the frames over in
+    /// time. The clock ran on without them, and when the Mac had time again,
+    /// the video raced to catch up: the lock screen played the snow about five
+    /// times too fast, every time it was shown, until it had made up more than
+    /// a minute (seen on a real Mac, 2026-12-08). Moved back to the frame that
+    /// is due now, the clock goes on from there at its normal speed.
+    private func waitForVideo(at sample: CMSampleBuffer) {
+        let due = CMSampleBufferGetPresentationTimeStamp(sample)
+        guard due.isNumeric else { return }
+        let behind = CMTimeSubtract(CMTimebaseGetTime(timebase), due).seconds
+        guard behind > Self.mostBehind else { return }
+        CMTimebaseSetTime(timebase, time: due)
+        extensionTrace("renderer clock waited for the video, \(Int(behind * 1000)) ms behind")
     }
 
     /// Tells macOS that no frame still to come is due before a certain time,
