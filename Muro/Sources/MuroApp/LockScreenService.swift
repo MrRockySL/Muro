@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreServices
 import Foundation
 import MuroKit
 
@@ -128,8 +129,13 @@ final class LockScreenService {
     private var state: SelectionState {
         didSet {
             if state.selections != oldValue.selections { onLockScreensChanged?() }
+            if Self.heldIDs(state) != Self.heldIDs(oldValue) { onHeldChanged?() }
         }
     }
+
+    /// Told when a lock screen or screen saver is set where there was none,
+    /// or changes. For `LockScreenWatch`. May be called on any thread.
+    var onHeldChanged: (() -> Void)?
 
     /// Told whenever the record of which display holds which lock screen
     /// changes, by any path: an apply, a remove, a playlist, macOS taking a
@@ -231,7 +237,7 @@ final class LockScreenService {
                 // the desktop.
                 await Task.detached(priority: .utility) { Self.restartWallpaperAgent() }.value
             }
-            await Self.reviveExtensionIfNeeded()
+            await Self.reviveExtensionIfNeeded(hasLockScreen: hasLockScreen)
             return
         }
 
@@ -315,6 +321,9 @@ final class LockScreenService {
     var activeWallpaperIDs: Set<String> {
         Self.heldIDs(state)
     }
+
+    /// Muro has a lock screen on at least one display.
+    var hasLockScreen: Bool { state.selections.values.contains { $0 != Self.removedSelection } }
     var activeWallpaperID: String? {
         resolved(
             state.selections["all"]
@@ -896,6 +905,15 @@ final class LockScreenService {
                 // used to report success starts telling the user to go to
                 // System Settings; only the retrying got stricter.
                 if !storeHolds { storeHolds = Self.wallpaperStoresHaveSelection() }
+                // macOS has not started the extension for this lock screen. It
+                // is registered the old way and macOS is asked once more.
+                if !acknowledged, !(await Self.extensionComesUp()) {
+                    try await Self.registerAlone(at: extensionURL)
+                    Self.restartWallpaperAgent()
+                    acknowledged = await Self.awaitAcknowledgement(
+                        wallpaperID: storeID, since: applyStart, timeout: 5
+                    )
+                }
 
                 try Self.saveState(nextState, root: root)
                 try Self.pruneStagedLibrary(keeping: Self.heldIDs(nextState))
@@ -1942,41 +1960,144 @@ final class LockScreenService {
     /// one can be looking at the desktop yet. macOS is given two seconds to
     /// reconnect on its own first, because usually it does and a restart is
     /// the heavier thing.
-    private static func reviveExtensionIfNeeded() async {
+    private static func reviveExtensionIfNeeded(hasLockScreen: Bool) async {
         // A lock screen set while macOS kept the extension switched off never
         // played, and this is where it starts to, without being set again.
         switchExtensionOn()
+        // With a lock screen set, drawing it is what counts. A screen saver
+        // started right after Muro was opened had macOS start the extension
+        // for itself alone, this took that for enough, and the lock screen
+        // stayed black (2026-12-08).
+        func isBack() -> Bool { hasLockScreen ? lockScreenIsDrawn() : extensionIsRunning() }
         for _ in 0..<8 {
-            if extensionIsRunning() { return }
+            if isBack() { return }
             try? await Task.sleep(nanoseconds: 250_000_000)
         }
         restartWallpaperAgent()
         for _ in 0..<24 {
             try? await Task.sleep(nanoseconds: 250_000_000)
-            if extensionIsRunning() { return }
+            if isBack() { return }
         }
     }
 
     /// Whether the extension process is up. Muro is not sandboxed, and this is
     /// the only honest answer: `pluginkit` reports registration, which stays
     /// true for an extension macOS has just thrown away.
-    static func extensionIsRunning() -> Bool {
-        !runCapturing("/usr/bin/pgrep", ["-f", "MuroWallpaperExtension.appex"])
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .isEmpty
+    ///
+    /// This account's own. Another account logged in at the same time has one
+    /// too, and counting that one left this account's lock screen black.
+    static func extensionIsRunning() -> Bool { ownExtension() != nil }
+
+    private static func extensionInstances() -> [ExtensionInstance] {
+        ExtensionInstance.parse(runCapturing("/bin/ps", ExtensionInstance.psArguments))
+    }
+
+    /// Whether this account's extension is up within five seconds.
+    private static func extensionComesUp() async -> Bool {
+        for _ in 0..<10 {
+            if extensionIsRunning() { return true }
+            try? await Task.sleep(nanoseconds: 500_000_000)
+        }
+        return false
+    }
+
+    /// This account's extension, for `LockScreenWatch`.
+    static func ownExtensionPID() -> pid_t? { ownExtension()?.pid }
+
+    /// Has macOS draw the lock screen again, when its store still says Muro
+    /// draws it here.
+    static func drawLockScreenAgain() {
+        guard wallpaperStoresHaveSelection() else { return }
+        switchExtensionOn()
+        restartWallpaperAgent()
+    }
+
+    /// What the running extension says it draws (`SurfaceCount` in the
+    /// extension).
+    private struct SurfaceCount: Decodable {
+        let pid: Int32
+        let lockScreen: Int
+    }
+
+    /// Whether macOS has the lock screen drawn by this account's extension
+    /// right now. Running is not enough: macOS can start it for the screen
+    /// saver alone, and then the lock screen is black.
+    static func lockScreenIsDrawn() -> Bool {
+        guard let own = ownExtension() else { return false }
+        // Never written by this extension, or not yet: running is all there
+        // is to go by.
+        guard let data = try? Data(contentsOf: extensionDocumentsURL.appendingPathComponent("surfaces.json")),
+              let count = try? JSONDecoder().decode(SurfaceCount.self, from: data)
+        else { return true }
+        return count.pid == own.pid && count.lockScreen > 0
+    }
+
+    private static func ownExtension() -> ExtensionInstance? {
+        extensionInstances().first { $0.uid == getuid() }
+    }
+
+    /// Another account on this Mac is showing a Muro lock screen or screen
+    /// saver right now.
+    private static func otherAccountShowsMuro() -> Bool {
+        extensionInstances().contains { $0.uid != getuid() }
+    }
+
+    /// Ends this account's extension and nobody else's. Registering and
+    /// unregistering both used to do it on the way, for every account at once.
+    private static func endOwnExtension() {
+        for instance in extensionInstances() where instance.uid == getuid() {
+            kill(instance.pid, SIGTERM)
+        }
+    }
+
+    /// macOS knows the extension inside this very Muro already. Opening Muro
+    /// is enough for that.
+    private static func extensionIsRegistered(at url: URL) -> Bool {
+        runCapturing("/usr/bin/pluginkit", ["-m", "-v", "-i", extensionBundleID]).contains(url.path)
     }
 
     private static func registerExtension(at url: URL) async throws {
         clearQuarantine()
+        // To macOS, registering again is an uninstall and an install, and it
+        // ends the extension in every account: "total of 2 extension instances
+        // were found to remove". The account setting a lock screen starts its
+        // own again, and the other one stayed black, its screen saver too
+        // (a Discord report, November 2026, seen on a real Mac, 2026-12-08).
+        // Once macOS knows it, it is left alone, and only this account's is
+        // started fresh, as registering did. `apply` registers it the old way
+        // if macOS does not start it.
+        if extensionIsRegistered(at: url) {
+            switchExtensionOn()
+            endOwnExtension()
+            return
+        }
+        // With the app, the way macOS does it itself when Muro is opened.
+        LSRegisterURL(appURL(of: url) as CFURL, true)
+        if await extensionBecomesRegistered() { return }
+        try await registerAlone(at: url)
+    }
+
+    /// The way it was always registered, for a Mac where registering it with
+    /// the app is not enough.
+    private static func registerAlone(at url: URL) async throws {
         _ = run("/usr/bin/pluginkit", ["-a", url.path])
+        guard await extensionBecomesRegistered() else { throw LockScreenServiceError.extensionNotRegistered }
+    }
+
+    private static func extensionBecomesRegistered() async -> Bool {
         for _ in 0..<12 {
             if extensionIsRegistered() {
                 switchExtensionOn()
-                return
+                return true
             }
             try? await Task.sleep(nanoseconds: 250_000_000)
         }
-        throw LockScreenServiceError.extensionNotRegistered
+        return false
+    }
+
+    /// Muro.app, from the extension inside it.
+    private static func appURL(of extensionURL: URL) -> URL {
+        extensionURL.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     }
 
     /// Switch the extension on, not only register it.
@@ -2104,6 +2225,12 @@ final class LockScreenService {
 
     private static func unregisterExtension(at url: URL) {
         guard FileManager.default.fileExists(atPath: url.path) else { return }
+        // It would end the other account's lock screen too. See
+        // `registerExtension`.
+        if otherAccountShowsMuro() {
+            endOwnExtension()
+            return
+        }
         _ = run("/usr/bin/pluginkit", ["-r", url.path])
     }
 

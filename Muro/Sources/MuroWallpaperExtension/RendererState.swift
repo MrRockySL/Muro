@@ -319,8 +319,10 @@ final class RendererState: @unchecked Sendable {
         lock.lock()
         let previous = active.updateValue(wallpaper, forKey: key)
         teardown.removeValue(forKey: key)?.cancel()
+        let drawn = Array(active.values)
         lock.unlock()
         previous?.renderer.stop()
+        SurfaceCount.record(drawn)
     }
 
     func context(for key: WallpaperSurfaceKey) -> ActiveWallpaper? {
@@ -537,8 +539,10 @@ final class RendererState: @unchecked Sendable {
         lock.lock()
         teardown[key] = nil
         let removed = active.removeValue(forKey: key)
+        let drawn = Array(active.values)
         lock.unlock()
         removed?.renderer.stop()
+        SurfaceCount.record(drawn)
         if removed != nil {
             extensionLog("released surface d=\(key.displayID) left=\(activeCount)")
         }

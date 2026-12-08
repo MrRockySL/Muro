@@ -434,6 +434,16 @@ final class AppStore: ObservableObject {
     var keepingAerials = false
     private let defaults = UserDefaults.standard
     private lazy var lockScreen = LockScreenService(root: root)
+    /// Brings this account's lock screen back when another account's Muro
+    /// ended it.
+    private lazy var lockScreenWatch = LockScreenWatch(.init(
+        hasLockScreen: { [weak self] in self?.lockScreen.hasLockScreen ?? false },
+        coversDesktop: { [weak self] in
+            guard let self, !self.displays.isEmpty else { return false }
+            return self.displays.allSatisfy { self.config.assignment(forDisplayUUID: $0.id) != nil }
+        },
+        isSetting: { [weak self] in self?.applyingLockScreen ?? false }
+    ))
     /// The still frame behind the video, so the desktop still shows the right
     /// wallpaper when Muro is not running. See DesktopStillService.
     private lazy var desktopStill = DesktopStillService(root: root)
@@ -546,6 +556,15 @@ final class AppStore: ObservableObject {
         // A lock screen or screen saver step due at launch writes the same
         // store, so the first one waits for this. See `placeSteps`.
         placeSteps = Task { await heal.value }
+        if lockScreenAvailable {
+            lockScreen.onHeldChanged = { [weak self] in
+                DispatchQueue.main.async { self?.lockScreenWatch.look(after: 10) }
+            }
+            Task {
+                await heal.value
+                lockScreenWatch.look()
+            }
+        }
         watchForReplacedLockScreens()
         // A monitor plugged in after Muro started has no desktop picture of
         // its own yet, and one unplugged leaves a record to give back.

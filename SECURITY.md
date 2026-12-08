@@ -151,7 +151,9 @@ extension. When you apply a lock-screen wallpaper, the main app:
   step takes no extra disk space; a wallpaper kept on another drive is copied
 - Backs up and updates the user-level macOS wallpaper stores, `Index.plist` and
   `Index2.plist`
-- Registers the extension with `pluginkit`
+- Registers the extension with macOS when macOS does not know it yet, and looks
+  for its own running extension in the list of processes, so it can have macOS
+  start it again
 - Restarts Apple's `WallpaperAgent` so the change takes effect
 
 Muro attempts to restore the previous wallpaper settings if applying fails and
