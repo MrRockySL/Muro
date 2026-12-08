@@ -11,10 +11,9 @@ struct SettingsView: View {
     @AppStorage(MenuBarIconStyle.defaultsKey) private var menuBarIcon = MenuBarIconStyle.standard.rawValue
 
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
-    @State private var confirmClear = false
+    @State private var confirmRequest: ConfirmRequest?
     @ObservedObject private var downloadFolder = DownloadFolderController.shared
     @ObservedObject private var sync = SyncController.shared
-    @State private var confirmStopSync = false
     @State private var customPauseAfter = false
     /// macOS's own screen saver delay, not a Muro setting, so it is read from
     /// Apple's preference rather than stored here and re-read whenever this
@@ -333,7 +332,7 @@ struct SettingsView: View {
                             Text(formatSize(store.libraryBytes))
                                 .font(.system(size: 12, weight: .medium))
                                 .foregroundStyle(Color.muroSecondary)
-                            Button(L("Clear")) { confirmClear = true }
+                            Button(L("Clear")) { confirmRequest = clearRequest }
                                 .buttonStyle(.plain)
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundStyle(Color.muroInk)
@@ -384,7 +383,7 @@ struct SettingsView: View {
                             Toggle("", isOn: Binding(
                                 get: { sync.isOn },
                                 set: { on in
-                                    if on { sync.requestTurnOn() } else { confirmStopSync = true }
+                                    if on { sync.requestTurnOn() } else { confirmRequest = stopSyncRequest }
                                 }
                             ))
                             .toggleStyle(MuroSwitchStyle())
@@ -522,18 +521,7 @@ struct SettingsView: View {
         } message: {
             Text(downloadFolder.message ?? "")
         }
-        .alert(L("Clear the library?"), isPresented: $confirmClear) {
-            Button(L("Cancel"), role: .cancel) {}
-            Button(L("Clear"), role: .destructive) { store.clearDownloadedCache() }
-        } message: {
-            Text(clearMessage)
-        }
-        .alert(L("Stop syncing on this Mac?"), isPresented: $confirmStopSync) {
-            Button(L("Cancel"), role: .cancel) {}
-            Button(L("Stop Syncing"), role: .destructive) { sync.turnOff() }
-        } message: {
-            Text(L("This Mac keeps everything it has. Your other Macs keep syncing, and your cloud folder stays."))
-        }
+        .sheet(item: $confirmRequest) { ConfirmView(request: $0) }
         .alert(L("Sync with Your Cloud"), isPresented: Binding(
             get: { sync.message != nil },
             set: { if !$0 { sync.message = nil } }
@@ -596,6 +584,20 @@ struct SettingsView: View {
 
     /// Says what is about to happen in counts, and names the part that cannot
     /// be taken back. "Except applied or playlist items" told the user the
+    private var clearRequest: ConfirmRequest {
+        ConfirmRequest(
+            title: L("Clear the library?"), message: clearMessage, confirm: L("Clear"), icon: "trash"
+        ) { store.clearDownloadedCache() }
+    }
+
+    private var stopSyncRequest: ConfirmRequest {
+        ConfirmRequest(
+            title: L("Stop syncing on this Mac?"),
+            message: L("This Mac keeps everything it has. Your other Macs keep syncing, and your cloud folder stays."),
+            confirm: L("Stop Syncing"), icon: "icloud.slash"
+        ) { sync.turnOff() }
+    }
+
     /// rules and left them to work out the consequence.
     private var clearMessage: String {
         let plan = store.clearPlan

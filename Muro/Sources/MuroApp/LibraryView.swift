@@ -1299,13 +1299,14 @@ extension View {
         name: String,
         delete: @escaping () -> Void
     ) -> some View {
-        alert(L("Delete “%@”?", name), isPresented: isPresented) {
-            Button(L("Cancel"), role: .cancel) {}
-            Button(L("Delete"), role: .destructive, action: delete)
-        } message: {
-            Text(kind == "playlist"
-                 ? L("This playlist is deleted for good. Its wallpapers stay in your Library.")
-                 : L("This automation is deleted for good. Its wallpapers stay in your Library."))
+        sheet(isPresented: isPresented) {
+            ConfirmView(request: ConfirmRequest(
+                title: L("Delete “%@”?", name),
+                message: kind == "playlist"
+                    ? L("This playlist is deleted for good. Its wallpapers stay in your Library.")
+                    : L("This automation is deleted for good. Its wallpapers stay in your Library."),
+                confirm: L("Delete"), icon: "trash", action: delete
+            ))
         }
     }
 }

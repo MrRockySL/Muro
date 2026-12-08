@@ -14,6 +14,86 @@ struct DeleteRequest: Identifiable, Equatable {
     static func == (lhs: DeleteRequest, rhs: DeleteRequest) -> Bool { lhs.id == rhs.id }
 }
 
+/// One question that needs a yes before something is undone: Clear the
+/// library, Stop Syncing, delete a playlist.
+///
+/// These were macOS alerts. On macOS 26 and later the alert paints a
+/// destructive button red on its own red wash, so the word on it is barely
+/// readable, and the sheet looks nothing like the rest of Muro. This is the
+/// same card `ConfirmDeleteView` uses, with the words handed in.
+struct ConfirmRequest: Identifiable {
+    let id = UUID()
+    var title: String
+    var message: String
+    /// The word on the red button, like "Clear" or "Stop Syncing".
+    var confirm: String
+    var icon: String = "exclamationmark.triangle"
+    var action: () -> Void
+}
+
+struct ConfirmView: View {
+    @Environment(\.dismiss) private var dismiss
+    let request: ConfirmRequest
+
+    private static let danger = Color(hex: 0xFF6B6B)
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top, spacing: 13) {
+                ZStack {
+                    Circle().fill(Self.danger.opacity(0.14))
+                    Image(systemName: request.icon)
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(Self.danger)
+                }
+                .frame(width: 40, height: 40)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(request.title)
+                        .font(.system(size: 16.5, weight: .semibold))
+                        .foregroundStyle(Color.muroInk)
+                    Text(request.message)
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(Color.muroSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.top, 1)
+                Spacer(minLength: 0)
+            }
+            HStack(spacing: 10) {
+                Spacer()
+                Button { dismiss() } label: {
+                    Text(L("Cancel"))
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(Color.muroInk)
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 8)
+                        .glassCapsule(fill: 0.09, stroke: 0.15)
+                }
+                .buttonStyle(.plain)
+                .keyboardShortcut(.cancelAction)
+                Button {
+                    request.action()
+                    dismiss()
+                } label: {
+                    Text(request.confirm)
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(Color.muroInk)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 8)
+                        .background(Capsule().fill(Self.danger.opacity(0.9)))
+                }
+                .buttonStyle(.plain)
+                .keyboardShortcut(.defaultAction)
+            }
+            .padding(.top, 24)
+        }
+        .padding(26)
+        .frame(width: 440)
+        .sheetSurface()
+        .muroColorScheme()
+    }
+}
+
 /// Muro's own confirmation, in the app's dark glass rather than a system
 /// alert. macOS alerts are light, square and centred on the screen, which is
 /// the one place in the app the user would meet a control that looks nothing
