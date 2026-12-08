@@ -442,6 +442,7 @@ going and keep Muro free for everyone.
 <td align="center" valign="top" width="160"><a href="https://github.com/Cycuszek"><img src="assets/sponsors/cycuszek-2.png" width="72" alt="Cycuszek"><br><b>Cycuszek</b></a><br><sub>Muro's sponsor.</sub></td>
 <td align="center" valign="top" width="160"><a href="https://github.com/Aladinno"><img src="assets/sponsors/aladinno-2.png" width="72" alt="Aladinno"><br><b>Aladinno</b></a><br><sub>Muro's sponsor.</sub></td>
 <td align="center" valign="top" width="160"><a href="https://github.com/sharperevents-jpg"><img src="assets/sponsors/sharperevents-jpg.png" width="72" alt="sharperevents-jpg"><br><b>sharperevents-jpg</b></a><br><sub>Muro's sponsor.</sub></td>
+<td align="center" valign="top" width="160"><a href="https://github.com/zibroosk"><img src="assets/sponsors/zibroosk.png" width="72" alt="zibroosk"><br><b>zibroosk</b></a><br><sub>Muro's sponsor.</sub></td>
 </tr>
 </table>
 
