@@ -1047,7 +1047,15 @@ struct GlassCard: ViewModifier {
             // behind it has nothing to blur. Light and Dark are macOS 26's
             // menus instead: the glass alone, which keeps its words readable
             // by itself.
-            .background(shape.fill(Color.muroMenuBase.opacity(native ? 0 : 0.38)))
+            // On Light and Dark the glass is Apple's own, which inside a
+            // window blurs the page right behind it: menus read as
+            // see-through and the page showed through the words. The
+            // window's colour under the glass stops that, the way the Apple
+            // card does it (owner, 2026-11-21), and a menu that opens over a
+            // playing wallpaper needs more of it than a card does.
+            .background(shape.fill(
+                native ? Color.sysWindow.opacity(0.88) : Color.muroMenuBase.opacity(0.38)
+            ))
             .overlay(shape.strokeBorder(
                 native ? Color.sysSeparator : Color.muroInk.opacity(0.18), lineWidth: 1
             ))
