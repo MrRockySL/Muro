@@ -372,6 +372,11 @@ struct PillSegments: View {
     var height: CGFloat = 38
     var labelSize: CGFloat = 13
     var horizontalPadding: CGFloat = 18
+    /// The narrowest a segment may get. Explore's categories tighten their
+    /// padding when the row is crowded, and a short word ("All") would then
+    /// get a pill taller than it is wide. Zero, the default, leaves every
+    /// segment exactly as wide as its words and padding make it.
+    var minSegmentWidth: CGFloat = 0
     /// Where each segment sits inside this bar, for anyone who needs to hang
     /// something off one of them. The playlist editor anchors its custom
     /// interval card under the "Custom" segment with it, so the card opens
@@ -445,6 +450,7 @@ struct PillSegments: View {
             }
         }
         .padding(.horizontal, horizontalPadding)
+        .modifier(SegmentFloor(width: minSegmentWidth))
         .frame(height: height)
         .background {
             GeometryReader { geo in
@@ -465,6 +471,182 @@ struct PillSegments: View {
     }
 }
 
+
+/// `PillSegments.minSegmentWidth`. Left off entirely at zero: a `minWidth`
+/// frame is not nothing even at zero, it lets a squeezed segment shrink to
+/// what it is offered, and every other bar is built on that never happening.
+private struct SegmentFloor: ViewModifier {
+    let width: CGFloat
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if width > 0 {
+            content.frame(minWidth: width)
+        } else {
+            content
+        }
+    }
+}
+
+/// A `PillSegments` bar still wider than its row after it has tightened as far
+/// as it goes: Explore's categories in Spanish and Russian (owner, 2026-12-09).
+/// It scrolls sideways as the old bar did, and now it shows that it does: an
+/// end with segments past it fades out, and an arrow at each end, the round
+/// glass ones Home's rows page with, brings the next ones in.
+///
+/// macOS 15 and later, which say how far a scroll view is scrolled. On macOS
+/// 14 the row keeps the plain sideways scroll it always had.
+@available(macOS 15.0, *)
+struct ScrollingPillSegments: View {
+    var options: [PillOption]
+    @Binding var selection: String
+    var height: CGFloat = 38
+    var labelSize: CGFloat = 13
+    var horizontalPadding: CGFloat = 18
+    var minSegmentWidth: CGFloat = 0
+
+    /// Which ends have segments past them: the only part of the scroll that
+    /// is drawn, set only when it changes, so scrolling does not redraw the
+    /// bar on every frame. It starts at the leading end, and this bar is only
+    /// ever built because the segments did not fit, so there is more after.
+    @State private var hidden = HiddenSides(before: false, after: true)
+    /// Where everything is right now, read when an arrow is pressed. A class,
+    /// so the scroll keeps it current without redrawing anything.
+    @State private var place = Place()
+
+    /// How far in from an end the bar fades out while there is more past it.
+    private static let fade: CGFloat = 28
+    /// The room around the bar for the glass's own edge light.
+    private static let inset: CGFloat = 2
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            HStack(spacing: 10) {
+                arrow("chevron.left", enabled: hidden.before) { page(forward: false, proxy) }
+                ScrollView(.horizontal, showsIndicators: false) {
+                    PillSegments(
+                        options: options,
+                        selection: $selection,
+                        height: height,
+                        labelSize: labelSize,
+                        horizontalPadding: horizontalPadding,
+                        minSegmentWidth: minSegmentWidth,
+                        onSegmentFrames: { place.segments = $0 }
+                    )
+                    .padding(.horizontal, Self.inset)
+                    .padding(.vertical, 3)
+                }
+                .onScrollGeometryChange(for: Span.self) { geometry in
+                    let span = Span(
+                        start: geometry.visibleRect.minX,
+                        width: geometry.visibleRect.width,
+                        length: geometry.contentSize.width
+                    )
+                    // Kept here as well as below: the action runs only on a
+                    // change, and an arrow pressed before the first scroll
+                    // still has to know how wide everything is.
+                    place.span = span
+                    return span
+                } action: { _, span in
+                    place.span = span
+                    let now = HiddenSides(
+                        before: span.start > 0.5,
+                        after: span.start + span.width < span.length - 0.5
+                    )
+                    if now != hidden { hidden = now }
+                }
+                .mask { fadeMask }
+                .onChange(of: selection) { _, id in reveal(id, proxy) }
+                arrow("chevron.right", enabled: hidden.after) { page(forward: true, proxy) }
+            }
+        }
+    }
+
+    /// Fades the bar out at an end with more of it past the edge, and only
+    /// there, so the bar's own round ends stay whole when they show.
+    private var fadeMask: some View {
+        HStack(spacing: 0) {
+            edge(fading: hidden.before, leading: true)
+            Rectangle()
+            edge(fading: hidden.after, leading: false)
+        }
+    }
+
+    private func edge(fading: Bool, leading: Bool) -> some View {
+        ZStack {
+            LinearGradient(
+                colors: [.clear, .black],
+                startPoint: leading ? .leading : .trailing,
+                endPoint: leading ? .trailing : .leading
+            )
+            Rectangle().opacity(fading ? 0 : 1)
+        }
+        .frame(width: Self.fade)
+        .animation(.easeOut(duration: 0.2), value: fading)
+    }
+
+    /// The same round glass arrow as Home's rows, dimmed at the end it points to.
+    private func arrow(_ symbol: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        GlassBubbleButton(systemName: symbol, size: 34, glyphScale: 0.33, action: action)
+            .disabled(!enabled)
+            .opacity(enabled ? 1 : 0.35)
+            .animation(.easeOut(duration: 0.2), value: enabled)
+    }
+
+    /// One page along: the first segment cut off at that end comes in whole,
+    /// just clear of the fade, and the ones before it move out.
+    private func page(forward: Bool, _ proxy: ScrollViewProxy) {
+        let span = place.span
+        let ids = options.map(\.id)
+        let target = forward
+            ? ids.first { id in place.segments[id].map { Self.inset + $0.maxX > span.start + span.width + 0.5 } ?? false }
+            : ids.last { id in place.segments[id].map { Self.inset + $0.minX < span.start - 0.5 } ?? false }
+        guard let target else { return }
+        scroll(to: target, leading: forward, proxy)
+    }
+
+    /// A segment picked while partly out of sight, or under a fade, comes in whole.
+    private func reveal(_ id: String, _ proxy: ScrollViewProxy) {
+        guard let frame = place.segments[id] else { return }
+        let span = place.span
+        let minX = Self.inset + frame.minX
+        let maxX = Self.inset + frame.maxX
+        if maxX > span.start + span.width - (hidden.after ? Self.fade : 0) + 0.5 {
+            scroll(to: id, leading: false, proxy)
+        } else if minX < span.start + (hidden.before ? Self.fade : 0) - 0.5 {
+            scroll(to: id, leading: true, proxy)
+        }
+    }
+
+    /// Brings a segment to just inside the fade at the leading or the trailing
+    /// end. `scrollTo` lines up the same unit point of the segment and of the
+    /// scroll view, so with a point x of both, the segment's leading edge ends
+    /// up x * (visible width - segment width) in from the scroll view's.
+    private func scroll(to id: String, leading: Bool, _ proxy: ScrollViewProxy) {
+        guard let frame = place.segments[id] else { return }
+        let room = place.span.width - frame.width
+        let edge = leading ? Self.fade : place.span.width - Self.fade - frame.width
+        let x = room > 0 ? min(max(edge / room, 0), 1) : (leading ? 0 : 1)
+        withAnimation(.muroPage) { proxy.scrollTo(id, anchor: UnitPoint(x: x, y: 0.5)) }
+    }
+
+    private struct HiddenSides: Equatable {
+        var before: Bool
+        var after: Bool
+    }
+
+    /// The scroll, in the bar's own points: how far along the visible part
+    /// starts, how wide it is, and how long the whole bar is.
+    private struct Span: Equatable {
+        var start: CGFloat = 0
+        var width: CGFloat = 0
+        var length: CGFloat = 0
+    }
+
+    private final class Place {
+        var segments: [String: CGRect] = [:]
+        var span = Span()
+    }
+}
 
 /// The track under a `PillSegments` bar: Liquid Glass for a bar between
 /// pages, the flat 8% track of a macOS form picker for a value.

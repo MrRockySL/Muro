@@ -163,46 +163,79 @@ struct ExploreView: View {
             + (store.hasColorOptions ? [PillOption(HostedColors.section, categoryTitle(HostedColors.section))] : [])
     }
 
-    private var categorySegments: some View {
-        PillSegments(
-            options: categoryOptions,
-            selection: Binding(
-                get: { category },
-                set: { new in
-                    guard new != category else { return }
-                    // Direction first, and outside the animation: the
-                    // transition is built as the view re-renders, so it has to
-                    // already know which way this one is going.
-                    let order = categoryOptions.map(\.id)
-                    if let from = order.firstIndex(of: category),
-                       let to = order.firstIndex(of: new) {
-                        categoryShift = to >= from ? 1 : -1
-                    }
-                    category = new
+    private var categorySelection: Binding<String> {
+        Binding(
+            get: { category },
+            set: { new in
+                guard new != category else { return }
+                // Direction first, and outside the animation: the
+                // transition is built as the view re-renders, so it has to
+                // already know which way this one is going.
+                let order = categoryOptions.map(\.id)
+                if let from = order.firstIndex(of: category),
+                   let to = order.firstIndex(of: new) {
+                    categoryShift = to >= from ? 1 : -1
                 }
-            ),
-            height: 42,
-            labelSize: 13.5,
-            horizontalPadding: 16
+                category = new
+            }
         )
     }
 
+    private func categorySegments(padding: CGFloat) -> some View {
+        PillSegments(
+            options: categoryOptions,
+            selection: categorySelection,
+            height: 42,
+            labelSize: 13.5,
+            horizontalPadding: padding,
+            minSegmentWidth: Self.categoryMinWidth
+        )
+    }
+
+    /// The width of "All" at the full padding, so a tighter bar never makes
+    /// it a pill taller than it is wide, and the full one is unchanged.
+    private static let categoryMinWidth: CGFloat = 50
+
     /// Centred like the Library's tabs. A library has four tabs and always
-    /// fits; a catalog can grow a category at any time, so the row falls back
-    /// to scrolling sideways rather than pushing its ends under the tray's
-    /// edges.
+    /// fits; a catalog can grow a category at any time.
+    ///
+    /// A bar too wide for the row first tightens the room inside each
+    /// segment, a step at a time from 16 points down to 10, before it gives
+    /// up and scrolls (owner, 2026-12-09). Since Christmas and Colors joined,
+    /// English needs 14 at the gallery's opening width, and German, French
+    /// and Portuguese 10. A bar still too wide after that, Spanish and Russian
+    /// today, scrolls sideways with an arrow at each end. Before, it scrolled
+    /// with nothing to say so, and Colors was simply cut off.
     private var categoryRow: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 0) {
-                Spacer(minLength: 0)
-                categorySegments
-                Spacer(minLength: 0)
-            }
-            ScrollView(.horizontal, showsIndicators: false) {
-                categorySegments.padding(.horizontal, 2).padding(.vertical, 3)
+            centred(categorySegments(padding: 16))
+            centred(categorySegments(padding: 14))
+            centred(categorySegments(padding: 12))
+            centred(categorySegments(padding: 10))
+            if #available(macOS 15.0, *) {
+                ScrollingPillSegments(
+                    options: categoryOptions,
+                    selection: categorySelection,
+                    height: 42,
+                    labelSize: 13.5,
+                    horizontalPadding: 10,
+                    minSegmentWidth: Self.categoryMinWidth
+                )
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    categorySegments(padding: 10).padding(.horizontal, 2).padding(.vertical, 3)
+                }
             }
         }
         .frame(height: 58)
+    }
+
+    private func centred(_ bar: some View) -> some View {
+        HStack(spacing: 0) {
+            Spacer(minLength: 0)
+            bar
+            Spacer(minLength: 0)
+        }
     }
 
     // MARK: - Filters
