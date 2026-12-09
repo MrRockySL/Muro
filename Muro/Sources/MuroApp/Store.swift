@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import AppKit
 import MuroKit
@@ -553,6 +554,9 @@ final class AppStore: ObservableObject {
         Task { await refreshHostedInteractive() }
         Task { await refreshHostedStatics() }
         Task { await refreshHostedColors() }
+        Task { await refreshMostLoved() }
+        sendHeartsSoon(after: 5)
+        watchGalleryForMostLoved()
         Task { await checkForUpdatesIfDue() }
         // Cloud sync: off by default, and while it is off it touches no
         // folder. Started once this init is over, since it reads the store.
@@ -596,6 +600,8 @@ final class AppStore: ObservableObject {
                 await self?.refreshHostedInteractive()
                 await self?.refreshHostedStatics()
                 await self?.refreshHostedColors()
+                await self?.refreshMostLoved()
+                self?.sendHeartsSoon(after: 1)
                 await self?.checkForUpdatesIfDue()
             }
         }
@@ -643,6 +649,7 @@ final class AppStore: ObservableObject {
         cachedNewestFirstItems = nil
         cachedCategories = nil
         cachedColorFamilies = nil
+        cachedMostLovedItems = nil
     }
 
     /// The live wallpapers with colours (`HostedColors`) whose original is in
@@ -1022,6 +1029,7 @@ final class AppStore: ObservableObject {
         if let saved = HostedColors.loadLocalList(root: root), saved != hostedColors {
             hostedColors = saved
         }
+        loadMostLoved()
         loadInteractiveLibrary()
         playlists = PlaylistStore.load(root: root)
         automations = AutomationStore.load(root: root)
@@ -2818,6 +2826,23 @@ final class AppStore: ObservableObject {
     /// does, and cover the whole catalog.
     private(set) var likedIDs: Set<String> = []
 
+    // MARK: - Most Loved (MostLovedService.swift)
+
+    /// Hearts from everyone (`MostLoved.List`), as last read. Nil until a
+    /// list has been read once, which hides every number and the Home row.
+    var mostLovedList: MostLoved.List? {
+        didSet { cachedMostLovedItems = nil }
+    }
+    /// What this Muro has sent to the server and still has to.
+    var heartLedger = HeartLedger()
+    var cachedMostLovedItems: [WallpaperItem]?
+    var heartsSending = false
+    var heartsTimer: Timer?
+    var heartsFailures = 0
+    var heartLedgerLoaded = false
+    /// Reads the counts again whenever the gallery opens (`watchGalleryForMostLoved`).
+    var mostLovedWatch: AnyCancellable?
+
     /// Likes made by an older build sit in the manifest. They are folded in
     /// once so nobody opens this version and finds an empty Liked tab. The
     /// manifest flag is left alone: an older build reading the same library
@@ -2844,6 +2869,7 @@ final class AppStore: ObservableObject {
         }
         defaults.set(Array(likedIDs), forKey: "likedIDs")
         invalidateItemCache()
+        noteHearts([item.id])
     }
 
     /// Hearts from the person's other Macs (cloud sync).
@@ -2854,6 +2880,7 @@ final class AppStore: ObservableObject {
         likedIDs.subtract(remove)
         defaults.set(Array(likedIDs), forKey: "likedIDs")
         invalidateItemCache()
+        noteHearts(add.union(remove))
     }
 
     /// Muro's own interactive wallpapers the person has put in the Library

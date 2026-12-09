@@ -425,6 +425,37 @@ this Mac as it is and leaves the `Muro Sync` folder in your cloud for your
 other Macs. Uninstalling Muro does not remove that folder: delete it yourself
 when no Mac uses it any more.
 
+### Most Loved
+
+Since 6.3 every heart counts toward **Most Loved**: the row of the live
+wallpapers people love most on Home, the number of hearts on each card, and the
+Most Loved order in Explore. For that, Muro sends to `likes.murowallpaper.com`,
+Muro's own server on Cloudflare Workers:
+
+- A random identifier Muro makes for itself the first time it needs one, kept
+  in Muro's preferences as `heartsID`. It is not made from your Mac, your Apple
+  Account or anything else about you. With **Sync with Your Cloud** on, your
+  Macs share one, so a heart given on two of them counts once. When a Mac takes
+  the shared one, Muro asks the server to move the hearts of its old identifier
+  to it.
+- The identifiers of the wallpapers you heart or stop hearting, a few seconds
+  after you do. The first time 6.3 opens, the hearts you gave before are sent
+  once, so they count too.
+
+Only Muro's own wallpapers are sent: catalog live wallpapers and their colours,
+static wallpapers and Muro's own interactive wallpapers. The identifiers of
+your own videos, your own interactive wallpapers and Apple's wallpapers are
+never sent. The server stores one heart per identifier and wallpaper, with the
+time it arrived, and keeps no IP address. Every five minutes it writes the
+counts to `cdn.murowallpaper.com/likes.json`, which lists only wallpapers in
+Muro's own lists, and that file is what every Muro reads. Hearts that could not
+be sent yet wait in Muro's preferences until the server takes them.
+
+To stop sending hearts, run
+`defaults write com.mrrockysl.muro sendHearts -bool false`. The numbers still
+show, and your hearts stop counting toward them. Hearts already sent stay
+counted.
+
 ### Network access
 
 With its default catalog, the current app makes unauthenticated HTTPS requests
@@ -437,6 +468,8 @@ to:
 - Since 6.0, Apple's own servers, only for the Apple section: an aerial's index
   and one frame for its card, and the aerials and still pictures you choose to
   download
+- Since 6.3, `likes.murowallpaper.com`, Muro's own server, for the hearts
+  described in **Most Loved**, whose counts come from `cdn.murowallpaper.com`
 
 Before 4.0 those requests went to a shared `pub-<id>.r2.dev` address. That
 hostname is common to every Cloudflare R2 bucket, so networks that block it
@@ -462,9 +495,10 @@ yourself.
 
 Cloudflare, GitHub and, when you use the Apple section, Apple receive normal
 connection information such as your IP address. Muro has no account system,
-advertising, analytics, telemetry, or third-party crash-reporting service. It
-sends no separate telemetry payload and does not intentionally upload imported
-video contents, preferences, or diagnostic logs.
+advertising, analytics, telemetry, or third-party crash-reporting service.
+Apart from the hearts described in **Most Loved**, it sends no separate payload
+and does not intentionally upload imported video contents, preferences, or
+diagnostic logs.
 
 ### Data stored on your Mac
 
@@ -472,7 +506,7 @@ Muro stores local data in:
 
 - `~/Library/Application Support/Muro` for downloaded and imported wallpapers,
   thumbnails, configuration, playlists, lock-screen state, and wallpaper-store
-  backups
+  backups, and since 6.3 `likes.json`, the Most Loved counts last read
 - `~/Library/Caches/Muro/Previews` for a preview cache capped at 200 MB
 - `~/Library/Caches/Muro/Thumbnails` for catalog thumbnails, kept so each loads
   only once
@@ -481,7 +515,9 @@ Muro stores local data in:
 - `~/Library/Caches/Muro/Share` for at most one hard link to the wallpaper you
   last shared, emptied at launch
 - The folder you choose with **Download Folder**, if you choose one
-- The `com.mrrockysl.muro` preferences domain for interface and catalog settings
+- The `com.mrrockysl.muro` preferences domain for interface and catalog
+  settings, and since 6.3 the Most Loved identifier and the hearts still to be
+  sent
 - The wallpaper extension's container for staged lock-screen files and its
   local diagnostic log
 - `~/Library/Application Support/Muro/lockscreen-diagnostics.log`, written on

@@ -187,6 +187,9 @@
 "FPS" = "프레임률";
 "%@ wallpapers#other" = "배경화면 %@개";
 "Clear filters" = "필터 지우기";
+"Sort" = "정렬";
+"Newest" = "최신순";
+"Most Loved@@sort" = "인기순";
 "Loading wallpapers…" = "배경화면을 불러오는 중…";
 "Try another category, or widen the resolution and frame rate." = "다른 카테고리를 선택하거나 해상도와 프레임률 조건을 넓혀 보십시오.";
 "No wallpaper called %@. Try another word." = "‘%@’(이)라는 배경화면이 없습니다. 다른 단어로 검색해 보십시오.";
@@ -209,6 +212,9 @@
 "The latest wallpapers added to the catalog" = "카탈로그에 최근 추가된 배경화면";
 "Muro's Pick" = "Muro 추천";
 "A different twelve every day" = "매일 바뀌는 12개";
+"Most Loved" = "인기 순위";
+"The %@ live wallpapers people love the most#other" = "가장 사랑받는 라이브 배경화면 %@개";
+"The %@ live wallpapers people loved most this week#other" = "이번 주 가장 사랑받은 라이브 배경화면 %@개";
 
 /* Language */
 "Same as macOS" = "macOS와 동일";

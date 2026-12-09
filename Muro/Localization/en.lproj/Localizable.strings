@@ -199,6 +199,9 @@
 "%@ wallpapers#one" = "%@ wallpaper";
 "%@ wallpapers#other" = "%@ wallpapers";
 "Clear filters" = "Clear filters";
+"Sort" = "Sort";
+"Newest" = "Newest";
+"Most Loved@@sort" = "Most Loved";
 "Loading wallpapers…" = "Loading wallpapers…";
 "Try another category, or widen the resolution and frame rate." = "Try another category, or widen the resolution and frame rate.";
 "No wallpaper called %@. Try another word." = "No wallpaper called %@. Try another word.";
@@ -221,6 +224,11 @@
 "The latest wallpapers added to the catalog" = "The latest wallpapers added to the catalog";
 "Muro's Pick" = "Muro's Pick";
 "A different twelve every day" = "A different twelve every day";
+"Most Loved" = "Most Loved";
+"The %@ live wallpapers people love the most#one" = "The %@ live wallpaper people love the most";
+"The %@ live wallpapers people love the most#other" = "The %@ live wallpapers people love the most";
+"The %@ live wallpapers people loved most this week#one" = "The %@ live wallpaper people loved most this week";
+"The %@ live wallpapers people loved most this week#other" = "The %@ live wallpapers people loved most this week";
 
 /* Language */
 "Same as macOS" = "Same as macOS";

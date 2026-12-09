@@ -187,6 +187,9 @@
 "FPS" = "フレームレート";
 "%@ wallpapers#other" = "%@ 枚の壁紙";
 "Clear filters" = "フィルタを消去";
+"Sort" = "並べ替え";
+"Newest" = "新着順";
+"Most Loved@@sort" = "人気順";
 "Loading wallpapers…" = "壁紙を読み込み中…";
 "Try another category, or widen the resolution and frame rate." = "別のカテゴリを試すか、解像度とフレームレートの条件を広げてください。";
 "No wallpaper called %@. Try another word." = "“%@”という名前の壁紙はありません。別の言葉をお試しください。";
@@ -209,6 +212,9 @@
 "The latest wallpapers added to the catalog" = "カタログに追加された最新の壁紙";
 "Muro's Pick" = "Muro のおすすめ";
 "A different twelve every day" = "毎日違う 12 枚";
+"Most Loved" = "人気ランキング";
+"The %@ live wallpapers people love the most#other" = "みんなにいちばん愛されているライブ壁紙 %@ 枚";
+"The %@ live wallpapers people loved most this week#other" = "今週いちばん愛されたライブ壁紙 %@ 枚";
 
 /* Language */
 "Same as macOS" = "macOS と同じ";

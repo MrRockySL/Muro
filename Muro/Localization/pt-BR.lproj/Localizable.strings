@@ -202,6 +202,9 @@
 "%@ wallpapers#one" = "%@ imagem de fundo";
 "%@ wallpapers#other" = "%@ imagens de fundo";
 "Clear filters" = "Limpar filtros";
+"Sort" = "Ordenar";
+"Newest" = "Mais recentes";
+"Most Loved@@sort" = "Mais amadas";
 "Loading wallpapers…" = "Carregando imagens de fundo…";
 "Try another category, or widen the resolution and frame rate." = "Tente outra categoria ou amplie a resolução e a taxa de quadros.";
 "No wallpaper called %@. Try another word." = "Nenhuma imagem de fundo se chama “%@”. Tente outra palavra.";
@@ -224,6 +227,9 @@
 "The latest wallpapers added to the catalog" = "As imagens de fundo mais recentes do catálogo";
 "Muro's Pick" = "Escolhas do Muro";
 "A different twelve every day" = "Doze diferentes todos os dias";
+"Most Loved" = "Mais amadas";
+"The %@ live wallpapers people love the most#other" = "As %@ imagens de fundo animadas mais amadas";
+"The %@ live wallpapers people loved most this week#other" = "As %@ imagens de fundo animadas mais amadas da semana";
 
 /* Language */
 "Same as macOS" = "Igual ao macOS";

@@ -5,6 +5,7 @@ struct HomeView: View {
     @EnvironmentObject var store: AppStore
     @State private var pickPage = 0
     @State private var dropPage = 0
+    @State private var lovedPage = 0
 
     /// Which way each row was last paged, so the cards leave towards the
     /// arrow that was pressed and the new ones arrive from the far side. Kept
@@ -12,6 +13,7 @@ struct HomeView: View {
     /// Same idea as the Library's own `tabShift`.
     @State private var pickShift: CGFloat = 1
     @State private var dropShift: CGFloat = 1
+    @State private var lovedShift: CGFloat = 1
 
     // The curve and the transition itself live in `Theme.swift` as
     // `.muroPage`, because every page change in the app now uses them.
@@ -42,6 +44,11 @@ struct HomeView: View {
                         .padding(.horizontal, 64)
                     if !dropItems.isEmpty {
                         dropSection
+                            .padding(.top, 44)
+                            .padding(.horizontal, 64)
+                    }
+                    if !lovedItems.isEmpty {
+                        lovedSection
                             .padding(.top, 44)
                             .padding(.horizontal, 64)
                     }
@@ -301,6 +308,27 @@ struct HomeView: View {
         )
     }
 
+    /// The twenty live wallpapers with the most hearts from everyone
+    /// (owner, 2026-12-09), second on Home: under what is new, above Muro's
+    /// Pick. The first three carry a gold, silver and bronze coin, and every
+    /// card its number of hearts.
+    private var lovedItems: [WallpaperItem] { store.mostLovedItems }
+
+    private var lovedSection: some View {
+        cardRow(
+            title: L("Most Loved"),
+            subtitle: store.mostLovedIsWeekly
+                ? LN("The %@ live wallpapers people loved most this week", lovedItems.count)
+                : LN("The %@ live wallpapers people love the most", lovedItems.count),
+            items: lovedItems,
+            page: $lovedPage,
+            shift: $lovedShift,
+            ranked: true
+        )
+        // A new order starts the row at its first page, like a new drop.
+        .onChange(of: lovedItems.first?.id) { _, _ in lovedPage = 0 }
+    }
+
     /// The subtitle had to move with the row. It said hand-picked from your
     /// library while listing the whole catalog in array order, which was
     /// wrong twice over, and it would have stayed wrong now the row is a
@@ -323,7 +351,8 @@ struct HomeView: View {
         subtitle: String,
         items: [WallpaperItem],
         page: Binding<Int>,
-        shift: Binding<CGFloat>
+        shift: Binding<CGFloat>,
+        ranked: Bool = false
     ) -> some View {
         let count = max(1, (items.count + 2) / 3)
         let start = page.wrappedValue * 3
@@ -361,8 +390,12 @@ struct HomeView: View {
             // animation. Overlaid, they pass through each other in place.
             ZStack {
                 HStack(spacing: 24) {
-                    ForEach(shown) { item in
-                        WallpaperCard(item: item)
+                    ForEach(Array(shown.enumerated()), id: \.element.id) { offset, item in
+                        WallpaperCard(
+                            item: item,
+                            rank: ranked ? start + offset + 1 : nil,
+                            alwaysShowsHearts: ranked
+                        )
                     }
                     // Keeps a short last page's cards the same width as a full
                     // one's rather than letting three columns become one.

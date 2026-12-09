@@ -187,6 +187,9 @@
 "FPS" = "帧率";
 "%@ wallpapers#other" = "%@ 个墙纸";
 "Clear filters" = "清除筛选";
+"Sort" = "排序";
+"Newest" = "最新";
+"Most Loved@@sort" = "最受喜爱";
 "Loading wallpapers…" = "正在载入墙纸…";
 "Try another category, or widen the resolution and frame rate." = "试试其他类别，或放宽分辨率和帧率。";
 "No wallpaper called %@. Try another word." = "没有名为“%@”的墙纸。试试其他关键词。";
@@ -209,6 +212,9 @@
 "The latest wallpapers added to the catalog" = "最近加入目录的墙纸";
 "Muro's Pick" = "Muro 精选";
 "A different twelve every day" = "每天换一组十二个";
+"Most Loved" = "最受喜爱";
+"The %@ live wallpapers people love the most#other" = "大家最喜爱的 %@ 个动态墙纸";
+"The %@ live wallpapers people loved most this week#other" = "本周大家最喜爱的 %@ 个动态墙纸";
 
 /* Language */
 "Same as macOS" = "与 macOS 相同";

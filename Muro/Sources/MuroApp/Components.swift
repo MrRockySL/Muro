@@ -1137,19 +1137,45 @@ struct HeartButton: View {
     /// On Home's banner, beside View Wallpaper: on Light and Dark it is the
     /// same Liquid Glass as that button. On cards it keeps its dark circle.
     var glass = false
+    /// Hearts from everyone (Most Loved), beside the heart. The circle
+    /// becomes a pill to hold it. Nil shows the heart alone.
+    var count: Int?
 
     var body: some View {
         Button {
             store.toggleLike(item)
         } label: {
-            Image(systemName: item.liked ? "heart.fill" : "heart")
-                .font(.system(size: size * 0.42, weight: .medium))
-                .foregroundStyle(item.liked ? Color(hex: 0xFF6B6B) : .white)
-                .frame(width: size, height: size)
-                .modifier(HeartSurface(glass: glass))
+            HStack(spacing: 5) {
+                Image(systemName: item.liked ? "heart.fill" : "heart")
+                    .font(.system(size: size * 0.42, weight: .medium))
+                    .foregroundStyle(item.liked ? Color(hex: 0xFF6B6B) : .white)
+                if let count {
+                    Text(formatHeartCount(count))
+                        .font(.system(size: 12, weight: .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .transition(.opacity)
+                }
+            }
+            .padding(.leading, count == nil ? 0 : 9)
+            .padding(.trailing, count == nil ? 0 : 11)
+            .frame(minWidth: size, minHeight: size, maxHeight: size)
+            .modifier(HeartSurface(glass: glass))
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
     }
+}
+
+/// A heart count the way a card shows it: 248, 1.2K, 12K, in the chosen
+/// language's own form.
+func formatHeartCount(_ count: Int) -> String {
+    count < 1000
+        ? count.formatted(.number.locale(Localization.shared.language.locale))
+        : count.formatted(.number.notation(.compactName).precision(.fractionLength(0...1))
+            .locale(Localization.shared.language.locale))
 }
 
 private struct HeartSurface: ViewModifier {
@@ -1159,8 +1185,49 @@ private struct HeartSurface: ViewModifier {
         if glass {
             content.appleGlass(Circle(), interactive: true)
         } else {
-            content.background(Circle().fill(Color.black.opacity(0.4)))
+            // A capsule as tall as it is wide is the old circle, and with a
+            // number in it, the pill.
+            content.background(Capsule().fill(Color.black.opacity(0.4)))
         }
+    }
+}
+
+/// The 1st, 2nd and 3rd of Home's Most Loved row (owner, 2026-12-09, idea
+/// B): a gold, silver or bronze coin the size of the heart button, in the
+/// card's top-left corner.
+struct RankCoin: View {
+    let rank: Int
+    var size: CGFloat = 30
+
+    private var metal: (light: Color, middle: Color, dark: Color, ink: Color) {
+        switch rank {
+        case 1: return (Color(hex: 0xFFF3C4), Color(hex: 0xFFCE47), Color(hex: 0xD68F14), Color(hex: 0x6A4200))
+        case 2: return (Color(hex: 0xFFFFFF), Color(hex: 0xD3D9E2), Color(hex: 0x939DAC), Color(hex: 0x3A4350))
+        default: return (Color(hex: 0xFFDCBB), Color(hex: 0xDF985B), Color(hex: 0xA35B25), Color(hex: 0x532708))
+        }
+    }
+
+    var body: some View {
+        let metal = metal
+        ZStack {
+            Circle()
+                .fill(LinearGradient(
+                    stops: [
+                        .init(color: metal.light, location: 0),
+                        .init(color: metal.middle, location: 0.45),
+                        .init(color: metal.dark, location: 1),
+                    ],
+                    startPoint: .topLeading, endPoint: .bottomTrailing
+                ))
+            Circle()
+                .strokeBorder(metal.light.opacity(0.7), lineWidth: 1.1)
+                .frame(width: size * 0.787, height: size * 0.787)
+            Text("\(rank)")
+                .font(.system(size: size * 0.517, weight: .heavy, design: .rounded))
+                .foregroundStyle(metal.ink)
+        }
+        .frame(width: size, height: size)
+        .shadow(color: .black.opacity(0.45), radius: 2.5, y: 1.5)
     }
 }
 
@@ -1266,6 +1333,12 @@ struct WallpaperCard: View {
     /// name, since several of its colours can be here at once (design,
     /// 2026-11-27).
     var showsColorName = false
+    /// Home's Most Loved row: the card's place, which puts a coin on the
+    /// first three.
+    var rank: Int?
+    /// The number of hearts always shows, not only under the pointer: Home's
+    /// Most Loved row, and Explore sorted by Most Loved (owner, 2026-12-09).
+    var alwaysShowsHearts = false
 
     @State private var hovering = false
 
@@ -1418,7 +1491,10 @@ struct WallpaperCard: View {
     }
 
     @ViewBuilder private var topLeadingChip: some View {
-        if let label = store.appliedChipLabel(for: item.id) {
+        // One chip a corner: in the Most Loved row the coin wins.
+        if let rank, rank <= 3 {
+            RankCoin(rank: rank).padding(12)
+        } else if let label = store.appliedChipLabel(for: item.id) {
             AppliedChip(label: label)
                 .padding(12)
         } else if item.isStatic {
@@ -1438,10 +1514,17 @@ struct WallpaperCard: View {
     @ViewBuilder private var topTrailingControls: some View {
         if selecting {
             SelectionTick(isSelected: isSelected).padding(12)
-        } else if item.liked {
-            HeartButton(item: item).padding(12)
-        } else if hovering {
-            HeartButton(item: item).padding(12).transition(Self.popIn)
+        } else {
+            // Hearts from everyone show beside the heart under the pointer,
+            // or always where `alwaysShowsHearts` says. None for a wallpaper
+            // nobody has hearted yet.
+            let count = store.heartCount(for: item).flatMap { $0 > 0 ? $0 : nil }
+            let shown = alwaysShowsHearts || hovering ? count : nil
+            if item.liked || (alwaysShowsHearts && count != nil) {
+                HeartButton(item: item, count: shown).padding(12)
+            } else if hovering {
+                HeartButton(item: item, count: shown).padding(12).transition(Self.popIn)
+            }
         }
     }
 

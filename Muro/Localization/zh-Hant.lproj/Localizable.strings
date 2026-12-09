@@ -187,6 +187,9 @@
 "FPS" = "影格速率";
 "%@ wallpapers#other" = "%@ 張背景圖片";
 "Clear filters" = "清除篩選條件";
+"Sort" = "排序";
+"Newest" = "最新";
+"Most Loved@@sort" = "最受喜愛";
 "Loading wallpapers…" = "正在載入背景圖片⋯";
 "Try another category, or widen the resolution and frame rate." = "試試其他類別，或放寬解析度和影格速率。";
 "No wallpaper called %@. Try another word." = "沒有名為「%@」的背景圖片。試試其他關鍵字。";
@@ -209,6 +212,9 @@
 "The latest wallpapers added to the catalog" = "最近加入目錄的背景圖片";
 "Muro's Pick" = "Muro 精選";
 "A different twelve every day" = "每天換一組十二張";
+"Most Loved" = "最受喜愛";
+"The %@ live wallpapers people love the most#other" = "大家最喜愛的 %@ 張動態背景圖片";
+"The %@ live wallpapers people loved most this week#other" = "本週大家最喜愛的 %@ 張動態背景圖片";
 
 /* Language */
 "Same as macOS" = "與 macOS 相同";

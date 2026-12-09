@@ -808,6 +808,9 @@ final class SyncController: ObservableObject {
             "sound": .bool(store.config.sound ?? false),
             "pauseAfterSeconds": .number(Double(store.pauseAfterSeconds)),
             "replayOnClearDesktop": .bool(store.replayOnClearDesktop),
+            // Most Loved: the person's Macs send their hearts with one id,
+            // so a heart given on two of them counts once.
+            "heartsID": .string(store.heartsID),
         ]
     }
 
@@ -1059,6 +1062,8 @@ final class SyncController: ObservableObject {
             } else { used = false }
         case "replayOnClearDesktop":
             if let on = value.boolValue { store.setReplayOnClearDesktop(on) } else { used = false }
+        case "heartsID":
+            if let id = value.stringValue, MostLoved.isID(id) { store.adoptHeartsID(id) } else { used = false }
         default:
             used = false
         }

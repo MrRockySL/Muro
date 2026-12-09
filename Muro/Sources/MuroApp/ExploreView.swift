@@ -19,6 +19,13 @@ struct ExploreView: View {
     @State private var categoryShift: CGFloat = 1
     @State private var resolution = "All"
     @State private var fps = "All"
+    /// Newest first, or the most hearts first (owner, 2026-12-09), inside
+    /// whichever section is open.
+    @State private var sort = Sort.newest
+
+    enum Sort {
+        case newest, mostLoved
+    }
 
     private let gridColumns = [
         GridItem(.flexible(), spacing: 24),
@@ -73,6 +80,10 @@ struct ExploreView: View {
             }
             return true
         }
+        // Most Loved: the most hearts first, in every section. The order
+        // changes only when the counts are read again, never under the
+        // pointer.
+        if sort == .mostLoved { return store.mostLovedOrder(found) }
         // The Static section keeps its own order: the pinned first (AJ's
         // picture), then newest first (owner, 2026-11-27).
         if category == HostedStatics.category { return store.staticOrder(found) }
@@ -87,7 +98,7 @@ struct ExploreView: View {
     /// crossfade something to fade between. Search is left out on purpose: it
     /// filters on every keystroke and should not restart an animation each
     /// time.
-    private var filterKey: String { "\(category)|\(resolution)|\(fps)" }
+    private var filterKey: String { "\(category)|\(resolution)|\(fps)|\(sort)" }
 
     var body: some View {
         ZStack {
@@ -208,6 +219,18 @@ struct ExploreView: View {
             Spacer(minLength: 12)
             if narrowed { clearFilters }
             FilterDropdown(
+                title: L("Sort"),
+                value: sort == .newest ? L("Newest") : L("Most Loved", ctx: "sort"),
+                isSet: sort == .mostLoved,
+                width: 200,
+                options: {
+                    [
+                        MenuOption(title: L("Newest"), checked: sort == .newest) { sort = .newest },
+                        MenuOption(title: L("Most Loved", ctx: "sort"), checked: sort == .mostLoved) { sort = .mostLoved },
+                    ]
+                }
+            )
+            FilterDropdown(
                 title: L("Resolution"),
                 value: resolution,
                 width: 190,
@@ -271,7 +294,10 @@ struct ExploreView: View {
     private var grid: some View {
         LazyVGrid(columns: gridColumns, spacing: 24) {
             ForEach(filtered) { item in
-                WallpaperCard(item: item, persistentTitle: true, showsDelete: true)
+                WallpaperCard(
+                    item: item, persistentTitle: true, showsDelete: true,
+                    alwaysShowsHearts: sort == .mostLoved
+                )
             }
         }
     }
@@ -442,12 +468,15 @@ private struct FilterSurface: ViewModifier {
 struct FilterDropdown: View {
     var title: String
     var value: String
+    /// Whether the value is not the default, which colours it. A filter's
+    /// default is All; Sort's is Newest.
+    var isSet: Bool?
     var width: CGFloat = 190
     var options: () -> [MenuOption]
 
     @State private var hovering = false
 
-    private var set: Bool { value != "All" }
+    private var set: Bool { isSet ?? (value != "All") }
 
     var body: some View {
         // Both of these sit at the right edge of the page, so the menu hangs

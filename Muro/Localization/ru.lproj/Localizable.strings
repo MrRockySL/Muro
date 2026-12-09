@@ -194,6 +194,9 @@
 "FPS" = "Частота кадров";
 "%@ wallpapers#other" = "Обоев: %@";
 "Clear filters" = "Сбросить фильтры";
+"Sort" = "Сортировка";
+"Newest" = "Сначала новые";
+"Most Loved@@sort" = "Сначала любимые";
 "Loading wallpapers…" = "Загрузка обоев…";
 "Try another category, or widen the resolution and frame rate." = "Попробуйте другую категорию или расширьте условия по разрешению и частоте кадров.";
 "No wallpaper called %@. Try another word." = "Обоев «%@» нет. Попробуйте другое слово.";
@@ -216,6 +219,9 @@
 "The latest wallpapers added to the catalog" = "Последние обои, добавленные в каталог";
 "Muro's Pick" = "Выбор Muro";
 "A different twelve every day" = "Каждый день двенадцать новых";
+"Most Loved" = "Самые любимые";
+"The %@ live wallpapers people love the most#other" = "Самые любимые живые обои: %@";
+"The %@ live wallpapers people loved most this week#other" = "Самые любимые живые обои этой недели: %@";
 
 /* Language */
 "Same as macOS" = "Как в macOS";
