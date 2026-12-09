@@ -972,8 +972,12 @@ struct CapsuleSegments: View {
         HStack(spacing: 2) {
             ForEach(options, id: \.tag) { option in
                 let selected = selection == option.tag
+                // One line at its own width: squeezed, French "Sombre" broke
+                // into "Sombr" and "e" (2026-12-09).
                 Text(option.label)
                     .font(.system(size: 11.5, weight: .semibold))
+                    .lineLimit(1)
+                    .fixedSize()
                     .foregroundStyle(selected ? Color.muroOnPicked : Color.muroInk.opacity(0.7))
                     .padding(.horizontal, 13)
                     .padding(.vertical, 5.5)

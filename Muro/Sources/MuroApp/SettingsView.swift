@@ -701,7 +701,10 @@ struct SettingsView: View {
                     .foregroundStyle(Color.muroSecondary)
             }
             Spacer()
+            // The control keeps its own size in every language; the title
+            // and subtitle beside it wrap instead (2026-12-09).
             control()
+                .fixedSize()
         }
         .padding(.horizontal, 16)
         .padding(.top, 4)
@@ -835,7 +838,10 @@ struct SettingsView: View {
                     .foregroundStyle(subtitleColor ?? Color.muroSecondary)
             }
             Spacer()
+            // The control keeps its own size in every language; the title
+            // and subtitle beside it wrap instead (2026-12-09).
             control()
+                .fixedSize()
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
