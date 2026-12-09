@@ -51,8 +51,11 @@ wallpaper and every feature is unlocked.
 - 😴 **Pauses itself** on full screen apps, display sleep, screen lock, Low Power Mode and low battery. A paused wallpaper uses no CPU at all.
 - 🖱️ **Play only on desktop.** Hold the wallpaper still while you work and let it play when the desktop is clear, one screen at a time.
 - ⚡ **Smooth or Efficient.** Keep a wallpaper's original frame rate, or drop it to 30 fps to halve the power draw. Your choice, per wallpaper.
-- 🖼️ **Explore gallery.** Browse the catalog, preview full screen, download only what you want.
+- 🖼️ **Explore gallery.** Browse the catalog, preview full screen, download only what you want. Live wallpapers shared by the community show who shared them.
 - 🔄 **New wallpapers arrive on their own.** The library updates without updating the app. More on that below.
+- ❤️ **Most Loved.** Every live wallpaper shows how many hearts it has from everyone. Home has a Most Loved row, and any section in Explore can be sorted by Most Loved. Only a random ID is sent with your hearts.
+- 🎨 **Live wallpapers in more colors.** 10 live wallpapers come in 3 more colors. Pick one on the live wallpaper's page, a different one for each place and display if you like, and find them all in Explore's Colors section.
+- 🏞️ **Static wallpapers.** Still pictures for your desktop, lock screen and screen saver, in Explore's Static section. Nothing plays, so they use almost no CPU, and they work in playlists and automations too.
 - 📃 **Playlists.** Rotate through a set on the clock, shuffled or in order: every hour means right on the hour, every 30 minutes means :00 and :30. The desktop, the lock screen and the screen saver can each play their own.
 - ⏱️ **Automations.** Give every wallpaper its own time. Ten seconds each, or a full day schedule where each wallpaper has its own hours.
 - ⏸️ **Pause after a set time.** Let a wallpaper play for a while after it changes or after you unlock, then hold still. Set it in seconds, minutes or hours, for everything or for one wallpaper, and turn on Replay on Clear Desktop to get that time again whenever your desktop is clear.
@@ -61,6 +64,7 @@ wallpaper and every feature is unlocked.
 - 🔊 **Sound for your own videos.** Turn on Live Wallpaper Sound in Settings, and videos you add from then on play with their sound. The one you set last is the one you hear.
 - 🎛️ **Menu bar controls.** Play, pause, skip and switch live wallpapers without opening the app. Every display has a page of its own with its own sound button, and your ten most recent live wallpapers are a swipe away.
 - 🔗 **Links from other apps.** A Shortcut, a script or another app can switch to a live wallpaper in your Library, pause it or resume it with a `muro://` link. More on that below.
+- ☁️ **Sync with Your Cloud.** Your Library, liked live wallpapers, playlists, automations, your own videos and settings like Appearance and Language follow you to all your Macs, through a folder in iCloud Drive, Google Drive, OneDrive, Dropbox or any cloud you use. Off until you turn it on in Settings. More on that below.
 - 🌐 **Eleven languages.** English, Simplified and Traditional Chinese, Japanese, Korean, Spanish, French, German, Italian, Brazilian Portuguese and Russian. Muro follows your Mac's language, or you can pick another in Settings or the menu bar.
 - 🌗 **Light, Dark or System.** Muro matches macOS in Light or Dark, with Liquid Glass on macOS 26, or follows your Mac with System.
 - ✨ **Tells you when there is a new Muro.** What's New shows what changed in the release and downloads it for you.
@@ -288,6 +292,22 @@ everything that pointed at it: playlists, automations, and the lock screen.
 
 Want them on another drive? Settings has **Download Folder**: pick a folder and
 Muro moves your wallpapers there, shows how far it is, and lets you cancel.
+
+---
+
+## Muro on all your Macs
+
+Use Muro on more than one Mac? Turn on **Sync with Your Cloud** in Settings and
+pick a folder in iCloud Drive, Google Drive, OneDrive, Dropbox or any other cloud
+you use. Every Mac that picks the same folder gets the same Library, liked live
+wallpapers, playlists, automations, and settings like Appearance and Language.
+
+Your own videos and interactive wallpapers go into that folder too, so they
+reach your other Macs. Nothing from Explore does: each Mac downloads that from
+Muro itself, and can keep all your live wallpapers or only the ones it plays.
+
+Each Mac keeps its own desktop, lock screen and screen saver. Muro sends nothing
+over the network for this. Your cloud app carries the files.
 
 ---
 
