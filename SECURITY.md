@@ -4,8 +4,8 @@
 
 | Version | Supported |
 | ------- | --------- |
-| 6.2.x   | Yes |
-| < 6.2   | Please update |
+| 6.3.x   | Yes |
+| < 6.3   | Please update |
 
 Only the latest release receives security fixes. Updates are published on the
 [Releases](https://github.com/MrRockySL/Muro/releases) page.
@@ -559,7 +559,7 @@ You can inspect and compile the tagged source:
 ```bash
 git clone https://github.com/MrRockySL/Muro.git
 cd Muro
-git checkout v6.2
+git checkout v6.3
 swift build -c release --package-path Muro
 ```
 
