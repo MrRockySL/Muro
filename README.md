@@ -461,13 +461,14 @@ going and keep Muro free for everyone.
 <td align="center" valign="top" width="160"><a href="https://github.com/fleurscreed-gif"><img src="assets/sponsors/fleurscreed-gif.png" width="72" alt="fleurscreed-gif"><br><b>fleurscreed-gif</b></a><br><sub>Muro's sponsor.</sub></td>
 <td align="center" valign="top" width="160"><a href="https://github.com/Cycuszek"><img src="assets/sponsors/cycuszek-2.png" width="72" alt="Cycuszek"><br><b>Cycuszek</b></a><br><sub>Muro's sponsor.</sub></td>
 <td align="center" valign="top" width="160"><a href="https://github.com/Aladinno"><img src="assets/sponsors/aladinno-2.png" width="72" alt="Aladinno"><br><b>Aladinno</b></a><br><sub>Muro's sponsor.</sub></td>
+<td align="center" valign="top" width="160"><a href="https://github.com/sharperevents-jpg"><img src="assets/sponsors/sharperevents-jpg.png" width="72" alt="sharperevents-jpg"><br><b>sharperevents-jpg</b></a><br><sub>Muro's sponsor.</sub></td>
 </tr>
 </table>
 <table>
 <tr>
-<td align="center" valign="top" width="160"><a href="https://github.com/sharperevents-jpg"><img src="assets/sponsors/sharperevents-jpg.png" width="72" alt="sharperevents-jpg"><br><b>sharperevents-jpg</b></a><br><sub>Muro's sponsor.</sub></td>
 <td align="center" valign="top" width="160"><a href="https://github.com/zibroosk"><img src="assets/sponsors/zibroosk.png" width="72" alt="zibroosk"><br><b>zibroosk</b></a><br><sub>Muro's sponsor.</sub></td>
 <td align="center" valign="top" width="160"><a href="https://github.com/mannycastaneda"><img src="assets/sponsors/mannycastaneda.png" width="72" alt="mannycastaneda"><br><b>mannycastaneda</b></a><br><sub>Muro's sponsor.</sub></td>
+<td align="center" valign="top" width="160"><a href="https://github.com/dp32125320-ai"><img src="assets/sponsors/dp32125320-ai.png" width="72" alt="dp32125320-ai"><br><b>dp32125320-ai</b></a><br><sub>Muro's sponsor.</sub></td>
 </tr>
 </table>
 
