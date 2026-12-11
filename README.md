@@ -451,26 +451,28 @@ going and keep Muro free for everyone.
 
 <table>
 <tr>
-<td align="center" valign="top" width="160"><a href="https://github.com/deimosfr"><img src="assets/sponsors/deimosfr.png" width="72" alt="Pierre Mavro"><br><b>Pierre Mavro</b></a><br><sub>Muro's first sponsor.</sub></td>
-<td align="center" valign="top" width="160"><a href="https://github.com/aj-salafee"><img src="assets/sponsors/aj-salafee.png" width="72" alt="aj-salafee"><br><b>aj-salafee</b></a><br><sub>Muro's legendary sponsor.</sub></td>
-<td align="center" valign="top" width="160"><a href="https://github.com/alexblunck"><img src="assets/sponsors/alexblunck.png" width="72" alt="Alexander Blunck"><br><b>Alexander Blunck</b></a><br><sub>Muro's top sponsor.</sub></td>
+<td align="center" valign="top" width="160"><a href="https://github.com/deimosfr"><img src="assets/sponsors/deimosfr.png" width="96" alt="Pierre Mavro"><br><b>Pierre Mavro</b></a><br><sub>Muro's first sponsor.</sub></td>
+<td align="center" valign="top" width="160"><a href="https://github.com/aj-salafee"><img src="assets/sponsors/aj-salafee.png" width="96" alt="aj-salafee"><br><b>aj-salafee</b></a><br><sub>Muro's legendary sponsor.</sub></td>
+<td align="center" valign="top" width="160"><a href="https://github.com/alexblunck"><img src="assets/sponsors/alexblunck.png" width="96" alt="Alexander Blunck"><br><b>Alexander Blunck</b></a><br><sub>Muro's top sponsor.</sub></td>
 </tr>
 </table>
 <table>
 <tr>
-<td align="center" valign="top" width="160"><a href="https://github.com/fleurscreed-gif"><img src="assets/sponsors/fleurscreed-gif.png" width="72" alt="fleurscreed-gif"><br><b>fleurscreed-gif</b></a><br><sub>Muro's sponsor.</sub></td>
-<td align="center" valign="top" width="160"><a href="https://github.com/Cycuszek"><img src="assets/sponsors/cycuszek-2.png" width="72" alt="Cycuszek"><br><b>Cycuszek</b></a><br><sub>Muro's sponsor.</sub></td>
-<td align="center" valign="top" width="160"><a href="https://github.com/Aladinno"><img src="assets/sponsors/aladinno-2.png" width="72" alt="Aladinno"><br><b>Aladinno</b></a><br><sub>Muro's sponsor.</sub></td>
-<td align="center" valign="top" width="160"><a href="https://github.com/sharperevents-jpg"><img src="assets/sponsors/sharperevents-jpg.png" width="72" alt="sharperevents-jpg"><br><b>sharperevents-jpg</b></a><br><sub>Muro's sponsor.</sub></td>
+<td align="center" valign="top" width="160"><a href="https://github.com/Aladinno"><img src="assets/sponsors/aladinno-2.png" width="72" alt="Aladinno"><br><b>Aladinno</b></a><br><sub>Muro's great sponsor.</sub></td>
+<td align="center" valign="top" width="160"><a href="https://github.com/zibroosk"><img src="assets/sponsors/zibroosk.png" width="72" alt="zibroosk"><br><b>zibroosk</b></a><br><sub>Muro's great sponsor.</sub></td>
+<td align="center" valign="top" width="160"><a href="https://github.com/mannycastaneda"><img src="assets/sponsors/mannycastaneda.png" width="72" alt="mannycastaneda"><br><b>mannycastaneda</b></a><br><sub>Muro's great sponsor.</sub></td>
 </tr>
 </table>
 <table>
 <tr>
-<td align="center" valign="top" width="160"><a href="https://github.com/zibroosk"><img src="assets/sponsors/zibroosk.png" width="72" alt="zibroosk"><br><b>zibroosk</b></a><br><sub>Muro's sponsor.</sub></td>
-<td align="center" valign="top" width="160"><a href="https://github.com/mannycastaneda"><img src="assets/sponsors/mannycastaneda.png" width="72" alt="mannycastaneda"><br><b>mannycastaneda</b></a><br><sub>Muro's sponsor.</sub></td>
-<td align="center" valign="top" width="160"><a href="https://github.com/dp32125320-ai"><img src="assets/sponsors/dp32125320-ai.png" width="72" alt="dp32125320-ai"><br><b>dp32125320-ai</b></a><br><sub>Muro's sponsor.</sub></td>
+<td align="center" valign="top" width="160"><a href="https://github.com/fleurscreed-gif"><img src="assets/sponsors/fleurscreed-gif.png" width="56" alt="fleurscreed-gif"><br><b>fleurscreed-gif</b></a><br><sub>Muro's sponsor.</sub></td>
+<td align="center" valign="top" width="160"><a href="https://github.com/Cycuszek"><img src="assets/sponsors/cycuszek-2.png" width="56" alt="Cycuszek"><br><b>Cycuszek</b></a><br><sub>Muro's sponsor.</sub></td>
+<td align="center" valign="top" width="160"><a href="https://github.com/sharperevents-jpg"><img src="assets/sponsors/sharperevents-jpg.png" width="56" alt="sharperevents-jpg"><br><b>sharperevents-jpg</b></a><br><sub>Muro's sponsor.</sub></td>
+<td align="center" valign="top" width="160"><a href="https://github.com/dp32125320-ai"><img src="assets/sponsors/dp32125320-ai.png" width="56" alt="dp32125320-ai"><br><b>dp32125320-ai</b></a><br><sub>Muro's sponsor.</sub></td>
 </tr>
 </table>
+
+<sub>Most supporters buy one coffee. Even $1 helps.</sub>
 
 </div>
 
