@@ -1,6 +1,7 @@
 // Lifecycle layout derived from Phosphene (MIT),
 // copyright 2026 kageroumado; see THIRD_PARTY_NOTICES.md.
 import Foundation
+import notify
 import QuartzCore
 
 struct SendableBox<Value>: @unchecked Sendable {
@@ -198,6 +199,10 @@ final class ActiveWallpaper: @unchecked Sendable {
         CATransaction.commit()
         CATransaction.flush()
         setShowingStill(wantsStill)
+        // Drawn under Muro's window, where macOS does not look at it by
+        // itself. This tells Muro to let it through for a moment, so the menu
+        // bar gets the right light or dark look (`MenuBarLook` in MuroKit).
+        notify_post("com.mrrockysl.muro.wallpaper.desktop-drawn")
     }
 
     /// The same surface playing the next step of a playlist or automation.

@@ -47,6 +47,7 @@ public final class WallpaperWindowController {
     private var pending: PendingVideo?
     private var readyObservation: NSKeyValueObservation?
     private var swapTimeout: DispatchWorkItem?
+    private lazy var seeThrough = SeeThrough(window)
 
     /// The crossfade is short on purpose: long enough not to read as a cut,
     /// short enough that two videos are rarely decoding at once. The lock
@@ -249,7 +250,14 @@ public final class WallpaperWindowController {
         armSettleTimer()
     }
 
+    /// Lets macOS see the desktop picture under this window for a moment, so
+    /// this screen's menu bar gets the look that matches it (`MenuBarLook`).
+    func letMacOSSeeThePicture(after delays: [TimeInterval]) {
+        seeThrough.run(after: delays)
+    }
+
     public func stop() {
+        seeThrough.cancel()
         discardPendingSwap()
         settleTimer?.invalidate()
         settleTimer = nil

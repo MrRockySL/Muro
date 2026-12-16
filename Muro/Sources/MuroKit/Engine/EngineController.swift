@@ -1,4 +1,5 @@
 import AppKit
+import notify
 
 /// Library mode: reads library.json + config.json, keeps one wallpaper
 /// window per assigned display, and reconciles whenever the config changes
@@ -13,6 +14,7 @@ public final class EngineController {
     private var videos: [String: String] = [:]
     private var configWatcher: DispatchSourceFileSystemObject?
     private var observers: [NSObjectProtocol] = []
+    private var pictureToken: Int32 = NOTIFY_TOKEN_INVALID
     private var diskObservers: [NSObjectProtocol] = []
     private let power = PowerMonitor()
     /// Displays whose wallpaper Pause After has frozen.
@@ -79,7 +81,28 @@ public final class EngineController {
             EngineLog.log("displays changed — reconciling")
             self?.reconcile()
         })
+        watchDesktopPicture()
         watchDisks()
+    }
+
+    /// The desktop picture is drawn again under Muro's windows, where macOS
+    /// does not look at it by itself, so each window lets it through for a
+    /// moment and the menu bar gets the right look (`MenuBarLook`).
+    private func watchDesktopPicture() {
+        observers.append(NotificationCenter.default.addObserver(
+            forName: MenuBarLook.pictureChanged, object: nil, queue: .main
+        ) { [weak self] _ in
+            self?.letMacOSSeeThePicture(after: MenuBarLook.afterMacOSWasHanded)
+        })
+        notify_register_dispatch(MenuBarLook.extensionDrewPicture, &pictureToken, .main) { [weak self] _ in
+            self?.letMacOSSeeThePicture(after: MenuBarLook.afterExtensionDrew)
+        }
+    }
+
+    private func letMacOSSeeThePicture(after delays: [TimeInterval]) {
+        for controller in controllers.values { controller.letMacOSSeeThePicture(after: delays) }
+        for page in pages.values { page.letMacOSSeeThePicture(after: delays) }
+        for still in stills.values { still.letMacOSSeeThePicture(after: delays) }
     }
 
     /// The wallpapers can live on a drive (`DownloadFolder`). When that drive is

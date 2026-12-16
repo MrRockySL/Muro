@@ -18,6 +18,7 @@ public final class StillWindowController {
     private let pictureLayer = CALayer()
     private var stopped = false
     private var shown = false
+    private lazy var seeThrough = SeeThrough(window)
 
     /// The picture has faded in and covers whatever was on this screen before.
     public var onShown: (() -> Void)?
@@ -95,9 +96,16 @@ public final class StillWindowController {
         })
     }
 
+    /// Lets macOS see the desktop picture under this window for a moment, so
+    /// this screen's menu bar gets the look that matches it (`MenuBarLook`).
+    func letMacOSSeeThePicture(after delays: [TimeInterval]) {
+        seeThrough.run(after: delays)
+    }
+
     public func stop() {
         guard !stopped else { return }
         stopped = true
+        seeThrough.cancel()
         window.orderOut(nil)
         pictureLayer.contents = nil
     }

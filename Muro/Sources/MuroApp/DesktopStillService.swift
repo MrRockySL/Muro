@@ -235,6 +235,9 @@ final class DesktopStillService {
         }
         rememberOriginal(of: screen, uuid: uuid)
         try? NSWorkspace.shared.setDesktopImageURL(still, for: screen, options: [:])
+        // Set under Muro's window, where macOS does not look at it by itself
+        // (`MenuBarLook`).
+        NotificationCenter.default.post(name: MenuBarLook.pictureChanged, object: nil)
     }
 
     /// Drops stills for wallpapers that have left the library.

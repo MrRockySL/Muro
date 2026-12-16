@@ -11,6 +11,7 @@ import AppKit
 /// listened to only while a page that asked for it is moving.
 public final class InteractiveWindowController {
     private let window: NSWindow
+    private lazy var seeThrough = SeeThrough(window)
     private let page: InteractivePage
     private let screen: NSScreen
     private var observers: [NSObjectProtocol] = []
@@ -81,9 +82,16 @@ public final class InteractiveWindowController {
         })
     }
 
+    /// Lets macOS see the desktop picture under this window for a moment, so
+    /// this screen's menu bar gets the look that matches it (`MenuBarLook`).
+    func letMacOSSeeThePicture(after delays: [TimeInterval]) {
+        seeThrough.run(after: delays)
+    }
+
     public func stop() {
         guard !stopped else { return }
         stopped = true
+        seeThrough.cancel()
         stopListening()
         for observer in observers {
             NotificationCenter.default.removeObserver(observer)
