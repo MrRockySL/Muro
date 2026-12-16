@@ -50,7 +50,7 @@ struct LibraryView: View {
     @State private var filterShift: CGFloat = 1
 
     enum LibKind: String, CaseIterable {
-        case all, live, colors, statics, interactive, imported, apple, screenSavers
+        case all, live, colors, dayNight, statics, interactive, imported, apple, screenSavers
     }
 
     enum LibSort: String {
@@ -86,8 +86,9 @@ struct LibraryView: View {
             || categoryTitle(item.category).localizedCaseInsensitiveContains(store.searchText)
     }
 
+    /// A day and night pair is one card, its day one (owner, 2026-12-16).
     private var searched: [WallpaperItem] {
-        store.localItems.filter(matchesSearch)
+        store.dayNightCollapsed(store.localItems).filter(matchesSearch)
     }
 
     /// What was downloaded in the Apple section. Listed like the rest, under
@@ -106,7 +107,7 @@ struct LibraryView: View {
     /// there is nothing to delete on a wallpaper that was never downloaded, so
     /// while it is on the tab shows what it can act on.
     private var likedGridItems: [WallpaperItem] {
-        selecting ? searched.filter(\.liked) : store.likedItems.filter(matchesSearch)
+        selecting ? searched.filter(\.liked) : store.dayNightCollapsed(store.likedItems).filter(matchesSearch)
     }
 
     private var likedAppleGridItems: [WallpaperItem] {
@@ -214,11 +215,12 @@ struct LibraryView: View {
                 options: [
                     PillOption(
                         LibTab.all.rawValue, L("Downloaded"),
-                        count: store.localItems.count + store.appleLibraryItems.count + saverItems.count
+                        count: store.dayNightCollapsed(store.localItems).count
+                            + store.appleLibraryItems.count + saverItems.count
                     ),
                     PillOption(
                         LibTab.liked.rawValue, L("Liked"),
-                        count: store.likedItems.count + store.likedAppleItems.count
+                        count: store.dayNightCollapsed(store.likedItems).count + store.likedAppleItems.count
                             + saverItems.filter(\.liked).count
                     ),
                     PillOption(
@@ -345,6 +347,7 @@ struct LibraryView: View {
         case .all: return tab == .liked ? LN("%@ liked", count) : LN("%@ downloaded", count)
         case .live: return LN("%@ live wallpapers", count)
         case .colors: return LN("%@ live wallpapers with colors", count)
+        case .dayNight: return LN("%@ day and night live wallpapers", count)
         case .statics: return LN("%@ static wallpapers", count)
         case .interactive: return LN("%@ interactive wallpapers", count)
         case .imported: return LN("%@ imported", count)
@@ -359,6 +362,7 @@ struct LibraryView: View {
         case .all: return L("All", ctx: "filter")
         case .live: return L("Live Wallpapers", ctx: "filter")
         case .colors: return categoryTitle(HostedColors.section)
+        case .dayNight: return categoryTitle(HostedDayNight.section)
         case .statics: return categoryTitle(HostedStatics.category)
         case .interactive: return categoryTitle(InteractiveWallpapers.category)
         case .imported: return L("Imported", ctx: "filter")
@@ -390,7 +394,7 @@ struct LibraryView: View {
         let kinds = availableKinds
         let groups: [[LibKind]] = [
             [.all],
-            kinds.filter { [.live, .colors, .statics, .interactive].contains($0) },
+            kinds.filter { [.live, .colors, .dayNight, .statics, .interactive].contains($0) },
             kinds.filter { [.imported, .apple, .screenSavers].contains($0) },
         ].filter { !$0.isEmpty }
         let order = groups.flatMap { $0 }
@@ -418,6 +422,8 @@ struct LibraryView: View {
         // Muro's own videos, colours included. Apple's have their own.
         case .live: return !item.isStatic && !item.isInteractive && !item.isPersonalImport
         case .colors: return item.isColorVariant || store.colorFamily(of: item.id) != nil
+        // Both of each pair, though the Library shows one card for the two.
+        case .dayNight: return item.isDayNight
         case .statics: return item.isStatic
         // Muro's. The person's own carry the Imported tag and are found
         // under Imported, so Type finds each card where its tag says.
@@ -454,7 +460,7 @@ struct LibraryView: View {
                 apple: selecting ? store.appleLibraryItems.filter(\.liked) : store.likedAppleItems
             )
             : Lists(muro: store.localItems, savers: saverItems, apple: store.appleLibraryItems)
-        var out = [LibKind.live, .colors, .statics, .interactive, .imported].filter { kind in
+        var out = [LibKind.live, .colors, .dayNight, .statics, .interactive, .imported].filter { kind in
             base.muro.contains { isKind($0, kind) }
         }
         if !base.apple.isEmpty { out.append(.apple) }
@@ -825,7 +831,14 @@ struct LibraryView: View {
     /// off or every one is here.
     @ViewBuilder private var otherMacsGroup: some View {
         let query = store.searchText
+        // A day and night pair is one card here too, its day one: its
+        // Download brings both.
+        let ids = Set(sync.otherMacsLibrary.map(\.id))
         let entries = sync.otherMacsLibrary.filter { entry in
+            if HostedDayNight.parse(entry.id)?.part == .night,
+               let partner = HostedDayNight.partner(of: entry.id), ids.contains(partner) {
+                return false
+            }
             guard !query.isEmpty else { return true }
             let title = entry.own?.title ?? store.item(id: entry.id)?.title ?? ""
             return title.localizedCaseInsensitiveContains(query)

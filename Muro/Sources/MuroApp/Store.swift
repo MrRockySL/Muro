@@ -1,5 +1,6 @@
 import Combine
 import SwiftUI
+import os
 import AppKit
 import MuroKit
 import IOKit
@@ -554,6 +555,13 @@ final class AppStore: ObservableObject {
         Task { await refreshHostedInteractive() }
         Task { await refreshHostedStatics() }
         Task { await refreshHostedColors() }
+        // Day and night live wallpapers: their list, then the clock that
+        // turns them, which first puts up whatever this hour asks for.
+        Task {
+            await refreshHostedDayNight()
+            DayNightClock.shared.start()
+            evaluateDayNight()
+        }
         Task { await refreshMostLoved() }
         sendHeartsSoon(after: 5)
         watchGalleryForMostLoved()
@@ -600,6 +608,7 @@ final class AppStore: ObservableObject {
                 await self?.refreshHostedInteractive()
                 await self?.refreshHostedStatics()
                 await self?.refreshHostedColors()
+                await self?.refreshHostedDayNight()
                 await self?.refreshMostLoved()
                 self?.sendHeartsSoon(after: 1)
                 await self?.checkForUpdatesIfDue()
@@ -640,6 +649,7 @@ final class AppStore: ObservableObject {
     private var cachedCategories: [String]?
 
     private var cachedColorFamilies: [String: HostedColors.Family]?
+    private var cachedDayNightPairs: [String: HostedDayNight.Pair]?
 
     private func invalidateItemCache() {
         cachedItems = nil
@@ -649,6 +659,7 @@ final class AppStore: ObservableObject {
         cachedNewestFirstItems = nil
         cachedCategories = nil
         cachedColorFamilies = nil
+        cachedDayNightPairs = nil
         cachedMostLovedItems = nil
     }
 
@@ -663,6 +674,17 @@ final class AppStore: ObservableObject {
             out[family.id] = family
         }
         cachedColorFamilies = out
+        return out
+    }
+
+    /// The day and night pairs Muro can offer (`HostedDayNight`), by pair id.
+    var dayNightPairs: [String: HostedDayNight.Pair] {
+        if let cachedDayNightPairs { return cachedDayNightPairs }
+        var out: [String: HostedDayNight.Pair] = [:]
+        for pair in hostedDayNight.wallpapers where out[pair.id] == nil && HostedDayNight.isUsable(pair) {
+            out[pair.id] = pair
+        }
+        cachedDayNightPairs = out
         return out
     }
 
@@ -689,8 +711,14 @@ final class AppStore: ObservableObject {
         let colorEntries = hostedColorsListURL.map {
             HostedColors.catalogEntries(list: hostedColors, catalog: catalog, base: $0.deletingLastPathComponent())
         } ?? []
+        // Day and night live wallpapers, from their own list. Each of a pair
+        // is a live wallpaper of its own, so a downloaded one finds its entry
+        // below like any download.
+        let dayNightEntries = hostedDayNightListURL.map {
+            HostedDayNight.catalogEntries(list: hostedDayNight, base: $0.deletingLastPathComponent())
+        } ?? []
         let remoteByID = Dictionary(
-            (catalog + colorEntries).map { ($0.id, $0) },
+            (catalog + colorEntries + dayNightEntries).map { ($0.id, $0) },
             uniquingKeysWith: { first, _ in first }
         )
         var seen = Set<String>()
@@ -747,6 +775,11 @@ final class AppStore: ObservableObject {
         for remote in colorEntries where seen.insert(remote.id).inserted {
             out.append(WallpaperItem(local: nil, remote: remote, liked: liked.contains(remote.id)))
         }
+        // The day and night ones not downloaded yet. Explore lists the day
+        // one of each; its page leads to the night one.
+        for remote in dayNightEntries where seen.insert(remote.id).inserted {
+            out.append(WallpaperItem(local: nil, remote: remote, liked: liked.contains(remote.id)))
+        }
         for remote in catalog where !seen.contains(remote.id) {
             out.append(WallpaperItem(
                 local: nil, remote: remote, liked: liked.contains(remote.id)
@@ -800,7 +833,8 @@ final class AppStore: ObservableObject {
     var exploreItems: [WallpaperItem] {
         // A live wallpaper's other colours are reached from its page, each
         // original standing for all of its colours (owner, 2026-11-27).
-        newestFirstItems.filter { !$0.isPersonalImport && !$0.isColorVariant }
+        // A day and night pair shows as its day one (owner, 2026-12-16).
+        newestFirstItems.filter { !$0.isPersonalImport && !$0.isColorVariant && !$0.isNightPart }
     }
 
     /// The most recent drop: every wallpaper sharing the newest publish date
@@ -812,7 +846,9 @@ final class AppStore: ObservableObject {
     /// after the NEW badges on it have faded.
     var latestDropItems: [WallpaperItem] {
         guard let newest = catalog.compactMap(\.publishedAt).max() else { return [] }
-        return newestFirstItems.filter { $0.remote?.publishedAt == newest && !$0.isColorVariant }
+        return newestFirstItems.filter {
+            $0.remote?.publishedAt == newest && !$0.isColorVariant && !$0.isNightPart
+        }
     }
 
     /// How many wallpapers Muro's Pick draws. Three to a page, four pages.
@@ -858,7 +894,7 @@ final class AppStore: ObservableObject {
         // (owner, 2026-12-01).
         let pool = items.filter {
             !drop.contains($0.id) && !$0.isPersonalImport && !$0.isColorVariant
-                && !$0.isStatic && !$0.isInteractive
+                && !$0.isStatic && !$0.isInteractive && !$0.isNightPart
         }
         let today = Calendar.current.startOfDay(for: Date())
         let drawnIDs = defaults.stringArray(forKey: "pickIDs") ?? []
@@ -1028,6 +1064,9 @@ final class AppStore: ObservableObject {
         }
         if let saved = HostedColors.loadLocalList(root: root), saved != hostedColors {
             hostedColors = saved
+        }
+        if let saved = HostedDayNight.loadLocalList(root: root), saved != hostedDayNight {
+            hostedDayNight = saved
         }
         loadMostLoved()
         loadInteractiveLibrary()
@@ -1277,6 +1316,12 @@ final class AppStore: ObservableObject {
     /// The live wallpapers with colours (`HostedColors`), as last read.
     /// Kept beside library.json, so the colours show offline too.
     var hostedColors = HostedColors.List() {
+        didSet { invalidateItemCache() }
+    }
+
+    /// The day and night live wallpapers (`HostedDayNight`), as last read.
+    /// Kept beside library.json, so they show offline too.
+    var hostedDayNight = HostedDayNight.List() {
         didSet { invalidateItemCache() }
     }
 
@@ -1698,6 +1743,21 @@ final class AppStore: ObservableObject {
         surface: ApplySurface? = nil,
         fromSchedule: Bool = false
     ) {
+        // A day and night live wallpaper is set as a pair: both are
+        // downloaded first, the one for this hour goes up, and Muro puts up
+        // the other when the day or the night starts (`evaluateDayNight`).
+        if item.isDayNight {
+            if dayNightMembers(of: item).contains(where: { $0.local == nil }) {
+                applyDayNightAfterDownload(
+                    item, mode: mode, target: target, surface: surface, fromSchedule: fromSchedule
+                )
+                return
+            }
+            if let nowID = dayNightIDNow(for: item.id), nowID != item.id, let now = self.item(id: nowID) {
+                setWallpaper(now, mode: mode, target: target, surface: surface, fromSchedule: fromSchedule)
+                return
+            }
+        }
         // A wallpaper whose video was moved or deleted outside Muro keeps its
         // entry and its picture, and setting it used to say "Applied" while
         // nothing played and the desktop fell back to an old still (full
@@ -2075,6 +2135,8 @@ final class AppStore: ObservableObject {
     /// the role the lock screen renders) or the screen saver. Queued behind
     /// the step before it. See `placeSteps`.
     private func showScheduledStep(_ id: String, on role: AppleWallpaperStore.Surface) {
+        // A day and night live wallpaper plays the one for this hour.
+        let id = dayNightIDNow(for: id).flatMap { now in self.item(id: now)?.local != nil ? now : nil } ?? id
         guard let item = item(id: id), let entry = item.local else { return }
         let mode = defaultMode(for: item)
         let previous = placeSteps
@@ -2146,6 +2208,32 @@ final class AppStore: ObservableObject {
     }
 
     func isApplied(_ item: WallpaperItem, surface: ApplySurface, target: ApplyTarget) -> Bool {
+        // A day and night live wallpaper is set as a pair, and one or the
+        // other shows by the hour, so the pair is applied wherever either is.
+        if let partnerID = HostedDayNight.partner(of: item.id) {
+            let ids: Set<String> = [item.id, partnerID]
+            func onDesktop() -> Bool {
+                switch target {
+                case .all:
+                    let connected = displays
+                    return !connected.isEmpty && connected.allSatisfy { display in
+                        config.assignment(forDisplayUUID: display.id).map { ids.contains($0.wallpaperID) } ?? false
+                    }
+                case .display(let uuid):
+                    return config.assignment(forDisplayUUID: uuid).map { ids.contains($0.wallpaperID) } ?? false
+                }
+            }
+            let onLock = ids.contains { lockScreen.isApplied(wallpaperID: $0, target: target) }
+            let onSaver = ids.contains {
+                lockScreen.isApplied(wallpaperID: $0, target: target, surface: .screenSaver)
+            }
+            switch surface {
+            case .desktop: return onDesktop()
+            case .lockscreen: return onLock
+            case .screensaver: return onSaver
+            case .all: return onDesktop() && onLock && onSaver
+            }
+        }
         if AppleAerials.isMacOSOnly(item.id) {
             return isAppliedThroughMacOS(item, surface: surface, target: target)
         }
@@ -2174,8 +2262,14 @@ final class AppStore: ObservableObject {
     func removeWallpaper(
         _ item: WallpaperItem,
         target: ApplyTarget,
-        surface: ApplySurface = .desktop
+        surface: ApplySurface = .desktop,
+        pairDone: Bool = false
     ) {
+        // A day and night live wallpaper comes off as a pair: whichever of
+        // the two is on the desktop there goes too.
+        if !pairDone, surface.coversDesktop, let partner = dayNightPartner(of: item) {
+            removeWallpaper(partner, target: target, surface: .desktop, pairDone: true)
+        }
         // Emptying a place by hand is a choice for that place too; a schedule
         // left running would fill it again at its next step.
         stopSchedules(on: placesCovered(by: item, surface: surface))
@@ -2642,7 +2736,9 @@ final class AppStore: ObservableObject {
     }
 
     private func pushRecent(_ id: String) {
-        var ids = recentIDs.filter { $0 != id }
+        // One of a day and night pair stands for both.
+        let partner = HostedDayNight.partner(of: id)
+        var ids = recentIDs.filter { $0 != id && $0 != partner }
         ids.insert(id, at: 0)
         recentIDs = Array(ids.prefix(10))
         defaults.set(recentIDs, forKey: "recents")
@@ -2707,13 +2803,15 @@ final class AppStore: ObservableObject {
     /// looked unapplied.
     func appliedPlaces(for id: String) -> [AppliedPlace] {
         if AppleAerials.isMacOSOnly(id) { return placesThroughMacOS(for: id) }
+        // A day and night pair is applied wherever either one of it is.
+        let ids: Set<String> = HostedDayNight.partner(of: id).map { [id, $0] } ?? [id]
         var out: [AppliedPlace] = []
         for display in displays {
-            if config.assignment(forDisplayUUID: display.id)?.wallpaperID == id {
+            if let shown = config.assignment(forDisplayUUID: display.id)?.wallpaperID, ids.contains(shown) {
                 out.append(AppliedPlace(display: display, kind: .desktop))
             }
             if lockScreenAvailable,
-               lockScreen.isApplied(wallpaperID: id, target: .display(display.id)) {
+               ids.contains(where: { lockScreen.isApplied(wallpaperID: $0, target: .display(display.id)) }) {
                 out.append(AppliedPlace(display: display, kind: .lockScreen))
             }
         }
@@ -2723,7 +2821,7 @@ final class AppStore: ObservableObject {
         // there was nowhere in the library to see what the screen saver was
         // (owner, 2026-09-10).
         if lockScreenAvailable,
-           lockScreen.isApplied(wallpaperID: id, target: .all, surface: .screenSaver) {
+           ids.contains(where: { lockScreen.isApplied(wallpaperID: $0, target: .all, surface: .screenSaver) }) {
             out.append(AppliedPlace(display: nil, kind: .screenSaver))
         }
         return out
@@ -2959,6 +3057,11 @@ final class AppStore: ObservableObject {
     // MARK: - Download (remote catalog → local library)
 
     func download(_ item: WallpaperItem) {
+        // Either of a day and night pair fetches both.
+        if item.isDayNight {
+            downloadDayNight(item)
+            return
+        }
         // Muro's own interactive wallpapers come from their own list on the
         // server. One whose copy is already here only goes in the Library.
         if item.isBuiltInInteractive {
@@ -3580,6 +3683,8 @@ final class AppStore: ObservableObject {
     /// Library list off every Mac. `onlyThisMac` is Remove Download, and a
     /// delete that came from another Mac: those take it off this Mac alone.
     func deleteWallpapers(_ items: [WallpaperItem], onlyThisMac: Bool = false) {
+        // A day and night live wallpaper is one card for two videos: both go.
+        let items = withDayNightPartners(items)
         let synced = SyncController.libraryIDs(items)
         if onlyThisMac {
             SyncController.shared.noteRemovedHere(synced)
@@ -3616,6 +3721,9 @@ final class AppStore: ObservableObject {
     /// What the interface calls. Nothing deletes without an answer, so the
     /// button, the menu item and the batch bar all end up in the same sheet.
     func requestDelete(_ items: [WallpaperItem], removingDownload: Bool = false) {
+        // A day and night live wallpaper is one card for two videos, and
+        // both go: the sheet shows both, with both their sizes.
+        let items = withDayNightPartners(items)
         // From the Apple section, only what Muro downloaded can go: macOS's
         // own aerials are not Muro's to touch, and the ones macOS draws have
         // no file at all.
@@ -3828,7 +3936,10 @@ final class AppStore: ObservableObject {
     /// would lose half its wallpapers and an automation its steps. They are
     /// kept again (the rule of 2026-07-18), and the sheet now says so.
     var protectedWallpaperIDs: Set<String> {
-        playingWallpaperIDs.union(scheduledWallpaperIDs)
+        let ids = playingWallpaperIDs.union(scheduledWallpaperIDs)
+        // A day and night live wallpaper needs both of its videos: the other
+        // one goes up when the day or the night starts.
+        return ids.union(ids.compactMap { HostedDayNight.partner(of: $0) })
     }
 
     /// Every wallpaper a playlist or an automation uses, playing or not.
@@ -4332,4 +4443,144 @@ func downloadRemoteWallpaper(
         manifest.wallpapers.append(entry)
     }
     progress(1)
+}
+
+// MARK: - Day and night (DayNightOptions.swift)
+
+private let dayNightLog = Logger(subsystem: "com.mrrockysl.muro", category: "daynight")
+
+extension AppStore {
+    /// Puts up the day one or the night one of every day and night live
+    /// wallpaper showing, whichever this hour asks for, on the desktop, the
+    /// lock screen and the screen saver, each exactly where it is. Called
+    /// when the day or the night starts, after sleep, when the clock or the
+    /// time zone changes, when the hours change in Settings, after a pair is
+    /// downloaded and at launch. Changes nothing when nothing is due.
+    ///
+    /// A playlist or an automation showing one switches too, at the time,
+    /// not at its next step; that step then plays the one for the hour
+    /// (`showScheduledStep`, `setWallpaper`).
+    func evaluateDayNight() {
+        let part = dayNightPartNow
+        func due(_ id: String) -> Bool { HostedDayNight.parse(id).map { $0.part != part } ?? false }
+        // The desktop: every day and night id there that is the wrong one.
+        var showing = Set<String>()
+        if let id = config.allDisplays?.wallpaperID { showing.insert(id) }
+        showing.formUnion(config.perDisplay.values.map(\.wallpaperID))
+        for from in showing where due(from) {
+            guard let to = dayNightReady(from, part: part) else { continue }
+            Task { await swapDayNightOnDesktop(from: from, to: to) }
+        }
+        guard lockScreenAvailable else { return }
+        // The lock screen and the screen saver. One staged video serves every
+        // display and both places holding the same id, so each id once.
+        var swapped = Set<String>()
+        for role in [AppleWallpaperStore.Surface.desktop, .screenSaver] {
+            for held in lockScreen.dayNightHeld(role) where due(held.shown) && !swapped.contains(held.storeID) {
+                swapped.insert(held.storeID)
+                guard let to = dayNightReady(held.shown, part: part) else { continue }
+                let storeID = held.storeID
+                let previous = placeSteps
+                placeSteps = Task { [weak self] in
+                    await previous?.value
+                    await self?.showOtherHalf(to, behind: storeID)
+                }
+            }
+            // Played by a playlist or an automation: the other one is its
+            // step now, the same quiet swap a step makes.
+            if let shown = lockScreen.rotationWallpaperID(role), due(shown),
+               let to = dayNightReady(shown, part: part) {
+                let previous = placeSteps
+                placeSteps = Task { [weak self] in
+                    await previous?.value
+                    // A wake right at the change asks twice: once is enough.
+                    guard let self, self.lockScreen.rotationWallpaperID(role) == shown,
+                          let item = self.item(id: to), let entry = item.local
+                    else { return }
+                    await self.performScheduledStep(entry: entry, mode: self.defaultMode(for: item), on: role)
+                }
+            }
+        }
+    }
+
+    /// The other one of `id`'s pair for `part`, when it is downloaded and
+    /// its video is here. When it is not, it is downloaded, and the swap
+    /// happens after (`downloadDayNight` asks again).
+    private func dayNightReady(_ id: String, part: HostedDayNight.Part) -> String? {
+        guard let pair = HostedDayNight.parse(id)?.pair else { return nil }
+        let to = HostedDayNight.id(pair: pair, part: part)
+        guard let item = item(id: to) else { return nil }
+        guard item.local != nil else {
+            downloadDayNight(item)
+            return nil
+        }
+        return missingVideo(item) == nil ? to : nil
+    }
+
+    /// The desktop: every display showing `from` shows `to`, in the same
+    /// quality, and every other display stays exactly as it is. A paused
+    /// desktop stays paused.
+    private func swapDayNightOnDesktop(from: String, to: String) async {
+        guard let item = item(id: to), var entry = item.local else { return }
+        let held = ([config.allDisplays].compactMap { $0 } + Array(config.perDisplay.values))
+            .filter { $0.wallpaperID == from }
+        guard !held.isEmpty else { return }
+        var efficient = entry.efficientFile != nil
+        if entry.fps > 40, held.contains(where: { $0.mode == "efficient" }), entry.efficientFile == nil {
+            efficient = await ensureEfficientVariant(entry)
+            guard let refreshed = manifest.wallpapers.first(where: { $0.id == to }) else { return }
+            entry = refreshed
+        }
+        func mode(_ old: String) -> String {
+            guard entry.fps > 40 else { return "smooth" }
+            return old == "efficient" && !efficient ? "smooth" : old
+        }
+        // Read again: the desktop may have changed while the copy was made.
+        var changed = false
+        if let all = config.allDisplays, all.wallpaperID == from {
+            config.allDisplays = EngineConfig.Assignment(wallpaperID: to, mode: mode(all.mode))
+            changed = true
+        }
+        for (uuid, assignment) in config.perDisplay where assignment.wallpaperID == from {
+            config.perDisplay[uuid] = EngineConfig.Assignment(wallpaperID: to, mode: mode(assignment.mode))
+            changed = true
+        }
+        guard changed else { return }
+        saveConfig()
+        objectWillChange.send()
+    }
+
+    /// The lock screen or the screen saver: `id`, the other one of a pair,
+    /// goes behind `storeID`, the id they already read, in the quality a
+    /// playlist step plays it (`LockScreenService.showOtherHalf`). Nothing
+    /// is said when it fails: the next change, wake or launch tries again.
+    private func showOtherHalf(_ id: String, behind storeID: String) async {
+        guard lockScreenAvailable, let item = item(id: id), var entry = item.local,
+              missingVideo(item) == nil
+        else { return }
+        guard await lockScreenIsFree(within: 60) else { return }
+        // Still held, and not already this one: a wake right at the change
+        // asks twice, and the place may have been changed meanwhile.
+        guard let behind = lockScreen.dayNightBehind(storeID), behind != id else { return }
+        var mode = entry.fps > 40 ? defaultMode(for: item) : "smooth"
+        if mode == "efficient", entry.efficientFile == nil {
+            let made = await ensureEfficientVariant(entry)
+            guard let refreshed = manifest.wallpapers.first(where: { $0.id == entry.id }) else { return }
+            entry = refreshed
+            if !made { mode = "smooth" }
+        }
+        let videoURL = resolveVideoURL(entry: entry, mode: mode, root: root)
+        let thumbnailURL = resolveLibraryFile(entry.thumbnail, root: root)
+        guard FileManager.default.fileExists(atPath: videoURL.path),
+              FileManager.default.fileExists(atPath: thumbnailURL.path)
+        else { return }
+        do {
+            try await lockScreen.showOtherHalf(
+                storeID: storeID, entry: entry, videoURL: videoURL, thumbnailURL: thumbnailURL
+            )
+            objectWillChange.send()
+        } catch {
+            dayNightLog.error("switch on the lock screen failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
 }

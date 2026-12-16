@@ -81,6 +81,16 @@ struct PreviewView: View {
                             .allowsHitTesting(!showDisplayPopover)
                             .animation(.easeOut(duration: 0.18), value: showDisplayPopover)
                     }
+                    // A day and night live wallpaper: Day and Night, above the
+                    // bar in the same glass (owner, 2026-12-16), to see the
+                    // other one at once. Out of the way while Set Wallpaper is
+                    // open, like the colour dots: it sets both.
+                    if item.isDayNight, store.dayNightPair(of: item.id) != nil {
+                        DayNightBar(item: item)
+                            .opacity(showDisplayPopover ? 0 : 1)
+                            .allowsHitTesting(!showDisplayPopover)
+                            .animation(.easeOut(duration: 0.18), value: showDisplayPopover)
+                    }
                     pillBar(item)
                 }
                 .padding(.bottom, 26)
@@ -92,10 +102,12 @@ struct PreviewView: View {
             .onAppear {
                 prepareAerial()
                 store.prefetchColorPreviews(for: itemID)
+                store.prefetchDayNightPreviews(for: itemID)
             }
             .onChange(of: itemID) { _, _ in
                 prepareAerial()
                 store.prefetchColorPreviews(for: itemID)
+                store.prefetchDayNightPreviews(for: itemID)
             }
         }
     }
@@ -369,7 +381,10 @@ struct PreviewView: View {
                 : L("%@ download", formatSize(item.sizeBytes))
             return L("Still picture · %@×%@ · %@", item.width, item.height, size)
         }
-        let line = "\(item.width)×\(item.height) · \(formatSize(item.sizeBytes)) · \(formatDuration(item.duration))"
+        // A day and night live wallpaper downloads both of its videos, so
+        // the size is both together, the same the download counts up to.
+        let size = item.isDayNight ? store.dayNightSize(of: item) : item.sizeBytes
+        let line = "\(item.width)×\(item.height) · \(formatSize(size)) · \(formatDuration(item.duration))"
         // Its picture still shows, so say why nothing moves.
         return store.missingVideo(item) != nil ? L("Video file missing · %@", line) : line
     }
@@ -518,13 +533,17 @@ struct PreviewView: View {
                     showDisplayPopover.toggle()
                 }
             }
+        } else if showDisplayPopover, item.isDayNight, let progress = store.downloads[item.id] {
+            // The other one of a pair coming down while the panel is open:
+            // in Set Wallpaper's own box, as for a colour.
+            downloadingFace(progress)
         } else if let progress = store.downloads[item.id] {
             HStack(spacing: 10) {
                 ProgressView(value: progress)
                     .progressViewStyle(.linear)
                     .tint(barInk)
                     .frame(width: 70)
-                Text(L("%@% of %@", Int(progress * 100), formatSize(item.sizeBytes)))
+                Text(L("%@% of %@", Int(progress * 100), formatSize(downloadSize(item))))
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(barInk.opacity(0.8))
                     .monospacedDigit()
@@ -578,6 +597,11 @@ struct PreviewView: View {
                 showDisplayPopover.toggle()
             }
         }
+    }
+
+    /// What Download fetches: both videos of a day and night live wallpaper.
+    private func downloadSize(_ item: WallpaperItem) -> Int64 {
+        item.isDayNight ? store.dayNightSize(of: item) : item.sizeBytes
     }
 
     /// Apple's pictures and the ones macOS draws. There is no download step
@@ -853,6 +877,11 @@ struct ChooseDisplayPopover: View {
             // get another colour without closing this (design, 2026-11-27).
             if store.colorFamily(of: item.id) != nil {
                 ColorPanelRow(item: item)
+            }
+            // A day and night live wallpaper: both go up, and which shows
+            // now (owner, 2026-12-16).
+            if item.isDayNight, store.dayNightPair(of: item.id) != nil {
+                DayNightPanelRow()
             }
             // No Spacers. A `Spacer` carries a default minimum length of its
             // own, and two of them plus the extra gaps added 22pt to a row
@@ -1183,7 +1212,8 @@ struct ChooseDisplayPopover: View {
                         .frame(width: 40 * min(max(progress, 0), 1))
                 }
                 .frame(width: 40, height: 4)
-                Text(L("%@% of %@", Int(progress * 100), formatSize(item.sizeBytes)))
+                Text(L("%@% of %@", Int(progress * 100),
+                       formatSize(item.isDayNight ? store.dayNightSize(of: item) : item.sizeBytes)))
                     .font(.system(size: 10))
                     .foregroundStyle(Color.muroSecondary)
                     .monospacedDigit()
@@ -1205,7 +1235,9 @@ struct ChooseDisplayPopover: View {
     /// Applies without dismissing — people with several displays apply to
     /// them one after another; clicking outside the popover closes it.
     private func apply(_ target: ApplyTarget) {
-        if store.colorFamily(of: item.id) != nil {
+        // A colour, or a day and night pair, may download first, and the
+        // card says so where the click was.
+        if store.colorFamily(of: item.id) != nil || item.isDayNight {
             working = Working(id: item.id, target: target, surface: store.applySurface)
         }
         store.setWallpaper(

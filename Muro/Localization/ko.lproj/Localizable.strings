@@ -718,3 +718,17 @@
 "%@ imported#other" = "가져온 항목 %@개";
 "%@ from Apple#other" = "Apple 제공 %@개";
 "%@ screen savers#other" = "화면 보호기 %@개";
+
+/* Day and night live wallpapers, 2026-12-16 */
+"Day and Night@@category" = "낮과 밤";
+"DAY & NIGHT" = "낮과 밤";
+"Day@@daynight" = "낮";
+"Night@@daynight" = "밤";
+"Day from %@, night from %@" = "낮 %@부터, 밤 %@부터";
+"Day now, night from %@" = "지금은 낮, 밤은 %@부터";
+"Night now, day from %@" = "지금은 밤, 낮은 %@부터";
+"%@ day and night live wallpapers#other" = "낮과 밤 라이브 배경화면 %@개";
+"Day Starts" = "낮 시작";
+"Night Starts" = "밤 시작";
+"Day versions play from this time" = "이 시간부터 낮 버전이 재생됩니다";
+"Night versions play from this time" = "이 시간부터 밤 버전이 재생됩니다";

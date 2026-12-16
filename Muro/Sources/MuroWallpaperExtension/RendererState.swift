@@ -77,8 +77,14 @@ struct WallpaperSurfaceKey: Hashable {
 /// target does not link), and only swaps the video behind it from step to
 /// step. Everything below that reacts to a swap is gated on this, so a
 /// wallpaper applied by hand is handled exactly as it always was.
+///
+/// Day and night live wallpapers (2026-12-16) change the same way: at the
+/// change the app stages the pair's other video behind the id the surface
+/// already shows, so their ids count here too. The prefix is MuroKit's
+/// `HostedDayNight.idPrefix`; no other wallpaper id starts with it.
 func isRotationChoice(_ choiceID: String?) -> Bool {
-    choiceID?.hasPrefix("muro-rotation-") ?? false
+    guard let choiceID else { return false }
+    return choiceID.hasPrefix("muro-rotation-") || choiceID.hasPrefix("daynight-")
 }
 
 /// A staged file's identity. The file behind a fixed id always has the same

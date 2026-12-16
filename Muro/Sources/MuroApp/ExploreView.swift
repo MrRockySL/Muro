@@ -55,6 +55,10 @@ struct ExploreView: View {
                 // Not a category: the live wallpapers that have colours,
                 // whatever their own category is (owner, 2026-11-27).
                 if store.colorFamily(of: item.id) == nil { return false }
+            } else if category == HostedDayNight.section {
+                // Nor this: the day and night live wallpapers, each as its
+                // day one, whatever their own category is (owner, 2026-12-16).
+                if !item.isDayNight { return false }
             } else if category == "All" {
                 // Still pictures and interactive wallpapers have sections of
                 // their own, and All is for live wallpapers, which is what
@@ -89,6 +93,7 @@ struct ExploreView: View {
         if category == HostedStatics.category { return store.staticOrder(found) }
         // The Colors section keeps the list's order too.
         if category == HostedColors.section { return store.colorOrder(found) }
+        if category == HostedDayNight.section { return store.dayNightOrder(found) }
         return found
     }
 
@@ -146,21 +151,27 @@ struct ExploreView: View {
         // A category the catalog no longer has would leave the page filtered
         // to nothing, with no lit segment to say why.
         .onChange(of: store.categories) { _, list in
-            if category != "All", category != HostedColors.section, !list.contains(category) { category = "All" }
+            if category != "All", category != HostedColors.section, category != HostedDayNight.section,
+               !list.contains(category) { category = "All" }
         }
         .onChange(of: store.hasColorOptions) { _, has in
             if !has, category == HostedColors.section { category = "All" }
+        }
+        .onChange(of: store.hasDayNight) { _, has in
+            if !has, category == HostedDayNight.section { category = "All" }
         }
     }
 
     // MARK: - Categories
 
-    /// The categories, then Colors last, after Static, while any live
-    /// wallpaper has colours (owner, 2026-11-27).
+    /// The categories, then Colors after Static, while any live wallpaper
+    /// has colours (owner, 2026-11-27), then Day and Night last, while any
+    /// pair is listed (owner, 2026-12-16).
     private var categoryOptions: [PillOption] {
         [PillOption("All", L("All", ctx: "filter"))]
             + store.categories.map { PillOption($0, categoryTitle($0)) }
             + (store.hasColorOptions ? [PillOption(HostedColors.section, categoryTitle(HostedColors.section))] : [])
+            + (store.hasDayNight ? [PillOption(HostedDayNight.section, categoryTitle(HostedDayNight.section))] : [])
     }
 
     private var categorySelection: Binding<String> {
@@ -286,6 +297,7 @@ struct ExploreView: View {
         if category == InteractiveWallpapers.category { return LN("%@ interactive wallpapers", count) }
         if category == HostedStatics.category { return LN("%@ static wallpapers", count) }
         if category == HostedColors.section { return LN("%@ live wallpapers with colors", count) }
+        if category == HostedDayNight.section { return LN("%@ day and night live wallpapers", count) }
         return LN("%@ wallpapers in %@", count, categoryTitle(category))
     }
 

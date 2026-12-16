@@ -81,6 +81,13 @@ final class LockScreenService {
         /// something else in the slot, usually the person's own picture (#58).
         /// See `slotTakenByMacOS`.
         var replacedByMacOS: [String] = []
+        /// Day and night live wallpapers (2026-12-16): the one of a pair now
+        /// staged behind a pair's id that a selection holds, when it is the
+        /// other one. At the change Muro swaps the video behind the id the
+        /// lock screen or the screen saver already reads (`showOtherHalf`),
+        /// so this is what says which one is really showing. No entry means
+        /// the id's own video.
+        var dayNightShown: [String: String] = [:]
 
         init() {}
 
@@ -102,6 +109,9 @@ final class LockScreenService {
             replacedByMacOS = try container.decodeIfPresent(
                 [String].self, forKey: .replacedByMacOS
             ) ?? []
+            dayNightShown = try container.decodeIfPresent(
+                [String: String].self, forKey: .dayNightShown
+            ) ?? [:]
         }
     }
 
@@ -322,6 +332,55 @@ final class LockScreenService {
         Self.heldIDs(state)
     }
 
+    /// The day and night ids this role holds itself, not through a
+    /// playlist, each with the one of its pair staged behind it now. What
+    /// `AppStore.evaluateDayNight` swaps at the change.
+    func dayNightHeld(_ role: AppleWallpaperStore.Surface) -> [(storeID: String, shown: String)] {
+        Set(Self.selections(state, for: role).values)
+            .filter { HostedDayNight.isDayNight($0) }
+            .sorted()
+            .map { ($0, state.dayNightShown[$0] ?? $0) }
+    }
+
+    /// What is staged behind a day and night id now, or nil when no
+    /// selection holds the id any more.
+    func dayNightBehind(_ storeID: String) -> String? {
+        guard Self.heldIDs(state).contains(storeID) else { return nil }
+        return state.dayNightShown[storeID] ?? storeID
+    }
+
+    /// Day and night (2026-12-16): the other one of a pair goes behind the
+    /// id the lock screen or the screen saver already reads, the way a
+    /// playlist step does (`showInRotation`). The video staged under that id
+    /// is swapped and the extension told, so Apple's store is not written
+    /// and WallpaperAgent is not restarted. A restart takes every wallpaper
+    /// away until macOS has them again, up to a minute (see `healIfNeeded`),
+    /// and on a locked screen that would be right in front of the person.
+    /// The extension crossfades a surface on screen, and one nobody can see
+    /// changes when it is shown.
+    func showOtherHalf(
+        storeID: String,
+        entry: WallpaperEntry,
+        videoURL: URL,
+        thumbnailURL: URL
+    ) async throws {
+        try validateAvailability()
+        try await Task.detached(priority: .userInitiated) {
+            try Self.stage(
+                id: storeID, entry: entry, videoURL: videoURL,
+                thumbnailURL: thumbnailURL, link: true
+            )
+        }.value
+        // Written into the record as it is now, not a copy taken before the
+        // file work, so an apply that finished in the meantime is kept.
+        state.dayNightShown[storeID] = entry.id == storeID ? nil : entry.id
+        try Self.saveState(state, root: root)
+        Self.notifyLibraryChanged()
+    }
+
+    /// The value of a display that opted out of an all-displays lock screen.
+    static var optOutMarker: String { removedSelection }
+
     /// Muro has a lock screen on at least one display.
     var hasLockScreen: Bool { state.selections.values.contains { $0 != Self.removedSelection } }
     var activeWallpaperID: String? {
@@ -346,7 +405,9 @@ final class LockScreenService {
     /// here, into whichever wallpaper was last staged behind it; every other
     /// value is already a wallpaper id.
     private func resolved(_ value: String?, role: AppleWallpaperStore.Surface) -> String? {
-        LockScreenRotation.resolvedWallpaperID(
+        // A day and night pair's id with the other one of the pair behind it.
+        if let value, let shown = state.dayNightShown[value] { return shown }
+        return LockScreenRotation.resolvedWallpaperID(
             selectionValue: value,
             rotationID: LockScreenRotation.fixedID(for: role),
             currentStepID: state.rotationWallpapers[LockScreenRotation.stateKey(for: role)]
@@ -846,6 +907,11 @@ final class LockScreenService {
             for: surface,
             in: &nextState
         )
+        // The video staged under this id is about to be the id's own again,
+        // and a record for an id nothing holds any more says nothing.
+        nextState.dayNightShown[storeID] = nil
+        let held = Self.heldIDs(nextState)
+        nextState.dayNightShown = nextState.dayNightShown.filter { held.contains($0.key) }
 
         let extensionURL = extensionBundleURL
         let root = root

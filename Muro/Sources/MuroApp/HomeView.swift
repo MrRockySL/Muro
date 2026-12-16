@@ -215,6 +215,11 @@ struct HomeView: View {
                 ColorNameLine(member: colour, size: 15)
                     .foregroundStyle(.white.opacity(0.9))
                     .padding(.top, 6)
+            } else if let part = item.dayNightPart {
+                // Which of a day and night pair is playing (2026-12-16).
+                DayNightNameLine(part: part, size: 15)
+                    .foregroundStyle(.white.opacity(0.9))
+                    .padding(.top, 6)
             }
             HStack(spacing: 12) {
                 Text(item.metaLine)

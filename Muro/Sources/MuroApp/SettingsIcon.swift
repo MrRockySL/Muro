@@ -42,6 +42,11 @@ enum SettingsIcon {
     /// idea A of the three in the Muro Figma file, on a sky blue no other row
     /// uses. Same grid and rules.
     case sync
+    /// Day Starts and Night Starts (2026-12-16), for day and night live
+    /// wallpapers: a sun rising over a horizon on a sunny yellow, and a
+    /// crescent moon with a star over the same horizon on a night blue, so
+    /// the two rows read as a pair. Same grid and rules.
+    case dayStarts, nightStarts
 
     /// The tile's colour. Nil for the replay arrow, which has no tile.
     var tint: Color? {
@@ -70,6 +75,8 @@ enum SettingsIcon {
         case .language: return Color(hex: 0x3F9BFF)
         case .community: return Color(hex: 0x5865F2)
         case .sync: return Color(hex: 0x5AB4FF)
+        case .dayStarts: return Color(hex: 0xFFCF33)
+        case .nightStarts: return Color(hex: 0x4A7DFF)
         }
     }
 
@@ -100,6 +107,8 @@ enum SettingsIcon {
         case .language: return Color(hex: 0x9FCDFF)
         case .community: return Color(hex: 0xACB2F8)
         case .sync: return Color(hex: 0xADDAFF)
+        case .dayStarts: return Color(hex: 0xFFE799)
+        case .nightStarts: return Color(hex: 0xA4BEFF)
         }
     }
 
@@ -126,6 +135,37 @@ enum SettingsIcon {
                            style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
         }
         switch self {
+        case .dayStarts:
+            // Half a sun, r 5, sitting on the horizon at 13.75, and three
+            // rays from 6.75 to 8.5 out, straight up and 45 degrees either side.
+            let sun = Path { p in
+                p.move(to: pt(4, 13.75))
+                p.addArc(center: pt(9, 13.75), radius: 5,
+                         startAngle: .degrees(180), endAngle: .degrees(360), clockwise: false)
+                p.closeSubpath()
+            }
+            fill(sun, soft: true)
+            stroke(Path { p in
+                p.addArc(center: pt(9, 13.75), radius: 5,
+                         startAngle: .degrees(180), endAngle: .degrees(360), clockwise: false)
+            })
+            stroke(Path { p in
+                for degrees in [-90.0, -45.0, -135.0] {
+                    let r = degrees * .pi / 180
+                    p.move(to: pt(9 + 6.75 * cos(r), 13.75 + 6.75 * sin(r)))
+                    p.addLine(to: pt(9 + 8.5 * cos(r), 13.75 + 8.5 * sin(r)))
+                }
+            })
+            stroke(horizon)
+        case .nightStarts:
+            // A crescent, the circle at 7.4,7.6 r4.5 with the one at
+            // 10,5.7 r3.7 taken out of it, a small four point star, and the
+            // same horizon as Day Starts.
+            let moon = crescent(pt(7.4, 7.6), 4.5, pt(10, 5.7), 3.7)
+            fill(moon, soft: true)
+            stroke(moon)
+            fill(sparkle(pt(14.2, 4.4), 1.9))
+            stroke(horizon)
         case .sync:
             // Three round lobes (the arcs of circles at 5.4,11.35 r3.15,
             // 9,8.4 r4.4 and 12.75,11.6 r2.9) on a flat base at 14.5, written
@@ -559,6 +599,52 @@ extension Color {
 }
 
 private func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
+
+/// Day Starts' and Night Starts' horizon, across the set's full width.
+private var horizon: Path {
+    Path { p in
+        p.move(to: pt(1.75, 13.75))
+        p.addLine(to: pt(16.25, 13.75))
+    }
+}
+
+/// A crescent: the outer circle with the inner one taken out, drawn as the
+/// outer circle's far side and the inner circle's near side, between the two
+/// points where the circles cross.
+private func crescent(_ outer: CGPoint, _ big: CGFloat, _ inner: CGPoint, _ small: CGFloat) -> Path {
+    let dx = inner.x - outer.x, dy = inner.y - outer.y
+    let d = (dx * dx + dy * dy).squareRoot()
+    let a = (big * big - small * small + d * d) / (2 * d)
+    let h = (big * big - a * a).squareRoot()
+    let ux = dx / d, uy = dy / d
+    let mid = pt(outer.x + a * ux, outer.y + a * uy)
+    let first = pt(mid.x - h * uy, mid.y + h * ux)
+    let second = pt(mid.x + h * uy, mid.y - h * ux)
+    func angle(_ centre: CGPoint, _ point: CGPoint) -> Angle {
+        .radians(atan2(point.y - centre.y, point.x - centre.x))
+    }
+    return Path { p in
+        p.move(to: first)
+        p.addArc(center: outer, radius: big, startAngle: angle(outer, first),
+                 endAngle: angle(outer, second), clockwise: false)
+        p.addArc(center: inner, radius: small, startAngle: angle(inner, second),
+                 endAngle: angle(inner, first), clockwise: true)
+        p.closeSubpath()
+    }
+}
+
+/// A four point star, its points `size` out from the centre, its sides
+/// curving in to it.
+private func sparkle(_ centre: CGPoint, _ size: CGFloat) -> Path {
+    Path { p in
+        p.move(to: pt(centre.x, centre.y - size))
+        p.addQuadCurve(to: pt(centre.x + size, centre.y), control: centre)
+        p.addQuadCurve(to: pt(centre.x, centre.y + size), control: centre)
+        p.addQuadCurve(to: pt(centre.x - size, centre.y), control: centre)
+        p.addQuadCurve(to: pt(centre.x, centre.y - size), control: centre)
+        p.closeSubpath()
+    }
+}
 
 private func circle(_ cx: CGFloat, _ cy: CGFloat, _ r: CGFloat) -> Path {
     Path(ellipseIn: CGRect(x: cx - r, y: cy - r, width: r * 2, height: r * 2))

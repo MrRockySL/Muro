@@ -740,3 +740,17 @@
 "%@ imported#other" = "Импортировано: %@";
 "%@ from Apple#other" = "От Apple: %@";
 "%@ screen savers#other" = "Заставок: %@";
+
+/* Day and night live wallpapers, 2026-12-16 */
+"Day and Night@@category" = "День и ночь";
+"DAY & NIGHT" = "ДЕНЬ И НОЧЬ";
+"Day@@daynight" = "День";
+"Night@@daynight" = "Ночь";
+"Day from %@, night from %@" = "День с %@, ночь с %@";
+"Day now, night from %@" = "Сейчас день, ночь с %@";
+"Night now, day from %@" = "Сейчас ночь, день с %@";
+"%@ day and night live wallpapers#other" = "Живых обоев «день и ночь»: %@";
+"Day Starts" = "Начало дня";
+"Night Starts" = "Начало ночи";
+"Day versions play from this time" = "С этого времени играют дневные версии";
+"Night versions play from this time" = "С этого времени играют ночные версии";

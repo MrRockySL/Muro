@@ -298,7 +298,9 @@ extension AppStore {
         // and the screen saver, where those cannot go. Static wallpapers can
         // (owner, 2026-11-27): there a step plays the still video made from
         // the picture, as when one is set by hand (`performScheduledStep`).
-        localItems.filter { !$0.isInteractive } + downloadedAppleItems
+        // A day and night pair once, as its day one: a step plays the one
+        // for the hour (`showScheduledStep`).
+        localItems.filter { !$0.isInteractive && !isNightBesideDay($0) } + downloadedAppleItems
     }
 
     /// Fetches one aerial from Apple's CDN, beside Muro's own wallpapers.

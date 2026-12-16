@@ -756,3 +756,18 @@
 "%@ from Apple#other" = "%@ da Apple";
 "%@ screen savers#one" = "%@ protetor de tela";
 "%@ screen savers#other" = "%@ protetores de tela";
+
+/* Day and night live wallpapers, 2026-12-16 */
+"Day and Night@@category" = "Dia e noite";
+"DAY & NIGHT" = "DIA E NOITE";
+"Day@@daynight" = "Dia";
+"Night@@daynight" = "Noite";
+"Day from %@, night from %@" = "Dia a partir das %@, noite a partir das %@";
+"Day now, night from %@" = "Agora é dia, noite a partir das %@";
+"Night now, day from %@" = "Agora é noite, dia a partir das %@";
+"%@ day and night live wallpapers#one" = "%@ imagem de fundo animada de dia e noite";
+"%@ day and night live wallpapers#other" = "%@ imagens de fundo animadas de dia e noite";
+"Day Starts" = "Início do Dia";
+"Night Starts" = "Início da Noite";
+"Day versions play from this time" = "As versões de dia tocam a partir deste horário";
+"Night versions play from this time" = "As versões de noite tocam a partir deste horário";

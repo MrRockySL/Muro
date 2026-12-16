@@ -753,3 +753,18 @@
 "%@ from Apple#other" = "%@ from Apple";
 "%@ screen savers#one" = "%@ screen saver";
 "%@ screen savers#other" = "%@ screen savers";
+
+/* Day and night live wallpapers, 2026-12-16 */
+"Day and Night@@category" = "Day and Night";
+"DAY & NIGHT" = "DAY & NIGHT";
+"Day@@daynight" = "Day";
+"Night@@daynight" = "Night";
+"Day from %@, night from %@" = "Day from %@, night from %@";
+"Day now, night from %@" = "Day now, night from %@";
+"Night now, day from %@" = "Night now, day from %@";
+"%@ day and night live wallpapers#one" = "%@ day and night live wallpaper";
+"%@ day and night live wallpapers#other" = "%@ day and night live wallpapers";
+"Day Starts" = "Day Starts";
+"Night Starts" = "Night Starts";
+"Day versions play from this time" = "Day versions play from this time";
+"Night versions play from this time" = "Night versions play from this time";

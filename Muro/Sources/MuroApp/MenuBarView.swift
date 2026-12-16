@@ -159,6 +159,10 @@ struct MenuBarView: View {
                 if let colour = store.colorMember(for: item.id) {
                     ColorNameLine(member: colour, size: 10.5)
                         .foregroundStyle(.white.opacity(0.85))
+                } else if let part = item.dayNightPart {
+                    // Which of a day and night pair is on now.
+                    DayNightNameLine(part: part, size: 10.5)
+                        .foregroundStyle(.white.opacity(0.85))
                 }
                 HStack(spacing: 5) {
                     Circle()

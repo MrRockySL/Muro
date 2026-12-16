@@ -270,6 +270,30 @@ struct SettingsView: View {
                             .glassCapsule(fill: 0.09, stroke: 0.15)
                         }
                     }
+                    divider
+                    // Day and night live wallpapers (owner, 2026-12-16): when
+                    // the day ones play and when the night ones do, 6:00 AM
+                    // and 6:00 PM unless changed here. Any minute can be
+                    // typed; the arrows jump half an hour.
+                    row(icon: .dayStarts, title: L("Day Starts"),
+                        subtitle: L("Day versions play from this time")) {
+                        SettingsTimeStepper(
+                            minute: store.dayNightHours.dayStarts,
+                            title: L("Day Starts"),
+                            type: { store.typeDayNightHours(day: true, minute: $0) },
+                            step: { store.stepDayNightHours(day: true, up: $0) }
+                        )
+                    }
+                    divider
+                    row(icon: .nightStarts, title: L("Night Starts"),
+                        subtitle: L("Night versions play from this time")) {
+                        SettingsTimeStepper(
+                            minute: store.dayNightHours.nightStarts,
+                            title: L("Night Starts"),
+                            type: { store.typeDayNightHours(day: false, minute: $0) },
+                            step: { store.stepDayNightHours(day: false, up: $0) }
+                        )
+                    }
                 }
 
                 section(L("ENERGY")) {

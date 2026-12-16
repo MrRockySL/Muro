@@ -1449,8 +1449,10 @@ struct WallpaperCard: View {
             ) { store.requestDelete([item]) }]
         }
         if removableDownload {
+            // A day and night live wallpaper gives back both of its videos.
+            let size = item.isDayNight ? store.dayNightSize(of: item) : item.sizeBytes
             return [MenuOption(
-                title: L("Remove Download (%@)", formatSize(item.sizeBytes)),
+                title: L("Remove Download (%@)", formatSize(size)),
                 destructive: true
             ) { store.removeDownload(item) }]
         }
@@ -1534,6 +1536,10 @@ struct WallpaperCard: View {
             // Always said on a live wallpaper with colours, with its own
             // colours (owner, 2026-11-27).
             ColorsBadge(colors: store.colorMembers(of: item.id).map(\.color)).padding(12)
+        } else if item.isDayNight {
+            // Always said on a day and night live wallpaper, like the
+            // colours (owner, 2026-12-16).
+            DayNightBadge().padding(12)
         } else if store.isNew(item) {
             NewBadge().padding(12)
         } else if item.isInteractive {

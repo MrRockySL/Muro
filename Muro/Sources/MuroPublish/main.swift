@@ -143,6 +143,10 @@ if CommandLine.arguments.dropFirst().first == "colors" {
 if CommandLine.arguments.dropFirst().first == "statics" {
     publishStatics(Array(CommandLine.arguments.dropFirst(2)))
 }
+// And the day and night live wallpapers (DayNightPublish.swift).
+if CommandLine.arguments.dropFirst().first == "daynight" {
+    publishDayNight(Array(CommandLine.arguments.dropFirst(2)))
+}
 
 let opts = parseOptions()
 if opts.reorderOnly && opts.replace {

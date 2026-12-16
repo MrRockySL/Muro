@@ -88,7 +88,7 @@ extension AppStore {
         guard let list = mostLovedList else { return [] }
         let pool = newestFirstItems.filter {
             !$0.isPersonalImport && !$0.isColorVariant && !$0.isStatic && !$0.isInteractive
-                && countsHearts($0.id)
+                && !$0.isNightPart && countsHearts($0.id)
         }
         let out = MostLoved.row(pool, by: list.ranking, id: \.id)
         cachedMostLovedItems = out

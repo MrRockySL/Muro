@@ -912,6 +912,10 @@ struct PickerTile: View {
                     if let colour = store.colorMember(for: item.id) {
                         ColorNameLine(member: colour, size: titleSize - 1.5)
                             .foregroundStyle(.white.opacity(0.8))
+                    } else if item.isDayNight {
+                        // The pair as one: a step plays the one for the hour.
+                        DayNightPairLine(size: titleSize - 1.5)
+                            .foregroundStyle(.white.opacity(0.8))
                     }
                     if notHere {
                         Text(L("Not on this Mac"))

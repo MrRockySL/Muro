@@ -718,3 +718,17 @@
 "%@ imported#other" = "已导入 %@ 个";
 "%@ from Apple#other" = "来自 Apple %@ 个";
 "%@ screen savers#other" = "%@ 个屏幕保护程序";
+
+/* Day and night live wallpapers, 2026-12-16 */
+"Day and Night@@category" = "日夜";
+"DAY & NIGHT" = "日夜";
+"Day@@daynight" = "白天";
+"Night@@daynight" = "夜晚";
+"Day from %@, night from %@" = "白天从 %@ 开始，夜晚从 %@ 开始";
+"Day now, night from %@" = "现在是白天，夜晚从 %@ 开始";
+"Night now, day from %@" = "现在是夜晚，白天从 %@ 开始";
+"%@ day and night live wallpapers#other" = "%@ 个日夜动态墙纸";
+"Day Starts" = "白天开始";
+"Night Starts" = "夜晚开始";
+"Day versions play from this time" = "从这个时间起播放白天版本";
+"Night versions play from this time" = "从这个时间起播放夜晚版本";

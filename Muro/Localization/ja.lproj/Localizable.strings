@@ -718,3 +718,17 @@
 "%@ imported#other" = "読み込み済み %@ 件";
 "%@ from Apple#other" = "Apple から %@ 件";
 "%@ screen savers#other" = "スクリーンセーバ %@ 件";
+
+/* Day and night live wallpapers, 2026-12-16 */
+"Day and Night@@category" = "昼と夜";
+"DAY & NIGHT" = "昼と夜";
+"Day@@daynight" = "昼";
+"Night@@daynight" = "夜";
+"Day from %@, night from %@" = "昼は %@ から、夜は %@ から";
+"Day now, night from %@" = "現在は昼、夜は %@ から";
+"Night now, day from %@" = "現在は夜、昼は %@ から";
+"%@ day and night live wallpapers#other" = "%@ 枚の昼と夜のライブ壁紙";
+"Day Starts" = "昼の開始";
+"Night Starts" = "夜の開始";
+"Day versions play from this time" = "この時刻から昼のバージョンを再生";
+"Night versions play from this time" = "この時刻から夜のバージョンを再生";
