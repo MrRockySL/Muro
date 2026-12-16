@@ -705,3 +705,16 @@
 
 /* The Imported tag on the person's own imports, 2026-12-16 */
 "IMPORTED" = "가져옴";
+
+/* The Library's Type and Sort, 2026-12-16 */
+"Type@@filter" = "종류";
+"Live Wallpapers@@filter" = "라이브 배경화면";
+"Imported@@filter" = "가져온 항목";
+"From Apple@@filter" = "Apple 제공";
+"Name@@sort" = "이름순";
+"Size@@sort" = "크기순";
+"%@ downloaded#other" = "다운로드됨 %@개";
+"%@ liked#other" = "즐겨찾기 %@개";
+"%@ imported#other" = "가져온 항목 %@개";
+"%@ from Apple#other" = "Apple 제공 %@개";
+"%@ screen savers#other" = "화면 보호기 %@개";

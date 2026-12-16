@@ -705,3 +705,16 @@
 
 /* The Imported tag on the person's own imports, 2026-12-16 */
 "IMPORTED" = "読み込み済み";
+
+/* The Library's Type and Sort, 2026-12-16 */
+"Type@@filter" = "種類";
+"Live Wallpapers@@filter" = "ライブ壁紙";
+"Imported@@filter" = "読み込み済み";
+"From Apple@@filter" = "Apple から";
+"Name@@sort" = "名前順";
+"Size@@sort" = "サイズ順";
+"%@ downloaded#other" = "ダウンロード済み %@ 件";
+"%@ liked#other" = "お気に入り %@ 件";
+"%@ imported#other" = "読み込み済み %@ 件";
+"%@ from Apple#other" = "Apple から %@ 件";
+"%@ screen savers#other" = "スクリーンセーバ %@ 件";

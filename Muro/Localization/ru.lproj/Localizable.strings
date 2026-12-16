@@ -727,3 +727,16 @@
 
 /* The Imported tag on the person's own imports, 2026-12-16 */
 "IMPORTED" = "ИМПОРТИРОВАННЫЕ";
+
+/* The Library's Type and Sort, 2026-12-16 */
+"Type@@filter" = "Тип";
+"Live Wallpapers@@filter" = "Живые обои";
+"Imported@@filter" = "Импортированные";
+"From Apple@@filter" = "От Apple";
+"Name@@sort" = "По названию";
+"Size@@sort" = "По размеру";
+"%@ downloaded#other" = "Загружено: %@";
+"%@ liked#other" = "В избранном: %@";
+"%@ imported#other" = "Импортировано: %@";
+"%@ from Apple#other" = "От Apple: %@";
+"%@ screen savers#other" = "Заставок: %@";

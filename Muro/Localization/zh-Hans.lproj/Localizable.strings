@@ -705,3 +705,16 @@
 
 /* The Imported tag on the person's own imports, 2026-12-16 */
 "IMPORTED" = "已导入";
+
+/* The Library's Type and Sort, 2026-12-16 */
+"Type@@filter" = "类型";
+"Live Wallpapers@@filter" = "动态墙纸";
+"Imported@@filter" = "已导入";
+"From Apple@@filter" = "来自 Apple";
+"Name@@sort" = "名称";
+"Size@@sort" = "大小";
+"%@ downloaded#other" = "已下载 %@ 个";
+"%@ liked#other" = "喜欢 %@ 个";
+"%@ imported#other" = "已导入 %@ 个";
+"%@ from Apple#other" = "来自 Apple %@ 个";
+"%@ screen savers#other" = "%@ 个屏幕保护程序";

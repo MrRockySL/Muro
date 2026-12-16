@@ -39,6 +39,33 @@ struct LibraryView: View {
     @State private var selecting = false
     @State private var selected: Set<String> = []
     @AppStorage("libraryScheduleKind") private var scheduleKind: ScheduleKind = .playlists
+    /// Which kind of wallpaper Downloaded and Liked show, and in what order
+    /// (owner, 2026-12-16): live wallpapers, colours, statics, interactive
+    /// wallpapers, imports, Apple's and screen savers had become one mixed
+    /// grid. Two dropdowns on a line under the tabs, like Explore's.
+    @State private var kind: LibKind = .all
+    @State private var sort: LibSort = .newest
+    /// Which way the last Type change went, read off the order of the menu,
+    /// like Explore's categories. A Sort change reuses it.
+    @State private var filterShift: CGFloat = 1
+
+    enum LibKind: String, CaseIterable {
+        case all, live, colors, statics, interactive, imported, apple, screenSavers
+    }
+
+    enum LibSort: String {
+        case newest, name, size
+    }
+
+    /// What a tab lists, in three parts: Muro's, the screen savers the person
+    /// added, and Apple's.
+    private struct Lists {
+        var muro: [WallpaperItem]
+        var savers: [WallpaperItem]
+        var apple: [WallpaperItem]
+        var all: [WallpaperItem] { muro + savers + apple }
+        var count: Int { muro.count + savers.count + apple.count }
+    }
 
     private let gridColumns = [
         GridItem(.flexible(), spacing: 24),
@@ -113,33 +140,11 @@ struct LibraryView: View {
                     // starts at its top (owner, 2026-09-30). Overlaid in a
                     // ZStack, so the two pass through each other in place.
                     ZStack {
-                        ScrollViewReader { proxy in
-                            GlassScrollView(fadeTop: 22, fadeBottom: 46) {
-                                VStack(alignment: .leading, spacing: 22) {
-                                    switch tab {
-                                    case .all:
-                                        if !selecting { dropZone }
-                                        grid(items: searched)
-                                        saverGroup(saversSearched)
-                                        appleGroup(appleSearched)
-                                        if !selecting { otherMacsGroup }
-                                    case .liked:
-                                        grid(items: likedGridItems)
-                                        saverGroup(saversSearched.filter(\.liked))
-                                        appleGroup(likedAppleGridItems)
-                                    case .schedules:
-                                        schedulesTab
-                                    }
-                                }
-                                .padding(.horizontal, 40)
-                                .padding(.top, 22)
-                                .padding(.bottom, 40)
-                                .id(Self.scrollTop)
-                            }
-                            // The small Playlists / Automations switch is a
-                            // tab too, and starts at the top the same way.
-                            .onChange(of: scheduleKind) { _, _ in
-                                proxy.scrollTo(Self.scrollTop, anchor: .top)
+                        Group {
+                            if tab == .schedules {
+                                schedulesPage
+                            } else {
+                                wallpapersPage
                             }
                         }
                         .id(tab)
@@ -165,6 +170,19 @@ struct LibraryView: View {
         .onAppear { store.refreshImportedScreenSavers() }
         .onChange(of: tab) { _, new in
             if new != .all && new != .liked { endSelecting() }
+        }
+        // A kind this tab no longer has (the last import deleted, or none in
+        // Liked) would leave the page filtered to nothing, with nothing in
+        // Type to say why. Explore and the Apple section guard the same way.
+        .onChange(of: availableKinds) { _, list in
+            if kind != .all, !list.contains(kind) { kind = .all }
+        }
+        // Select works on what the grid shows. A Type that hides some
+        // selected ones lets go of them, so the bar never counts one that
+        // Delete would leave alone.
+        .onChange(of: kind) { _, _ in
+            guard selecting else { return }
+            selected.formIntersection(Set(visibleItems.map(\.id)))
         }
         // After a batch delete the ids are gone but the set is not, which
         // would leave the bar counting wallpapers that no longer exist.
@@ -226,22 +244,315 @@ struct LibraryView: View {
                 height: 38,
                 labelSize: 13
             )
+            // Downloaded and Liked keep their search and Select on the line
+            // under the tabs, with Sort and Type, like Explore.
             HStack(spacing: 8) {
-                if store.searchActive { SearchField() }
+                if store.searchActive && tab == .schedules { SearchField() }
                 Spacer(minLength: 12)
-                if selecting { selectAllButton }
-                if tab == .all || tab == .liked { selectPill }
             }
         }
         .frame(height: 48)
     }
 
+    // MARK: - Downloaded and Liked
+
+    /// The filter line, then the grid under it. The line stays put while the
+    /// grid scrolls, like Explore's.
+    private var wallpapersPage: some View {
+        let lists = shown
+        return VStack(alignment: .leading, spacing: 0) {
+            filterRow(lists)
+                .padding(.horizontal, 40)
+                .padding(.top, 14)
+            // A new scroll view for each Type and Sort, so every one starts
+            // at its top, as in Explore.
+            ZStack {
+                GlassScrollView(fadeTop: 22, fadeBottom: 46) {
+                    VStack(alignment: .leading, spacing: 22) {
+                        wallpapersContent(lists)
+                    }
+                    .padding(.horizontal, 40)
+                    .padding(.top, 22)
+                    .padding(.bottom, 40)
+                }
+                .id(filterKey)
+                .transition(.muroPage(shift: filterShift))
+            }
+            .animation(.muroPage, value: filterKey)
+        }
+    }
+
+    @ViewBuilder private func wallpapersContent(_ lists: Lists) -> some View {
+        // The way in stays above what is imported through it.
+        if tab == .all, !selecting, kind == .all || kind == .imported || kind == .screenSavers {
+            dropZone
+        }
+        if kind == .all {
+            grid(items: lists.muro)
+            saverGroup(lists.savers)
+            appleGroup(lists.apple)
+            if tab == .all, !selecting { otherMacsGroup }
+        } else {
+            // One kind is one grid, without the labels All puts over the
+            // screen savers and Apple's.
+            grid(items: lists.all)
+        }
+        // All stays as it was. A Type is only offered when there is one, so
+        // finding none means the search found none.
+        if kind != .all, lists.count == 0 {
+            noMatches
+        }
+    }
+
+    /// Under the tabs on Downloaded and Liked, the line Explore has: how many
+    /// on the left (or the search), Sort and Type on the right, then Select.
+    private func filterRow(_ lists: Lists) -> some View {
+        HStack(spacing: 10) {
+            if store.searchActive {
+                SearchField()
+            } else {
+                Text(countLine(lists))
+                    .font(.system(size: 12.5, weight: .medium))
+                    .foregroundStyle(Color.muroSecondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 12)
+            FilterDropdown(
+                title: L("Sort"),
+                value: label(sort),
+                isSet: sort != .newest,
+                width: 200,
+                options: { sortOptions }
+            )
+            FilterDropdown(
+                title: L("Type", ctx: "filter"),
+                value: label(kind),
+                isSet: kind != .all,
+                // Room for the longest kind in every language without a
+                // second line ("Imagens de fundo animadas").
+                width: 220,
+                options: { kindOptions }
+            )
+            if selecting { selectAllButton }
+            selectPill
+        }
+        .frame(height: 44)
+    }
+
+    private func countLine(_ lists: Lists) -> String {
+        let count = lists.count
+        switch kind {
+        case .all: return tab == .liked ? LN("%@ liked", count) : LN("%@ downloaded", count)
+        case .live: return LN("%@ live wallpapers", count)
+        case .colors: return LN("%@ live wallpapers with colors", count)
+        case .statics: return LN("%@ static wallpapers", count)
+        case .interactive: return LN("%@ interactive wallpapers", count)
+        case .imported: return LN("%@ imported", count)
+        case .apple: return LN("%@ from Apple", count)
+        case .screenSavers: return LN("%@ screen savers", count)
+        }
+    }
+
+    /// The words on the cards' tags, so the menu reads like the grid.
+    private func label(_ kind: LibKind) -> String {
+        switch kind {
+        case .all: return L("All", ctx: "filter")
+        case .live: return L("Live Wallpapers", ctx: "filter")
+        case .colors: return categoryTitle(HostedColors.section)
+        case .statics: return categoryTitle(HostedStatics.category)
+        case .interactive: return categoryTitle(InteractiveWallpapers.category)
+        case .imported: return L("Imported", ctx: "filter")
+        case .apple: return L("From Apple", ctx: "filter")
+        case .screenSavers: return L("Screen Savers")
+        }
+    }
+
+    private func label(_ sort: LibSort) -> String {
+        switch sort {
+        case .newest: return L("Newest")
+        case .name: return L("Name", ctx: "sort")
+        case .size: return L("Size", ctx: "sort")
+        }
+    }
+
+    private var sortOptions: [MenuOption] {
+        [LibSort.newest, .name, .size].map { option in
+            MenuOption(title: label(option), checked: sort == option) { sort = option }
+        }
+    }
+
+    /// All, then only the kinds this tab has, in words like Explore's Sort,
+    /// Resolution and FPS menus (owner, 2026-12-16: a list with counts beside
+    /// the tick "looks super cheap"). Muro's kinds, then the person's own and
+    /// Apple's, a thin line between the groups. How many shows on the left
+    /// of the line once a kind is picked.
+    private var kindOptions: [MenuOption] {
+        let kinds = availableKinds
+        let groups: [[LibKind]] = [
+            [.all],
+            kinds.filter { [.live, .colors, .statics, .interactive].contains($0) },
+            kinds.filter { [.imported, .apple, .screenSavers].contains($0) },
+        ].filter { !$0.isEmpty }
+        let order = groups.flatMap { $0 }
+        var out: [MenuOption] = []
+        for (index, group) in groups.enumerated() {
+            if index > 0 { out.append(MenuOption.divider) }
+            for option in group {
+                out.append(MenuOption(title: label(option), checked: kind == option) {
+                    guard option != kind else { return }
+                    if let from = order.firstIndex(of: kind), let to = order.firstIndex(of: option) {
+                        filterShift = to >= from ? 1 : -1
+                    }
+                    kind = option
+                })
+            }
+        }
+        return out
+    }
+
+    private var filterKey: String { "\(kind.rawValue)|\(sort.rawValue)" }
+
+    private func isKind(_ item: WallpaperItem, _ kind: LibKind) -> Bool {
+        switch kind {
+        case .all: return true
+        // Muro's own videos, colours included. Apple's have their own.
+        case .live: return !item.isStatic && !item.isInteractive && !item.isPersonalImport
+        case .colors: return item.isColorVariant || store.colorFamily(of: item.id) != nil
+        case .statics: return item.isStatic
+        // Muro's. The person's own carry the Imported tag and are found
+        // under Imported, so Type finds each card where its tag says.
+        case .interactive: return item.isInteractive && !item.isPersonalImport
+        case .imported: return item.isPersonalImport
+        case .apple, .screenSavers: return false
+        }
+    }
+
+    /// The tab's three lists, searched, before Type and Sort.
+    private var tabLists: Lists {
+        tab == .liked
+            ? Lists(muro: likedGridItems, savers: saversSearched.filter(\.liked), apple: likedAppleGridItems)
+            : Lists(muro: searched, savers: saversSearched, apple: appleSearched)
+    }
+
+    /// What the grid shows, after Type and Sort.
+    private var shown: Lists {
+        let lists = tabLists
+        return Lists(
+            muro: sorted(lists.muro.filter { isKind($0, kind) }),
+            savers: kind == .all || kind == .screenSavers ? sorted(lists.savers) : [],
+            apple: kind == .all || kind == .apple ? sorted(lists.apple) : []
+        )
+    }
+
+    /// The kinds this tab has, whatever the search says, so Type offers only
+    /// what is there, like Explore's Resolution and FPS.
+    private var availableKinds: [LibKind] {
+        let base = tab == .liked
+            ? Lists(
+                muro: selecting ? store.localItems.filter(\.liked) : store.likedItems,
+                savers: saverItems.filter(\.liked),
+                apple: selecting ? store.appleLibraryItems.filter(\.liked) : store.likedAppleItems
+            )
+            : Lists(muro: store.localItems, savers: saverItems, apple: store.appleLibraryItems)
+        var out = [LibKind.live, .colors, .statics, .interactive, .imported].filter { kind in
+            base.muro.contains { isKind($0, kind) }
+        }
+        if !base.apple.isEmpty { out.append(.apple) }
+        if !base.savers.isEmpty { out.append(.screenSavers) }
+        return out
+    }
+
+    /// Newest is when each one came to this Mac, the latest first; Name is
+    /// A to Z; Size is the biggest first, for making room. Ties keep the
+    /// order the list already had.
+    private func sorted(_ items: [WallpaperItem]) -> [WallpaperItem] {
+        switch sort {
+        case .newest:
+            let dates = items.map(addedDate)
+            return items.indices.sorted { a, b in
+                dates[a] != dates[b] ? dates[a] > dates[b] : a < b
+            }.map { items[$0] }
+        case .name:
+            return items.indices.sorted { a, b in
+                switch items[a].title.localizedStandardCompare(items[b].title) {
+                case .orderedAscending: return true
+                case .orderedDescending: return false
+                case .orderedSame: return a < b
+                }
+            }.map { items[$0] }
+        case .size:
+            return items.indices.sorted { a, b in
+                items[a].sizeBytes != items[b].sizeBytes ? items[a].sizeBytes > items[b].sizeBytes : a < b
+            }.map { items[$0] }
+        }
+    }
+
+    /// When a wallpaper came to this Mac. A download or an import keeps that
+    /// day in the library. A static is made from its files each time, with
+    /// the day it was published, so its picture says when it came. Muro's
+    /// own interactive wallpapers keep the day they came out. Apple's, and
+    /// liked ones not downloaded, keep the order they were in, after the rest.
+    private func addedDate(_ item: WallpaperItem) -> Date {
+        guard let local = item.local else { return .distantPast }
+        if item.isStatic {
+            let file = resolveLibraryFile(local.file, root: store.root)
+            if let made = try? file.resourceValues(forKeys: [.creationDateKey]).creationDate {
+                return made
+            }
+        }
+        return local.dateAdded
+    }
+
+    /// A search, or a Type, that finds nothing.
+    private var noMatches: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "sparkle.magnifyingglass")
+                .font(.system(size: 22, weight: .medium))
+                .foregroundStyle(Color.muroAccent)
+                .frame(width: 54, height: 54)
+                .background(Circle().fill(.glassSheen(0.14, 0.05)))
+                .overlay(Circle().strokeBorder(Color.muroRim.opacity(0.16), lineWidth: 1))
+            Text(L("Nothing matches that"))
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Color.muroInk)
+            if !store.searchText.isEmpty {
+                Text(L("No wallpaper called %@. Try another word.", store.searchText))
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(Color.muroSecondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 360)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 70)
+    }
+
+    // MARK: - Playlists & Automations page
+
+    private var schedulesPage: some View {
+        ScrollViewReader { proxy in
+            GlassScrollView(fadeTop: 22, fadeBottom: 46) {
+                VStack(alignment: .leading, spacing: 22) {
+                    schedulesTab
+                }
+                .padding(.horizontal, 40)
+                .padding(.top, 22)
+                .padding(.bottom, 40)
+                .id(Self.scrollTop)
+            }
+            // The small Playlists / Automations switch is a tab too, and
+            // starts at the top the same way.
+            .onChange(of: scheduleKind) { _, _ in
+                proxy.scrollTo(Self.scrollTop, anchor: .top)
+            }
+        }
+    }
+
     // MARK: - Select mode
 
-    private var visibleItems: [WallpaperItem] {
-        let all = searched + saversSearched + appleSearched
-        return tab == .liked ? all.filter(\.liked) : all
-    }
+    /// What Select All picks: what the grid shows, after Type.
+    private var visibleItems: [WallpaperItem] { shown.all }
 
     private var selectedItems: [WallpaperItem] {
         visibleItems.filter { selected.contains($0.id) }
@@ -264,7 +575,8 @@ struct LibraryView: View {
             }
             .foregroundStyle(selecting ? Color.muroOnPrimary : Color.muroInk.opacity(0.88))
             .padding(.horizontal, 16)
-            .frame(height: 38)
+            // As tall as Sort and Type beside it.
+            .frame(height: 42)
             .modifier(SelectSurface(selecting: selecting))
         }
         .buttonStyle(.plain)

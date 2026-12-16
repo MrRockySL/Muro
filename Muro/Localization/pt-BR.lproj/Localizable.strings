@@ -738,3 +738,21 @@
 
 /* The Imported tag on the person's own imports, 2026-12-16 */
 "IMPORTED" = "IMPORTADA";
+
+/* The Library's Type and Sort, 2026-12-16 */
+"Type@@filter" = "Tipo";
+"Live Wallpapers@@filter" = "Imagens de fundo animadas";
+"Imported@@filter" = "Importadas";
+"From Apple@@filter" = "Da Apple";
+"Name@@sort" = "Nome";
+"Size@@sort" = "Tamanho";
+"%@ downloaded#one" = "%@ baixada";
+"%@ downloaded#other" = "%@ baixadas";
+"%@ liked#one" = "%@ favorita";
+"%@ liked#other" = "%@ favoritas";
+"%@ imported#one" = "%@ importada";
+"%@ imported#other" = "%@ importadas";
+"%@ from Apple#one" = "%@ da Apple";
+"%@ from Apple#other" = "%@ da Apple";
+"%@ screen savers#one" = "%@ protetor de tela";
+"%@ screen savers#other" = "%@ protetores de tela";
