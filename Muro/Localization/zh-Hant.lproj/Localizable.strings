@@ -702,3 +702,6 @@
 "Not on this Mac" = "不在這部 Mac 上";
 "Download %@ wallpapers?#other" = "要下載 %@ 張背景圖片嗎？";
 "“%@” plays without what is not on this Mac." = "「%@」會略過不在這部 Mac 上的背景圖片。";
+
+/* The Imported tag on the person's own imports, 2026-12-16 */
+"IMPORTED" = "已輸入";

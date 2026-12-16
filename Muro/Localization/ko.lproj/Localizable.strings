@@ -702,3 +702,6 @@
 "Not on this Mac" = "이 Mac에 없음";
 "Download %@ wallpapers?#other" = "배경화면 %@개를 다운로드하겠습니까?";
 "“%@” plays without what is not on this Mac." = "‘%@’은(는) 이 Mac에 없는 것을 건너뜁니다.";
+
+/* The Imported tag on the person's own imports, 2026-12-16 */
+"IMPORTED" = "가져옴";

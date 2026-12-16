@@ -1106,6 +1106,28 @@ struct InteractiveBadge: View {
     }
 }
 
+/// Marks a live or interactive wallpaper the person imported from their own
+/// files, so the Library tells it apart from Muro's downloads at a glance
+/// (Igor's idea, 2026-12-11). The same small dark tag as `InteractiveBadge`.
+struct ImportedBadge: View {
+    var body: some View {
+        HStack(spacing: 4.5) {
+            Image(systemName: "folder")
+                .font(.system(size: 8.5, weight: .bold))
+            Text(L("IMPORTED"))
+                .font(.system(size: 9, weight: .semibold))
+                .tracking(0.9)
+                .lineLimit(1)
+        }
+        .foregroundStyle(.white.opacity(0.95))
+        .padding(.leading, 8)
+        .padding(.trailing, 9.5)
+        .padding(.vertical, 4)
+        .background(Capsule().fill(Color.black.opacity(0.45)))
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.22), lineWidth: 1))
+    }
+}
+
 /// Who made an interactive wallpaper ("By <name>"), or who shared a live
 /// wallpaper with Muro ("Shared by <name>"), in the top corner of its page in
 /// the gallery. The same small dark tag as `InteractiveBadge`, and only a
@@ -1501,6 +1523,10 @@ struct WallpaperCard: View {
         } else if let label = store.appliedChipLabel(for: item.id) {
             AppliedChip(label: label)
                 .padding(12)
+        } else if item.isPersonalImport {
+            // Before Interactive: an interactive wallpaper the person
+            // imported is still theirs, not one of Muro's.
+            ImportedBadge().padding(12)
         } else if item.isStatic {
             // Always said on a static, new or not (owner, 2026-11-27).
             StaticBadge().padding(12)

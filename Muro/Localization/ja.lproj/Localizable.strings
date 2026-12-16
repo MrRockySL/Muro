@@ -702,3 +702,6 @@
 "Not on this Mac" = "この Mac にありません";
 "Download %@ wallpapers?#other" = "%@ 枚の壁紙をダウンロードしますか？";
 "“%@” plays without what is not on this Mac." = "“%@”は、この Mac にないものを飛ばして再生します。";
+
+/* The Imported tag on the person's own imports, 2026-12-16 */
+"IMPORTED" = "読み込み済み";

@@ -702,3 +702,6 @@
 "Not on this Mac" = "不在此 Mac 上";
 "Download %@ wallpapers?#other" = "下载 %@ 个墙纸？";
 "“%@” plays without what is not on this Mac." = "“%@”会跳过不在此 Mac 上的墙纸。";
+
+/* The Imported tag on the person's own imports, 2026-12-16 */
+"IMPORTED" = "已导入";

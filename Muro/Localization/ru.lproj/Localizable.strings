@@ -724,3 +724,6 @@
 "Not on this Mac" = "Нет на этом Mac";
 "Download %@ wallpapers?#other" = "Загрузить обои (%@)?";
 "“%@” plays without what is not on this Mac." = "«%@» пропускает то, чего нет на этом Mac.";
+
+/* The Imported tag on the person's own imports, 2026-12-16 */
+"IMPORTED" = "ИМПОРТИРОВАННЫЕ";

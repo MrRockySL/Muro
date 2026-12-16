@@ -727,3 +727,6 @@
 "Download %@ wallpapers?#one" = "%@ Hintergrundbild laden?";
 "Download %@ wallpapers?#other" = "%@ Hintergrundbilder laden?";
 "“%@” plays without what is not on this Mac." = "„%@“ lässt aus, was nicht auf diesem Mac ist.";
+
+/* The Imported tag on the person's own imports, 2026-12-16 */
+"IMPORTED" = "IMPORTIERT";
