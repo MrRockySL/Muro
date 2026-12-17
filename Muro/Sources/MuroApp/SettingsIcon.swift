@@ -47,6 +47,9 @@ enum SettingsIcon {
     /// crescent moon with a star over the same horizon on a night blue, so
     /// the two rows read as a pair. Same grid and rules.
     case dayStarts, nightStarts
+    /// Match the Song (2026-12-17): two beamed notes on a song red no other
+    /// row uses. Same grid and rules.
+    case music
 
     /// The tile's colour. Nil for the replay arrow, which has no tile.
     var tint: Color? {
@@ -77,6 +80,7 @@ enum SettingsIcon {
         case .sync: return Color(hex: 0x5AB4FF)
         case .dayStarts: return Color(hex: 0xFFCF33)
         case .nightStarts: return Color(hex: 0x4A7DFF)
+        case .music: return Color(hex: 0xFC3C5F)
         }
     }
 
@@ -109,6 +113,7 @@ enum SettingsIcon {
         case .sync: return Color(hex: 0xADDAFF)
         case .dayStarts: return Color(hex: 0xFFE799)
         case .nightStarts: return Color(hex: 0xA4BEFF)
+        case .music: return Color(hex: 0xFE9EAF)
         }
     }
 
@@ -135,6 +140,27 @@ enum SettingsIcon {
                            style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
         }
         switch self {
+        case .music:
+            // Two notes joined by a beam: soft-filled heads 4.4 by 3.5
+            // centred on 5.25,13.1 and 13.25,11.6, stems up their right
+            // sides, and a heavier beam rising to the right. The whole runs
+            // 2.3 to 16.2 across and 2 to 15.6 down.
+            let heads = Path { p in
+                p.addEllipse(in: CGRect(x: 3.05, y: 11.35, width: 4.4, height: 3.5))
+                p.addEllipse(in: CGRect(x: 11.05, y: 9.85, width: 4.4, height: 3.5))
+            }
+            fill(heads, soft: true)
+            stroke(heads)
+            stroke(Path { p in
+                p.move(to: pt(7.45, 13.1))
+                p.addLine(to: pt(7.45, 4.6))
+                p.move(to: pt(15.45, 11.6))
+                p.addLine(to: pt(15.45, 3.1))
+            })
+            stroke(Path { p in
+                p.move(to: pt(7.45, 4.6))
+                p.addLine(to: pt(15.45, 3.1))
+            }, width: 2.25)
         case .dayStarts:
             // Half a sun, r 5, sitting on the horizon at 13.75, and three
             // rays from 6.75 to 8.5 out, straight up and 45 degrees either side.

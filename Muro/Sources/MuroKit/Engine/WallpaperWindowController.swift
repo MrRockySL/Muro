@@ -26,6 +26,8 @@ public final class WallpaperWindowController {
         let layer: AVPlayerLayer
         let looper: AVPlayerLooper
         let sound: SoundBuild
+        /// How long it takes over, `crossfadeSeconds` unless asked otherwise.
+        var crossfade: TimeInterval = WallpaperWindowController.crossfadeSeconds
     }
 
     /// Issue #54. How a looper was built: whether its file has sound, whether
@@ -46,6 +48,7 @@ public final class WallpaperWindowController {
 
     private var pending: PendingVideo?
     private var readyObservation: NSKeyValueObservation?
+    private var seekObservation: NSKeyValueObservation?
     private var swapTimeout: DispatchWorkItem?
     private lazy var seeThrough = SeeThrough(window)
 
@@ -139,7 +142,12 @@ public final class WallpaperWindowController {
     /// The engine used to answer a wallpaper change by destroying this whole
     /// controller and building a new NSWindow and AVPlayer, which flashed
     /// black and spiked CPU on every switch.
-    public func setVideo(url: URL, sound: Bool = false) {
+    ///
+    /// `crossfade` is how long the new video takes to fade in, the usual
+    /// short one when nil. `keepTime` starts the new video where the old one
+    /// is, for two videos that move the same way (Match the Song's), so the
+    /// change is only a change of colour.
+    public func setVideo(url: URL, sound: Bool = false, crossfade: TimeInterval? = nil, keepTime: Bool = false) {
         guard url != currentURL else { return }
         currentURL = url
         soundOn = sound
@@ -163,8 +171,10 @@ public final class WallpaperWindowController {
         let built = LoopRange.make(player: nextPlayer, url: url, sound: sound)
         pending = PendingVideo(
             player: nextPlayer, layer: nextLayer, looper: built.looper,
-            sound: SoundBuild(built, sound: sound)
+            sound: SoundBuild(built, sound: sound),
+            crossfade: crossfade ?? Self.crossfadeSeconds
         )
+        if keepTime { startWhereTheOldOneIs(nextPlayer) }
         // The outgoing wallpaper's sound stops as the change begins. The
         // incoming one is heard once it is the one on screen.
         player.isMuted = true
@@ -191,10 +201,34 @@ public final class WallpaperWindowController {
         DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: timeout)
     }
 
+    /// Starts `next` at the moment of the loop the video on screen is at,
+    /// once it can be moved: asked before its file is open, a seek is not
+    /// always kept.
+    private func startWhereTheOldOneIs(_ next: AVQueuePlayer) {
+        let seek = { [weak self, weak next] in
+            guard let self, let next else { return }
+            let now = self.player.currentTime()
+            guard now.isNumeric, now > .zero else { return }
+            next.seek(to: now, toleranceBefore: .zero, toleranceAfter: .zero)
+        }
+        if next.currentItem?.status == .readyToPlay {
+            seek()
+            return
+        }
+        seekObservation = next.currentItem?.observe(\.status, options: [.new]) { [weak self] item, _ in
+            guard item.status == .readyToPlay else { return }
+            DispatchQueue.main.async {
+                self?.seekObservation = nil
+                seek()
+            }
+        }
+    }
+
     private func completeSwap() {
         guard let incoming = pending else { return }
         pending = nil
         readyObservation = nil
+        seekObservation = nil
         swapTimeout?.cancel()
         swapTimeout = nil
 
@@ -209,7 +243,7 @@ public final class WallpaperWindowController {
         player.isMuted = !soundBuild.playsSound
 
         CATransaction.begin()
-        CATransaction.setAnimationDuration(Self.crossfadeSeconds)
+        CATransaction.setAnimationDuration(incoming.crossfade)
         CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeInEaseOut))
         CATransaction.setCompletionBlock {
             outgoingLooper?.disableLooping()
@@ -232,6 +266,7 @@ public final class WallpaperWindowController {
     /// succession, so layers cannot pile up on the window.
     private func discardPendingSwap() {
         readyObservation = nil
+        seekObservation = nil
         swapTimeout?.cancel()
         swapTimeout = nil
         guard let stale = pending else { return }

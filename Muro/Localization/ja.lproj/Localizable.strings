@@ -732,3 +732,19 @@
 "Night Starts" = "夜の開始";
 "Day versions play from this time" = "この時刻から昼のバージョンを再生";
 "Night versions play from this time" = "この時刻から夜のバージョンを再生";
+
+/* Match the Song, 2026-12-17 */
+"MUSIC" = "音楽";
+"Match the Song" = "曲に合わせる";
+"Live wallpapers take the colors of the song playing" = "ライブ壁紙が再生中の曲の色になります";
+"Needs macOS 15 or later" = "macOS 15 以降が必要です";
+"Songs played in %@" = "%@ で再生する曲";
+"Lock Screen and Screen Saver" = "ロック画面とスクリーンセーバ";
+"Songs show there too" = "そこにも曲の色を表示します";
+"PLAYING IN %@" = "%@ で再生中";
+"PAUSED IN %@" = "%@ で一時停止中";
+"Previous song" = "前の曲";
+"Pause the music" = "音楽を一時停止";
+"Play the music" = "音楽を再生";
+"Next song" = "次の曲";
+"Muro is not allowed to control %@. Allow it in System Settings > Privacy & Security > Automation." = "Muro には %@ を操作する許可がありません。“システム設定” > “プライバシーとセキュリティ” > “オートメーション”で許可してください。";

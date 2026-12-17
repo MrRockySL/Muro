@@ -768,3 +768,19 @@
 "Night Starts" = "Night Starts";
 "Day versions play from this time" = "Day versions play from this time";
 "Night versions play from this time" = "Night versions play from this time";
+
+/* Match the Song, 2026-12-17 */
+"MUSIC" = "MUSIC";
+"Match the Song" = "Match the Song";
+"Live wallpapers take the colors of the song playing" = "Live wallpapers take the colors of the song playing";
+"Needs macOS 15 or later" = "Needs macOS 15 or later";
+"Songs played in %@" = "Songs played in %@";
+"Lock Screen and Screen Saver" = "Lock Screen and Screen Saver";
+"Songs show there too" = "Songs show there too";
+"PLAYING IN %@" = "PLAYING IN %@";
+"PAUSED IN %@" = "PAUSED IN %@";
+"Previous song" = "Previous song";
+"Pause the music" = "Pause the music";
+"Play the music" = "Play the music";
+"Next song" = "Next song";
+"Muro is not allowed to control %@. Allow it in System Settings > Privacy & Security > Automation." = "Muro is not allowed to control %@. Allow it in System Settings > Privacy & Security > Automation.";

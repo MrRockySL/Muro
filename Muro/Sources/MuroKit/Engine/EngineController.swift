@@ -68,6 +68,24 @@ public final class EngineController {
 
     public init() {}
 
+    // MARK: - Match the Song (6.4)
+
+    /// The looping video of the song playing (Match the Song), shown on every
+    /// display in place of its own live wallpaper while it is set. Nil gives
+    /// every display its own live wallpaper back. Never written to
+    /// config.json: it lasts as long as this run of the app, so a quit, a
+    /// crash or the command line engine can never leave a song on screen.
+    public var songVideo: URL? {
+        didSet { if songVideo != oldValue { reconcile() } }
+    }
+
+    /// The blend from one song's colours to the next: quicker than the
+    /// demo's 2.5 seconds, so a new song's colours have all come in about
+    /// two and a half seconds after it starts, and still slow enough to read
+    /// as a blend.
+    public static let songCrossfade: TimeInterval = 1.5
+    private static let songMark = "song|"
+
     public func start() {
         // Also here for the command line engine, which has no app to do it.
         ScreenTime.stopCountingVideo()
@@ -202,8 +220,20 @@ public final class EngineController {
                                video: String, pauseAfter: Int?, id: String, hasSound: Bool)] = [:]
         var desiredPages: [String: (screen: NSScreen, index: URL, key: String)] = [:]
         var desiredStills: [String: (screen: NSScreen, picture: URL, key: String)] = [:]
+        let song = songVideo.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil }
         for screen in NSScreen.screens {
             guard let uuid = displayUUID(for: screen) else { continue }
+            // A song's colours cover every display, one with no live
+            // wallpaper of its own too, and never play a sound.
+            if let song {
+                desired[uuid] = (
+                    screen, song, NSStringFromRect(screen.frame),
+                    Self.songMark + song.lastPathComponent,
+                    PauseAfter.resolve(wallpaper: nil, global: config.pauseAfterSeconds),
+                    Self.songMark, false
+                )
+                continue
+            }
             guard let assignment = config.assignment(forDisplayUUID: uuid),
                   let entry = manifest.wallpapers.first(where: { $0.id == assignment.wallpaperID })
             else { continue }
@@ -305,7 +335,17 @@ public final class EngineController {
         // Same window, different wallpaper: crossfade to it in place.
         for (uuid, want) in desired {
             guard let controller = controllers[uuid], videos[uuid] != want.video else { continue }
-            controller.setVideo(url: want.url, sound: heard.contains(uuid))
+            // A song's colours blend in slowly, as the demo did, and from one
+            // song to the next they move on from where the last one was:
+            // every song's video moves the same way, so only the colours
+            // change.
+            let toSong = want.video.hasPrefix(Self.songMark)
+            let fromSong = videos[uuid]?.hasPrefix(Self.songMark) == true
+            controller.setVideo(
+                url: want.url, sound: heard.contains(uuid),
+                crossfade: toSong ? Self.songCrossfade : nil,
+                keepTime: toSong && fromSong
+            )
             videos[uuid] = want.video
         }
 

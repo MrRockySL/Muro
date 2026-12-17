@@ -494,11 +494,19 @@ final class AppStore: ObservableObject {
         ] {
             placeScheduler.apply = { [weak self] id in
                 guard let self else { return }
+                // A song on this place (Match the Song): the schedule goes on
+                // under it, and the step it is on comes back when it goes.
+                if self.songCovers(place) {
+                    self.defaults.set(id, forKey: self.songSuspendedKey(place))
+                    return
+                }
                 if let item = self.item(id: id), SyncController.shared.bringsHereFirst(item, on: place) { return }
                 self.showScheduledStep(id, on: role)
             }
             placeScheduler.currentIDForOrdering = { [weak self] in
-                self?.lockScreen.rotationWallpaperID(role)
+                guard let self else { return nil }
+                if self.songCovers(place) { return self.defaults.string(forKey: self.songSuspendedKey(place)) }
+                return self.lockScreen.rotationWallpaperID(role)
             }
             placeScheduler.canShow = { [weak self] in self?.canShowInSchedule($0, on: place) ?? true }
         }
@@ -1675,6 +1683,15 @@ final class AppStore: ObservableObject {
     /// Plays the resting wallpapers again. Set by the app delegate, which
     /// owns the engine.
     var replayDesktop: (() -> Void)?
+    /// Shows a song's video on every display (Match the Song), or nil for
+    /// each display's own live wallpaper. Set by the app delegate too.
+    var showSongVideo: ((URL?) -> Void)?
+    /// The song last put on the lock screen and the screen saver, by place.
+    /// See "Match the Song" at the end of this file.
+    private var songShownOn: [SchedulePlace: String] = [:]
+    /// Muro is quitting, so the desktop picture is the person's own live
+    /// wallpaper's again, not the song's.
+    private var songLeaving = false
 
     func openPreview(_ item: WallpaperItem) {
         previewItem = item
@@ -1774,7 +1791,9 @@ final class AppStore: ObservableObject {
         // desktop whatever was asked for.
         let surface = item.isInteractive ? ApplySurface.desktop : surface
         if !fromSchedule {
-            stopSchedules(on: placesCovered(by: item, surface: surface ?? .desktop))
+            let covered = placesCovered(by: item, surface: surface ?? .desktop)
+            stopSchedules(on: covered)
+            songGivesWay(to: covered)
         }
         // Apple's pictures and the ones macOS draws are handed to macOS.
         if AppleAerials.isMacOSOnly(item.id) {
@@ -1992,7 +2011,9 @@ final class AppStore: ObservableObject {
         if onApple, !lockScreenAvailable {
             return [LockScreenServiceError.requiresTahoe.localizedDescription]
         }
-        stopSchedules(on: placesCovered(by: item, surface: surface ?? .desktop))
+        let covered = placesCovered(by: item, surface: surface ?? .desktop)
+        stopSchedules(on: covered)
+        songGivesWay(to: covered)
         if item.isBuiltInInteractive { addInteractiveToLibrary(item) }
         let mode = defaultMode(for: item)
         // A 30 fps copy that is still to be made is made out here. It can
@@ -2429,7 +2450,8 @@ final class AppStore: ObservableObject {
             manifest: stillManifest,
             lockScreenDisplays: lockScreenOwnedDisplays,
             muroLockScreens: holding,
-            ownPictures: ownPictureFiles(holding: holding)
+            ownPictures: ownPictureFiles(holding: holding),
+            song: songLeaving ? nil : songOnScreen?.still
         )
     }
 
@@ -3455,7 +3477,7 @@ final class AppStore: ObservableObject {
             else { return }
             makeRoom(for: place)
             resumeForStart(on: place)
-            rememberBefore(place)
+            if !songHandsOver(place) { rememberBefore(place) }
             runner.startPlaylist(playlist)
         case .automation(let id):
             guard let automation = automations.first(where: { $0.id == id }),
@@ -3463,7 +3485,7 @@ final class AppStore: ObservableObject {
             else { return }
             makeRoom(for: place)
             resumeForStart(on: place)
-            rememberBefore(place)
+            if !songHandsOver(place) { rememberBefore(place) }
             runner.startAutomation(automation)
         }
         syncScheduler()
@@ -3514,9 +3536,13 @@ final class AppStore: ObservableObject {
     /// Puts a place back the way it was before its schedule started. Nothing
     /// remembered (a schedule started by an older build) keeps the last step,
     /// as before. A wallpaper deleted since is left out.
-    private func restoreBefore(_ place: SchedulePlace) {
-        guard let shown = defaults.dictionary(forKey: beforeKey(place)) as? [String: String] else { return }
-        defaults.removeObject(forKey: beforeKey(place))
+    ///
+    /// `key` is where it was remembered: a schedule's by default, or a
+    /// song's (Match the Song), put back the same way.
+    private func restoreBefore(_ place: SchedulePlace, key: String? = nil) {
+        let key = key ?? beforeKey(place)
+        guard let shown = defaults.dictionary(forKey: key) as? [String: String] else { return }
+        defaults.removeObject(forKey: key)
         if place == .desktop {
             var all: EngineConfig.Assignment?
             var perDisplay: [String: EngineConfig.Assignment] = [:]
@@ -3595,7 +3621,7 @@ final class AppStore: ObservableObject {
         runner.stopEverything()
         syncScheduler()
         // Back to what was there before it started. See `restoreBefore`.
-        if wasPlaying { restoreBefore(place) }
+        if wasPlaying { scheduleStopped(on: place) }
     }
 
     /// The places a playlist or an automation is playing on, in order.
@@ -3623,7 +3649,7 @@ final class AppStore: ObservableObject {
         for place in playing { placeScheduler(for: place).stopEverything() }
         syncScheduler()
         // A deleted schedule stops the way Off does.
-        for place in playing { restoreBefore(place) }
+        for place in playing { scheduleStopped(on: place) }
     }
 
     /// The places a wallpaper chosen by hand takes over. One of the wallpapers
@@ -4203,6 +4229,267 @@ final class AppStore: ObservableObject {
             return url.path
         }
         return nil
+    }
+}
+
+// MARK: - Match the Song (6.4)
+
+/// What goes on screen for a song (see `SongMatching`): its video on every
+/// display, through the engine; the first frame of it as every desktop
+/// picture; and, with its lock screen switch on, its video on the lock
+/// screen and the screen saver, through the same fixed ids a playlist there
+/// uses. And what comes back when it goes.
+///
+/// On the desktop nothing of the person's own is touched: the song covers it
+/// in the engine alone, so a playlist there goes on underneath and is what
+/// shows when the song goes. On the lock screen and the screen saver the
+/// song takes the place the way a playlist does, and what was there is
+/// remembered under "songBefore." to put back, like `rememberBefore`. A
+/// playlist or automation running there is held while the song shows, and
+/// picks up where it is when the song goes.
+///
+/// Whatever the person picks by hand for a place a song is on wins (`songGivesWay`).
+extension AppStore {
+    /// Once, at launch, by the app delegate, after the engine is wired.
+    func startSongMatching() {
+        let songs = SongMatching.shared
+        songs.onChange = { [weak self] in self?.songChanged() }
+        songs.start()
+        // A song a Muro that quit or crashed left on the lock screen goes now,
+        // unless the music is still playing: the apps get a few seconds to
+        // say so first, so the lock screen is not put back and then taken
+        // again at once.
+        DispatchQueue.main.asyncAfter(deadline: .now() + (songs.isOn ? 8 : 1)) { [weak self] in
+            self?.songChanged()
+        }
+    }
+
+    /// Before Muro quits: the desktop picture goes back to the person's own
+    /// live wallpaper's, so the song does not stay behind on the desktop. The
+    /// lock screen keeps it until Muro is next opened, like a playlist's last
+    /// step (`startSongMatching`).
+    func songWillQuit() {
+        SongMatching.shared.stop()
+        guard songOnScreen != nil else { return }
+        songLeaving = true
+        reconcileDesktopStills()
+    }
+
+    /// The song whose colours are on screen, if any.
+    var songOnScreen: SongMatching.Showing? {
+        let songs = SongMatching.shared
+        return songs.isOn ? songs.showing : nil
+    }
+
+    /// Settings' switch. Turning it on is a choice made by hand, meant to
+    /// be seen moving, so it lifts a pause, as starting a playlist does.
+    func setSongMatching(_ on: Bool) {
+        if on, isPaused {
+            config.paused = false
+            saveConfig()
+        }
+        SongMatching.shared.setOn(on)
+    }
+
+    /// Makes the screens show what `SongMatching` says.
+    func songChanged() {
+        let showing = songOnScreen
+        showSongVideo?(showing?.playing)
+        reconcileDesktopStills()
+        let wanted = showing == nil ? [] : songPlaces
+        for place in [SchedulePlace.lockScreen, .screenSaver] where !wanted.contains(place) && songHolds(place) {
+            releaseSong(on: place)
+        }
+        // The lock screen and the screen saver wait for the full loop: they
+        // keep the file they are given, and the quick video goes once the
+        // loop is made. Until then they keep what they had.
+        if let showing, showing.isMade, !wanted.isEmpty { queueSongSteps(showing, on: wanted) }
+        objectWillChange.send()
+    }
+
+    /// The places besides the desktop a song goes on: none without the lock
+    /// screen switch, and one where macOS keeps the lock screen and the
+    /// screen saver on one key.
+    private var songPlaces: [SchedulePlace] {
+        guard SongMatching.shared.onLockScreen, lockScreenAvailable else { return [] }
+        return lockScreen.lockAndSaverAreLinked ? [.lockScreen] : [.lockScreen, .screenSaver]
+    }
+
+    private func songBeforeKey(_ place: SchedulePlace) -> String { "songBefore." + place.rawValue }
+    fileprivate func songSuspendedKey(_ place: SchedulePlace) -> String { "songSuspended." + place.rawValue }
+
+    /// A song holds this place: what was there before it is remembered.
+    /// Kept on disk, so a Muro that quits with a song there still knows.
+    private func songHolds(_ place: SchedulePlace) -> Bool {
+        place != .desktop && defaults.object(forKey: songBeforeKey(place)) != nil
+    }
+
+    private func partner(of place: SchedulePlace) -> SchedulePlace {
+        place == .lockScreen ? .screenSaver : .lockScreen
+    }
+
+    /// A song holds this place, or the one macOS keeps on the same key.
+    fileprivate func songCovers(_ place: SchedulePlace) -> Bool {
+        guard place != .desktop else { return false }
+        if songHolds(place) { return true }
+        return songHolds(partner(of: place)) && lockScreen.lockAndSaverAreLinked
+    }
+
+    private func queueSongSteps(_ showing: SongMatching.Showing, on places: [SchedulePlace]) {
+        let todo = places.filter { songShownOn[$0] != showing.key }
+        guard !todo.isEmpty else { return }
+        // Marked at once, so a second call before the step runs adds none.
+        for place in todo { songShownOn[place] = showing.key }
+        let previous = placeSteps
+        placeSteps = Task { [weak self] in
+            await previous?.value
+            guard let self else { return }
+            for place in todo {
+                // A newer song, none, or the switch turned off since.
+                guard self.songShownOn[place] == showing.key,
+                      self.songOnScreen?.key == showing.key,
+                      self.songPlaces.contains(place)
+                else { continue }
+                await self.performSongStep(showing, on: place)
+            }
+        }
+    }
+
+    /// One song on the lock screen or the screen saver, as
+    /// `performScheduledStep` puts a playlist's step there.
+    private func performSongStep(_ showing: SongMatching.Showing, on place: SchedulePlace) async {
+        guard lockScreenAvailable, await lockScreenIsFree(within: 60),
+              FileManager.default.fileExists(atPath: showing.video.path),
+              FileManager.default.fileExists(atPath: showing.still.path)
+        else {
+            if songShownOn[place] == showing.key { songShownOn[place] = nil }
+            return
+        }
+        // Asked again after the wait: the song may have gone, or changed,
+        // while another lock screen was being set. From here to remembering
+        // what was there nothing waits, so a song leaving now finds it
+        // remembered and puts it back after this step.
+        guard songShownOn[place] == showing.key, songOnScreen?.key == showing.key,
+              songPlaces.contains(place)
+        else { return }
+        let role: AppleWallpaperStore.Surface = place == .screenSaver ? .screenSaver : .desktop
+        if !songHolds(place) {
+            let shown = lockScreen.shownSelections(role).filter { !$0.value.hasPrefix(SongMatching.idPrefix) }
+            defaults.set(shown, forKey: songBeforeKey(place))
+            // The step a playlist or automation here is on, for when the
+            // song goes.
+            let runner = placeScheduler(for: place)
+            if runner.activePlaylistID != nil || runner.activeAutomationID != nil,
+               let step = lockScreen.rotationWallpaperID(role), !step.hasPrefix(SongMatching.idPrefix) {
+                defaults.set(step, forKey: songSuspendedKey(place))
+            }
+        }
+        if role == .desktop { await keepDesktopPictures(under: .all) }
+        defer { if role == .desktop { lockScreensArrived() } }
+        do {
+            let outcome = try await lockScreen.showInRotation(
+                entry: showing.entry,
+                videoURL: showing.video,
+                thumbnailURL: showing.still,
+                role: role,
+                connectedDisplays: knownDisplayIDs
+            )
+            if outcome == .needsSystemSettings { lockScreenNeedsSystemSettings = true }
+            objectWillChange.send()
+        } catch {
+            if songShownOn[place] == showing.key { songShownOn[place] = nil }
+            applyError = error.localizedDescription
+            // The next song would fail the same way: the lock screen part
+            // turns off, and what was there comes back.
+            SongMatching.shared.setOnLockScreen(false)
+        }
+    }
+
+    /// The song leaves this place. A playlist or automation held under it
+    /// carries on from where it is; otherwise what was there before comes
+    /// back.
+    private func releaseSong(on place: SchedulePlace) {
+        songShownOn[place] = nil
+        var resumed = false
+        for other in [place, partner(of: place)] {
+            // The other place only where macOS keeps both on one key.
+            if other != place, !lockScreen.lockAndSaverAreLinked { continue }
+            let runner = placeScheduler(for: other)
+            let step = defaults.string(forKey: songSuspendedKey(other))
+            defaults.removeObject(forKey: songSuspendedKey(other))
+            guard runner.activePlaylistID != nil || runner.activeAutomationID != nil else { continue }
+            if !resumed { defaults.removeObject(forKey: songBeforeKey(place)) }
+            resumed = true
+            if let step { runner.apply?(step) } else { runner.showCurrentAgain() }
+        }
+        if !resumed { restoreBefore(place, key: songBeforeKey(place)) }
+    }
+
+    /// Forgets that a song holds this place, without putting anything back:
+    /// a pick made by hand is going there instead. The other place goes with
+    /// it only where macOS keeps both on one key, so the pick covers it too.
+    /// Otherwise it keeps its memory, and the song leaving it puts back what
+    /// was there.
+    private func forgetSong(on place: SchedulePlace) {
+        var places = [place]
+        if lockScreen.lockAndSaverAreLinked { places.append(partner(of: place)) }
+        for other in places {
+            songShownOn[other] = nil
+            defaults.removeObject(forKey: songBeforeKey(other))
+            defaults.removeObject(forKey: songSuspendedKey(other))
+        }
+    }
+
+    /// A live wallpaper, a playlist or an automation chosen by hand for a
+    /// place a song is on wins, as in Wallper: Match the Song turns off
+    /// there. Picked for the desktop, all of it turns off; for the lock
+    /// screen or the screen saver alone, its lock screen switch. A place the
+    /// pick covers is not put back, since the pick goes there.
+    private func songGivesWay(to covered: [SchedulePlace]) {
+        let songs = SongMatching.shared
+        guard songOnScreen != nil else { return }
+        let lockPlaces = covered.filter { songCovers($0) }
+        for place in lockPlaces { forgetSong(on: place) }
+        if covered.contains(.desktop) {
+            songs.setOn(false)
+        } else if !lockPlaces.isEmpty {
+            songs.setOnLockScreen(false)
+        }
+    }
+
+    /// A playlist or an automation started by hand where a song is: the song
+    /// gives way, and what it would have put back is what the schedule puts
+    /// back when it stops. True when that was handed over, so the schedule
+    /// does not remember the song instead.
+    private func songHandsOver(_ place: SchedulePlace) -> Bool {
+        guard songOnScreen != nil else { return false }
+        guard place != .desktop else {
+            songGivesWay(to: [.desktop])
+            return false
+        }
+        guard songCovers(place) else { return false }
+        let runner = placeScheduler(for: place)
+        let running = runner.activePlaylistID != nil || runner.activeAutomationID != nil
+        if !running, songHolds(place), let before = defaults.dictionary(forKey: songBeforeKey(place)) {
+            defaults.set(before, forKey: beforeKey(place))
+        }
+        songGivesWay(to: [place])
+        return true
+    }
+
+    /// A playlist or automation stopped. What it showed before comes back,
+    /// unless a song is on the place: then the song stays, and what the
+    /// schedule would have put back comes back when the song goes.
+    private func scheduleStopped(on place: SchedulePlace) {
+        guard songCovers(place) else {
+            restoreBefore(place)
+            return
+        }
+        if songHolds(place), let before = defaults.dictionary(forKey: beforeKey(place)) {
+            defaults.set(before, forKey: songBeforeKey(place))
+        }
+        forgetBefore([place])
+        defaults.removeObject(forKey: songSuspendedKey(place))
     }
 }
 

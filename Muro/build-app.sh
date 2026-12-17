@@ -199,6 +199,10 @@ SOUND_USE="Muro listens to the sound your Mac is playing so an interactive wallp
 # Your Cloud in Settings and picks a folder there, never at install. Each
 # language has the same sentence in its InfoPlist.strings.
 CLOUD_USE="Muro keeps your likes, playlists, automations, settings and your own live wallpapers in the folder you picked, so all your Macs stay the same."
+# What macOS shows when it asks whether Muro may control Apple Music or
+# Spotify: only after Match the Song is turned on in Settings, never at
+# install. Each language has the same sentence in its InfoPlist.strings.
+MUSIC_USE="Muro asks Apple Music and Spotify which song is playing so your live wallpaper can take its colors, and its menu bar buttons can play, pause and change the song."
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -228,6 +232,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>NSNetworkVolumesUsageDescription</key>   <string>$FOLDER_USE</string>
     <key>NSAudioCaptureUsageDescription</key>     <string>$SOUND_USE</string>
     <key>NSFileProviderDomainUsageDescription</key> <string>$CLOUD_USE</string>
+    <key>NSAppleEventsUsageDescription</key>      <string>$MUSIC_USE</string>
     <key>CFBundleURLTypes</key>
     <array>
         <dict>

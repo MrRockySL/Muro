@@ -31,7 +31,9 @@ final class MuroAppDelegate: NSObject, NSApplicationDelegate {
         Self.applyActivationPolicy()
         engine.onRestingChange = { resting in AppStore.shared.desktopResting = resting }
         AppStore.shared.replayDesktop = { [weak self] in self?.engine.replayAll() }
+        AppStore.shared.showSongVideo = { [weak self] video in self?.engine.songVideo = video }
         engine.start()
+        AppStore.shared.startSongMatching()
         statusBar = StatusBarController(store: AppStore.shared)
         RemoteLinks.launched()
         watchForHideKey()
@@ -155,6 +157,9 @@ final class MuroAppDelegate: NSObject, NSApplicationDelegate {
     /// while it is the thing on screen. Both halves matter: the repaint has to
     /// land after Muro has stopped covering the desktop.
     func applicationWillTerminate(_ notification: Notification) {
+        // While the song's video still covers it, so the picture changes
+        // unseen.
+        AppStore.shared.songWillQuit()
         engine.stopAll()
         LockScreenService.repaintDesktopStill()
     }

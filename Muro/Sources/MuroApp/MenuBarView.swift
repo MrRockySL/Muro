@@ -6,6 +6,9 @@ struct MenuBarView: View {
     /// Dark's panel is drawn in the classic glass (see `muroClassicGlass`),
     /// rims included, which Light and Dark otherwise leave out.
     @Environment(\.muroClassicGlass) private var classic
+    /// Match the Song: while a song's colors are on screen, the header shows
+    /// the song and the buttons below it control the music.
+    @ObservedObject private var songs = SongMatching.shared
 
     private var currentItem: WallpaperItem? {
         store.currentAppliedID.flatMap { store.item(id: $0) }
@@ -47,7 +50,9 @@ struct MenuBarView: View {
     @ViewBuilder private var header: some View {
         let displays = store.displays
         VStack(spacing: 6) {
-            if displays.count > 1 {
+            if let song = store.songOnScreen {
+                songPage(song)
+            } else if displays.count > 1 {
                 displayPages(displays)
             } else if let item = currentItem {
                 wallpaperPage(item, display: displays.first, named: false)
@@ -190,6 +195,49 @@ struct MenuBarView: View {
         }
     }
 
+    /// Match the Song: the song whose colors are on every display, on those
+    /// colors, with whether its music app plays it.
+    private func songPage(_ song: SongMatching.Showing) -> some View {
+        let playing = songs.playerState == .playing
+        return ZStack(alignment: .bottomLeading) {
+            Color.black
+                .frame(height: Self.headerHeight)
+                .overlay(SongPicture(url: song.still))
+                .clipped()
+            LinearGradient(
+                colors: [.clear, .black.opacity(0.75)],
+                startPoint: .center, endPoint: .bottom
+            )
+            VStack(alignment: .leading, spacing: 4) {
+                Text(song.track.name)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                if !song.track.artist.isEmpty {
+                    Text(song.track.artist)
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(.white.opacity(0.85))
+                        .lineLimit(1)
+                }
+                HStack(spacing: 5) {
+                    Circle()
+                        .fill(playing ? Color.muroGreen : Color.muroSecondaryOnMedia)
+                        .frame(width: 5, height: 5)
+                    Text(playing
+                         ? L("PLAYING IN %@", song.track.player.name.uppercased())
+                         : L("PAUSED IN %@", song.track.player.name.uppercased()))
+                        .font(.system(size: 8.5, weight: .semibold))
+                        .tracking(0.8)
+                        .foregroundStyle(.white.opacity(0.75))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+            }
+            .padding(12)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
     /// The display a page is for, in the sound button's black wash so it
     /// reads on any picture.
     private func displayChip(_ display: DisplayInfo) -> some View {
@@ -266,7 +314,46 @@ struct MenuBarView: View {
 
     // MARK: - Transport
 
-    private var transport: some View {
+    @ViewBuilder private var transport: some View {
+        if store.songOnScreen != nil {
+            songTransport
+        } else {
+            wallpaperTransport
+        }
+    }
+
+    /// While a song's colors are on screen, the same five buttons in the same
+    /// places control the music app: back, play or pause, and next. Reapply
+    /// and shuffle have nothing to do then.
+    private var songTransport: some View {
+        let playing = songs.playerState == .playing
+        return HStack(spacing: 10) {
+            transportButton("arrow.clockwise", enabled: false) {}
+            transportButton("backward.end.fill", enabled: true) {
+                songs.control(.previous)
+            }
+            .accessibilityLabel(L("Previous song"))
+            Button {
+                songs.control(.playPause)
+            } label: {
+                Image(systemName: playing ? "pause.fill" : "play.fill")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Color.muroOnPrimary)
+                    .frame(width: 44, height: 44)
+                    .background(Circle().fill(Color.muroPrimary))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(playing ? L("Pause the music") : L("Play the music"))
+            transportButton("forward.end.fill", enabled: true) {
+                songs.control(.next)
+            }
+            .accessibilityLabel(L("Next song"))
+            transportButton("shuffle", enabled: false) {}
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var wallpaperTransport: some View {
         HStack(spacing: 10) {
             transportButton("arrow.clockwise", enabled: currentItem != nil) {
                 store.reapply()
@@ -858,6 +945,30 @@ private struct PanelGlass<S: InsettableShape>: ViewModifier {
             content.glass(cornerRadius: rounded.cornerSize.width, fill: fill, stroke: stroke)
         } else {
             content.glassCapsule(fill: fill, stroke: stroke)
+        }
+    }
+}
+
+/// The first frame of a song's colors, read once per song rather than on
+/// every redraw of the panel.
+private struct SongPicture: View {
+    let url: URL
+    @State private var image: NSImage?
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(nsImage: image)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+            } else {
+                Color.clear
+            }
+        }
+        .task(id: url) {
+            let url = url
+            let loaded = await Task.detached(priority: .userInitiated) { NSImage(contentsOf: url) }.value
+            image = loaded
         }
     }
 }

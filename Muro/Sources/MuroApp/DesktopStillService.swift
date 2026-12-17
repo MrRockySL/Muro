@@ -52,7 +52,8 @@ final class DesktopStillService {
         manifest: LibraryManifest,
         lockScreenDisplays: Set<String>,
         muroLockScreens: Set<String>,
-        ownPictures: [String: URL]
+        ownPictures: [String: URL],
+        songStill: URL?
     )?
 
     private var stillsDir: URL { root.appendingPathComponent("DesktopStills", isDirectory: true) }
@@ -89,22 +90,28 @@ final class DesktopStillService {
     ///   - ownPictures: the person's own desktop picture for a display where
     ///     Muro is only the lock screen (#58), by display UUID. It is what
     ///     the extension draws there while Muro plays nothing on that desktop.
+    ///   - song: the first frame of the song playing (Match the Song), the
+    ///     picture of every desktop while it is set. Copied in here first:
+    ///     only a picture in this folder is one Muro knows as its own, to
+    ///     replace and to take away.
     func reconcile(
         config: EngineConfig,
         manifest: LibraryManifest,
         lockScreenDisplays: Set<String>,
         muroLockScreens: Set<String> = [],
-        ownPictures: [String: URL] = [:]
+        ownPictures: [String: URL] = [:],
+        song: URL? = nil
     ) {
         generation += 1
-        pending = (config, manifest, lockScreenDisplays, muroLockScreens, ownPictures)
+        let songStill = song.flatMap(songStillInPlace)
+        pending = (config, manifest, lockScreenDisplays, muroLockScreens, ownPictures, songStill)
         let token = generation
 
         let missing = applyCachedStills(
             config: config, manifest: manifest, lockScreenDisplays: lockScreenDisplays,
-            muroLockScreens: muroLockScreens, ownPictures: ownPictures
+            muroLockScreens: muroLockScreens, ownPictures: ownPictures, songStill: songStill
         )
-        pruneStills(manifest: manifest)
+        pruneStills(manifest: manifest, keeping: songStill)
         guard !missing.isEmpty else { return }
 
         let stillsDir = self.stillsDir
@@ -119,9 +126,25 @@ final class DesktopStillService {
                     manifest: pending.manifest,
                     lockScreenDisplays: pending.lockScreenDisplays,
                     muroLockScreens: pending.muroLockScreens,
-                    ownPictures: pending.ownPictures
+                    ownPictures: pending.ownPictures,
+                    songStill: pending.songStill
                 )
             }
+        }
+    }
+
+    /// The song's picture, copied into the stills folder under a name of its
+    /// own ("song-<colours>.jpg"). Nil when it cannot be.
+    private func songStillInPlace(_ source: URL) -> URL? {
+        let place = stillsDir.appendingPathComponent("song-" + source.lastPathComponent)
+        let manager = FileManager.default
+        if manager.fileExists(atPath: place.path) { return place }
+        do {
+            try manager.createDirectory(at: stillsDir, withIntermediateDirectories: true)
+            try manager.copyItem(at: source, to: place)
+            return place
+        } catch {
+            return nil
         }
     }
 
@@ -132,7 +155,8 @@ final class DesktopStillService {
         manifest: LibraryManifest,
         lockScreenDisplays: Set<String>,
         muroLockScreens: Set<String>,
-        ownPictures: [String: URL]
+        ownPictures: [String: URL],
+        songStill: URL?
     ) -> [(id: String, video: URL)] {
         var missing: [(id: String, video: URL)] = []
         var stillForExtension: URL?
@@ -143,6 +167,17 @@ final class DesktopStillService {
 
         for screen in NSScreen.screens {
             guard let uuid = displayUUID(for: screen) else { continue }
+            // A song's colours are on every desktop while Match the Song
+            // shows them, so its picture is the one under every screen.
+            if let songStill {
+                anyWallpaper = true
+                if stillForExtension == nil || screen == NSScreen.screens.first {
+                    stillForExtension = songStill
+                }
+                if let id = directDisplayID(for: screen) { perDisplay[id] = songStill }
+                set(songStill, on: screen, uuid: uuid, isLockScreenOwned: lockScreenDisplays.contains(uuid))
+                continue
+            }
             guard
                 let assignment = config.assignment(forDisplayUUID: uuid),
                 let entry = manifest.wallpapers.first(where: { $0.id == assignment.wallpaperID })
@@ -247,11 +282,13 @@ final class DesktopStillService {
     /// and a still is not one of a wallpaper's files, so every still would
     /// read as unreferenced and be deleted on the first sweep. Ownership of
     /// this folder stays here, where what belongs in it is known.
-    private func pruneStills(manifest: LibraryManifest) {
+    /// A song's picture goes once another song's has taken its place.
+    private func pruneStills(manifest: LibraryManifest, keeping song: URL?) {
         let live = Set(manifest.wallpapers.map(\.id))
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: stillsDir.path)
         else { return }
         for name in names where !name.hasPrefix(".") {
+            if name == song?.lastPathComponent { continue }
             let id = (name as NSString).deletingPathExtension
             guard !live.contains(id) else { continue }
             try? FileManager.default.removeItem(at: stillsDir.appendingPathComponent(name))

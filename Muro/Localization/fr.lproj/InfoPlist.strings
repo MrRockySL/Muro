@@ -13,3 +13,6 @@
 
 /* What macOS shows if it asks whether Muro may use a folder in iCloud Drive, Google Drive, OneDrive or Dropbox, after Sync with Your Cloud is turned on. */
 "NSFileProviderDomainUsageDescription" = "Muro garde vos favoris, playlists, automatisations, réglages et vos propres fonds d’écran animés dans le dossier que vous avez choisi, pour que tous vos Mac restent identiques.";
+
+/* What macOS shows when it asks whether Muro may control Apple Music or Spotify, after Match the Song is turned on. */
+"NSAppleEventsUsageDescription" = "Muro demande à Apple Music et Spotify quelle chanson est en cours pour que votre fond d’écran animé en prenne les couleurs, et ses boutons de la barre des menus peuvent lire, mettre en pause et changer la chanson.";

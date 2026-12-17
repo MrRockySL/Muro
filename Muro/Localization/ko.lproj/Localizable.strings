@@ -732,3 +732,19 @@
 "Night Starts" = "밤 시작";
 "Day versions play from this time" = "이 시간부터 낮 버전이 재생됩니다";
 "Night versions play from this time" = "이 시간부터 밤 버전이 재생됩니다";
+
+/* Match the Song, 2026-12-17 */
+"MUSIC" = "음악";
+"Match the Song" = "노래에 맞추기";
+"Live wallpapers take the colors of the song playing" = "라이브 배경화면이 재생 중인 노래의 색으로 바뀝니다";
+"Needs macOS 15 or later" = "macOS 15 이상이 필요합니다";
+"Songs played in %@" = "%@에서 재생하는 노래";
+"Lock Screen and Screen Saver" = "잠금 화면 및 화면 보호기";
+"Songs show there too" = "그곳에도 노래가 표시됩니다";
+"PLAYING IN %@" = "%@에서 재생 중";
+"PAUSED IN %@" = "%@에서 일시 정지됨";
+"Previous song" = "이전 노래";
+"Pause the music" = "음악 일시 정지";
+"Play the music" = "음악 재생";
+"Next song" = "다음 노래";
+"Muro is not allowed to control %@. Allow it in System Settings > Privacy & Security > Automation." = "Muro에 %@ 제어 권한이 없습니다. 시스템 설정 > 개인정보 보호 및 보안 > 자동화에서 허용하십시오.";

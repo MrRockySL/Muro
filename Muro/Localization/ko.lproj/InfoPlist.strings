@@ -13,3 +13,6 @@
 
 /* What macOS shows if it asks whether Muro may use a folder in iCloud Drive, Google Drive, OneDrive or Dropbox, after Sync with Your Cloud is turned on. */
 "NSFileProviderDomainUsageDescription" = "Muro는 즐겨찾기, 플레이리스트, 자동화, 설정 및 내 라이브 배경화면을 선택한 폴더에 보관하여 모든 Mac을 똑같이 유지합니다.";
+
+/* What macOS shows when it asks whether Muro may control Apple Music or Spotify, after Match the Song is turned on. */
+"NSAppleEventsUsageDescription" = "Muro는 Apple Music과 Spotify에 재생 중인 노래를 물어 라이브 배경화면이 그 노래의 색을 띠게 하며, 메뉴 막대 버튼으로 노래를 재생, 일시 정지하고 바꿀 수 있습니다.";

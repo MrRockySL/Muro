@@ -763,3 +763,19 @@
 "Night Starts" = "Inizio della notte";
 "Day versions play from this time" = "Da quest’ora partono le versioni diurne";
 "Night versions play from this time" = "Da quest’ora partono le versioni notturne";
+
+/* Match the Song, 2026-12-17 */
+"MUSIC" = "MUSICA";
+"Match the Song" = "Abbinato alla canzone";
+"Live wallpapers take the colors of the song playing" = "Gli sfondi animati prendono i colori della canzone in riproduzione";
+"Needs macOS 15 or later" = "Richiede macOS 15 o versioni successive";
+"Songs played in %@" = "Canzoni riprodotte in %@";
+"Lock Screen and Screen Saver" = "Schermata di blocco e salvaschermo";
+"Songs show there too" = "Le canzoni appaiono anche lì";
+"PLAYING IN %@" = "IN RIPRODUZIONE SU %@";
+"PAUSED IN %@" = "IN PAUSA SU %@";
+"Previous song" = "Canzone precedente";
+"Pause the music" = "Metti in pausa la musica";
+"Play the music" = "Riproduci la musica";
+"Next song" = "Canzone successiva";
+"Muro is not allowed to control %@. Allow it in System Settings > Privacy & Security > Automation." = "Muro non ha il permesso di controllare %@. Consentilo in Impostazioni di Sistema > Privacy e sicurezza > Automazione.";

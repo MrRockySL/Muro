@@ -732,3 +732,19 @@
 "Night Starts" = "夜晚开始";
 "Day versions play from this time" = "从这个时间起播放白天版本";
 "Night versions play from this time" = "从这个时间起播放夜晚版本";
+
+/* Match the Song, 2026-12-17 */
+"MUSIC" = "音乐";
+"Match the Song" = "匹配歌曲";
+"Live wallpapers take the colors of the song playing" = "动态墙纸会变成正在播放的歌曲的颜色";
+"Needs macOS 15 or later" = "需要 macOS 15 或更高版本";
+"Songs played in %@" = "在 %@ 中播放的歌曲";
+"Lock Screen and Screen Saver" = "锁屏和屏幕保护程序";
+"Songs show there too" = "歌曲也会显示在那里";
+"PLAYING IN %@" = "正在 %@ 中播放";
+"PAUSED IN %@" = "已在 %@ 中暂停";
+"Previous song" = "上一首";
+"Pause the music" = "暂停音乐";
+"Play the music" = "播放音乐";
+"Next song" = "下一首";
+"Muro is not allowed to control %@. Allow it in System Settings > Privacy & Security > Automation." = "Muro 没有控制 %@ 的权限。请在“系统设置”>“隐私与安全性”>“自动化”中允许。";

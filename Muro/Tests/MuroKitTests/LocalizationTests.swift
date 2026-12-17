@@ -160,6 +160,12 @@ final class LocalizationTests: XCTestCase {
                 plist?["NSFileProviderDomainUsageDescription"]?.contains("Muro") == true,
                 "\(language.rawValue) cloud folder sentence"
             )
+            // And the one it shows before Muro may ask Apple Music or Spotify
+            // what is playing, after Match the Song is turned on.
+            XCTAssertTrue(
+                plist?["NSAppleEventsUsageDescription"]?.contains("Muro") == true,
+                "\(language.rawValue) music sentence"
+            )
             let ext = Self.tables.appendingPathComponent("Extension/\(language.rawValue).lproj/Localizable.strings")
             let lines = (try? Data(contentsOf: ext)).flatMap {
                 try? PropertyListSerialization.propertyList(from: $0, format: nil) as? [String: String]

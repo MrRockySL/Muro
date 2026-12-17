@@ -754,3 +754,19 @@
 "Night Starts" = "Начало ночи";
 "Day versions play from this time" = "С этого времени играют дневные версии";
 "Night versions play from this time" = "С этого времени играют ночные версии";
+
+/* Match the Song, 2026-12-17 */
+"MUSIC" = "МУЗЫКА";
+"Match the Song" = "Под цвет песни";
+"Live wallpapers take the colors of the song playing" = "Живые обои принимают цвета играющей песни";
+"Needs macOS 15 or later" = "Нужна macOS 15 или новее";
+"Songs played in %@" = "Песни, которые играют в %@";
+"Lock Screen and Screen Saver" = "Экран блокировки и заставка";
+"Songs show there too" = "Песни видны и там";
+"PLAYING IN %@" = "ИГРАЕТ В %@";
+"PAUSED IN %@" = "НА ПАУЗЕ В %@";
+"Previous song" = "Предыдущая песня";
+"Pause the music" = "Поставить музыку на паузу";
+"Play the music" = "Включить музыку";
+"Next song" = "Следующая песня";
+"Muro is not allowed to control %@. Allow it in System Settings > Privacy & Security > Automation." = "Muro не может управлять %@. Разрешите это в Системных настройках > Конфиденциальность и безопасность > Автоматизация.";

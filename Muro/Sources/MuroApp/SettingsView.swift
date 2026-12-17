@@ -14,6 +14,7 @@ struct SettingsView: View {
     @State private var confirmRequest: ConfirmRequest?
     @ObservedObject private var downloadFolder = DownloadFolderController.shared
     @ObservedObject private var sync = SyncController.shared
+    @ObservedObject private var songs = SongMatching.shared
     @State private var customPauseAfter = false
     /// macOS's own screen saver delay, not a Muro setting, so it is read from
     /// Apple's preference rather than stored here and re-read whenever this
@@ -293,6 +294,53 @@ struct SettingsView: View {
                             type: { store.typeDayNightHours(day: false, minute: $0) },
                             step: { store.stepDayNightHours(day: false, up: $0) }
                         )
+                    }
+                }
+
+                // Match the Song (6.4), Wallper's Media Sync in Muro: off
+                // until turned on here, then each music app with its own
+                // switch, and the lock screen with one of its own.
+                section(L("MUSIC")) {
+                    row(icon: .music, title: L("Match the Song"),
+                        subtitle: SongMatching.isSupported
+                            ? L("Live wallpapers take the colors of the song playing")
+                            : L("Needs macOS 15 or later")) {
+                        Toggle("", isOn: Binding(
+                            get: { songs.isOn },
+                            set: { store.setSongMatching($0) }
+                        ))
+                        .toggleStyle(MuroSwitchStyle()).tint(Color.muroSwitch).labelsHidden()
+                        .disabled(!SongMatching.isSupported)
+                    }
+                    if songs.isOn {
+                        subRow(title: MusicPlayer.appleMusic.name,
+                               subtitle: L("Songs played in %@", MusicPlayer.appleMusic.name)) {
+                            Toggle("", isOn: Binding(
+                                get: { songs.listensTo.contains(.appleMusic) },
+                                set: { songs.setListening(to: .appleMusic, $0) }
+                            ))
+                            .toggleStyle(MuroSwitchStyle()).tint(Color.muroSwitch).labelsHidden()
+                        }
+                        if SongMatching.isInstalled(.spotify) {
+                            subRow(title: MusicPlayer.spotify.name,
+                                   subtitle: L("Songs played in %@", MusicPlayer.spotify.name)) {
+                                Toggle("", isOn: Binding(
+                                    get: { songs.listensTo.contains(.spotify) },
+                                    set: { songs.setListening(to: .spotify, $0) }
+                                ))
+                                .toggleStyle(MuroSwitchStyle()).tint(Color.muroSwitch).labelsHidden()
+                            }
+                        }
+                        if store.lockScreenAvailable {
+                            subRow(title: L("Lock Screen and Screen Saver"),
+                                   subtitle: L("Songs show there too")) {
+                                Toggle("", isOn: Binding(
+                                    get: { songs.onLockScreen },
+                                    set: { songs.setOnLockScreen($0) }
+                                ))
+                                .toggleStyle(MuroSwitchStyle()).tint(Color.muroSwitch).labelsHidden()
+                            }
+                        }
                     }
                 }
 
