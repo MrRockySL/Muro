@@ -40,3 +40,29 @@ private func searchWallpaperUUID(_ value: Any, depth: Int) -> UUID? {
     }
     return nil
 }
+
+/// Keeps the lock screen and the screen saver out of Screen Time, the same
+/// way the app keeps its desktop out (`ScreenTime` in MuroKit, which says
+/// why). macOS 27.2 and later report every shown video to Screen Time under
+/// the bundle identifier, and only Apple's own wallpaper extension is left
+/// out. The two calls that tell Screen Time do nothing here, both or neither.
+/// Before the first video is shown.
+func stopCountingVideoInScreenTime() {
+    let path = "/System/Library/PrivateFrameworks/UsageTracking.framework/UsageTracking"
+    guard dlopen(path, RTLD_LAZY) != nil, let report = NSClassFromString("USVideoUsage") else {
+        extensionLog("screen time: no video report on this macOS")
+        return
+    }
+    let selectors = ["_startVideoUsage", "_stopVideoUsage"].map(NSSelectorFromString)
+    let methods = selectors.compactMap { class_getInstanceMethod(report, $0) }
+    guard methods.count == selectors.count else {
+        extensionLog("screen time: video report has changed, playback is counted")
+        return
+    }
+    let nothing: @convention(block) (AnyObject) -> Void = { _ in }
+    let doNothing = imp_implementationWithBlock(nothing)
+    for (selector, method) in zip(selectors, methods) {
+        class_replaceMethod(report, selector, doNothing, method_getTypeEncoding(method))
+    }
+    extensionLog("screen time: video report off")
+}

@@ -12,6 +12,8 @@ final class MuroAppDelegate: NSObject, NSApplicationDelegate {
     private var statusBar: StatusBarController?
 
     func applicationWillFinishLaunching(_ notification: Notification) {
+        // First, before anything in Muro can play a video.
+        ScreenTime.stopCountingVideo()
         // Read here and nowhere later. The launch Apple event only sits on the
         // queue while the app is starting, so by the time anything else could
         // ask, the answer is gone.

@@ -602,6 +602,8 @@ private struct MuroWallpaperConfiguration: AppExtensionConfiguration {
 private final class MuroWallpaperExtension: NSObject, AppExtension {
     override required init() {
         super.init()
+        // First, before the extension can show any video.
+        stopCountingVideoInScreenTime()
         _ = ExtensionPlaybackCoordinator.shared
         let path = "/System/Library/PrivateFrameworks/WallpaperExtensionKit.framework/WallpaperExtensionKit"
         if dlopen(path, RTLD_LAZY) != nil {

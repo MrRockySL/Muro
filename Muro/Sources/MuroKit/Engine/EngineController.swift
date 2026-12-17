@@ -69,6 +69,8 @@ public final class EngineController {
     public init() {}
 
     public func start() {
+        // Also here for the command line engine, which has no app to do it.
+        ScreenTime.stopCountingVideo()
         power.onChange = { [weak self] in self?.applyPowerState() }
         power.start()
         desktopWindows.onUpdate = { [weak self] covered in self?.applyDesktopCoverage(covered) }
