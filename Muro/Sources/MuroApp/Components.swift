@@ -507,6 +507,8 @@ struct ImportButton: View {
 enum MuroWindow {
     static let gallery = "Muro"
     static let settings = "Muro Settings"
+    /// Match the Song's Looks panel (6.4).
+    static let looks = "Muro Looks"
 }
 
 /// Nil while the app object does not exist yet. On macOS 14 SwiftUI builds
@@ -803,14 +805,16 @@ final class WindowOpener {
 
     var gallery: (() -> Void)?
     var settings: (() -> Void)?
+    var looks: (() -> Void)?
 
     /// Called from the `App`'s body, which is evaluated while the app starts
     /// whether or not any window is ever put on screen. Re-registering is
     /// harmless, and the body is evaluated again whenever SwiftUI feels like
     /// it.
-    func install(gallery: @escaping () -> Void, settings: @escaping () -> Void) {
+    func install(gallery: @escaping () -> Void, settings: @escaping () -> Void, looks: @escaping () -> Void) {
         self.gallery = gallery
         self.settings = settings
+        self.looks = looks
     }
 }
 
@@ -1074,13 +1078,16 @@ struct FPSChip: View {
 }
 
 struct NewBadge: View {
+    /// The smaller one beside a name under a tile (Match the Song's looks).
+    var small = false
+
     var body: some View {
         Text(L("NEW"))
-            .font(.system(size: 9, weight: .bold))
-            .tracking(1)
+            .font(.system(size: small ? 7.5 : 9, weight: .bold))
+            .tracking(small ? 0.5 : 1)
             .foregroundStyle(Color.muroOnAccent)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
+            .padding(.horizontal, small ? 4.5 : 8)
+            .padding(.vertical, small ? 1.5 : 4)
             .background(Capsule().fill(Color.muroAccent))
     }
 }

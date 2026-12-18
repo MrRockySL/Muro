@@ -41,6 +41,16 @@ final class ExtensionPreferences: @unchecked Sendable {
             nil,
             .deliverImmediately
         )
+        // Match the Song: the words of the song on the lock screen or the
+        // screen saver changed, or how far into the song it is.
+        CFNotificationCenterAddObserver(
+            center,
+            Unmanaged.passUnretained(self).toOpaque(),
+            { _, _, _, _, _ in RendererState.shared.updateSongWords() },
+            SongLyricsShare.notification as CFString,
+            nil,
+            .deliverImmediately
+        )
     }
 
     var alwaysPauseDesktop: Bool {

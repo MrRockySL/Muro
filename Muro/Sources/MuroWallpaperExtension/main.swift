@@ -314,6 +314,12 @@ private final class WallpaperXPCHandler: NSObject, WallpaperExtensionXPCProtocol
             // into a layer.
             let showingStill = !shouldPlay && desktopStill != nil
             wallpaper.setShowingStill(!shouldPlay)
+            // Match the Song: the words of a song in Lyrics or Verse, over
+            // the video, moving while it plays.
+            if !info.isPreview {
+                wallpaper.setSongWordsPlaying(shouldPlay)
+                RendererState.shared.updateSongWords()
+            }
             renderer.start(initiallyPaused: !shouldPlay) { composited in
                 extensionTrace("remote context \(contextID) ready")
                 // A video that drew nothing must not be the layer on screen,

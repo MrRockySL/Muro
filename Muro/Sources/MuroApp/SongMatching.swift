@@ -1,23 +1,27 @@
 import AppKit
 import MuroKit
 
-/// Match the Song (6.4): while Apple Music or Spotify plays, every desktop,
-/// and the lock screen and screen saver if the person wants, shows a live
-/// wallpaper made of the colours of the song's cover, which changes with the
-/// song.
+/// Match the Song (6.4): while Apple Music or Spotify plays, the desktop, the
+/// lock screen and the screen saver each show the song in a look of their own
+/// (owner, 2026-12-17): its colours, its cover, a record turning, its words
+/// lighting up as they are sung, and eleven more. It changes with the song.
 ///
 /// It works the way Wallper's Media Sync does, which the owner asked for
 /// exactly (2026-12-17): off until it is turned on in Settings; Apple Music
 /// and Spotify each with a switch of their own; the app playing wins, and
-/// with two playing, the one that started last; a pause keeps the song's
-/// colours; the person's own live wallpaper comes back when Match the Song
-/// is turned off or the music app quits, not when a song stops; the menu
-/// bar's back and next change the song; and whatever the person picks by
-/// hand while a song shows wins.
+/// with two playing, the one that started last; a pause keeps the song on
+/// screen; the person's own live wallpaper comes back when Match the Song is
+/// turned off or the music app quits, not when a song stops; the menu bar's
+/// back and next change the song; and whatever the person picks by hand
+/// while a song shows wins.
 ///
-/// What it does here is only follow the music and make the videos. What
-/// goes on screen, and putting the person's own back, is `AppStore`'s (the
-/// "Match the Song" part of Store.swift), told through `onChange`.
+/// Each place has its own switch and its own look, in any mix. All three off
+/// is Match the Song off; turning it on with none on turns the desktop on.
+///
+/// What it does here is follow the music, keep track of how far into the
+/// song it is, find the song's words and make the videos. What goes on
+/// screen, and putting the person's own back, is `AppStore`'s (the "Match the
+/// Song" part of Store.swift), told through `onChange` and `onWords`.
 ///
 /// Nothing runs while it is off: no notification is listened to and no
 /// script is run.
@@ -29,9 +33,24 @@ final class SongMatching: ObservableObject {
     /// settings.
     enum Key {
         static let enabled = "songMatch.enabled"
+        static let desktop = "songMatch.place.desktop"
+        /// Kept from before each place had its own switch: the lock screen's
+        /// switch is the old "Lock Screen and Screen Saver" one, so a person
+        /// who had it on keeps the song there.
         static let lockScreen = "songMatch.lockScreen"
+        static let screenSaver = "songMatch.place.screenSaver"
         static let appleMusic = "songMatch.appleMusic"
         static let spotify = "songMatch.spotify"
+
+        static func on(_ place: SongPlace) -> String {
+            switch place {
+            case .desktop: return desktop
+            case .lockScreen: return lockScreen
+            case .screenSaver: return screenSaver
+            }
+        }
+
+        static func look(_ place: SongPlace) -> String { "songMatch.look." + place.rawValue }
     }
 
     /// Every song's id on the lock screen starts with this, so nothing ever
@@ -45,17 +64,22 @@ final class SongMatching: ObservableObject {
         return false
     }
 
-    /// A song's colours, made into a video and a picture of its first frame.
-    struct Showing: Equatable {
-        /// The name of the colours (`SongPalette.key`). Two songs from one
-        /// album share it, and their video.
+    /// A place's video of the song, and a picture of its first frame.
+    struct PlaceVideo: Equatable {
+        let look: SongLook
+        let variant: SongLookVariant
+        /// The name of its files. Colors keeps the name of the song's colours
+        /// (`SongPalette.key`), so two songs from one album share it; every
+        /// other look is one song's.
         let key: String
         let video: URL
         let still: URL
-        let track: SongTrack
-        /// What the screens play now: the quick video while `video` is being
-        /// made, then `video` itself.
+        /// What plays now: the quick video while `video` is being made, then
+        /// `video` itself.
         let playing: URL
+        let size: SongLookSize
+        let fps: Int
+        let seconds: Int
 
         /// The full loop is made. Only then does the song go on the lock
         /// screen and the screen saver, which keep the file they are given.
@@ -65,55 +89,120 @@ final class SongMatching: ObservableObject {
 
         /// What the lock screen is handed, which takes a live wallpaper's
         /// record.
-        var entry: WallpaperEntry {
-            let size = (try? video.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init) ?? 0
+        func entry(for track: SongTrack) -> WallpaperEntry {
+            let bytes = (try? video.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init) ?? 0
             return WallpaperEntry(
                 id: id,
                 title: track.name.isEmpty ? "Match the Song" : track.name,
                 category: "Song",
                 file: video.path,
                 thumbnail: still.path,
-                width: SongMotion.width,
-                height: SongMotion.height,
-                fps: Double(SongMotion.framesPerSecond),
-                duration: Double(SongMotion.seconds),
-                sizeBytes: size,
+                width: size.width,
+                height: size.height,
+                fps: Double(fps),
+                duration: Double(seconds),
+                sizeBytes: bytes,
                 hasSound: false
             )
         }
     }
 
+    /// The song on screen, and each place's video of it. A place without a
+    /// video yet keeps what it shows until its video is made.
+    struct Showing: Equatable {
+        let track: SongTrack
+        var places: [SongPlace: PlaceVideo]
+        /// The desktop's video made for each screen shaped unlike the main
+        /// one, so no screen is filled by a video cut at its edges (the
+        /// corner of Ambient, the cover of Split). Made after the main one;
+        /// until then such a screen plays the main one.
+        var desktopShapes: [SongLookSize: PlaceVideo] = [:]
+
+        /// A picture of the song, for the menu bar.
+        var still: URL? { (places[.desktop] ?? places[.lockScreen] ?? places[.screenSaver])?.still }
+    }
+
     @Published private(set) var isOn: Bool
-    /// On the lock screen and the screen saver too, not only the desktop.
-    @Published private(set) var onLockScreen: Bool
+    @Published private(set) var placeOn: [SongPlace: Bool]
+    @Published private(set) var looks: [SongPlace: SongLook]
     /// The apps it follows.
     @Published private(set) var listensTo: Set<MusicPlayer>
-    /// The song whose colours are on screen, or nil for the person's own
-    /// live wallpaper.
+    /// The song on screen, or nil for the person's own live wallpaper.
     @Published private(set) var showing: Showing?
     /// Whether the app of the song on screen plays it, for the menu bar's
     /// play and pause button.
     @Published private(set) var playerState: PlayerState?
+    /// The words of `wordsTrack`, while a look with words is chosen
+    /// somewhere or the Looks panel is open.
+    @Published private(set) var words: SongWords?
+    private(set) var wordsTrack: String?
+    /// How far into `clockTrack` it is.
+    @Published private(set) var clock: SongClock?
+    private(set) var clockTrack: String?
+    /// The covers heard lately, for the Cover Wall.
+    @Published private(set) var wall: [NSImage] = []
+    /// Bumped when the song the Looks panel draws changes.
+    @Published private(set) var artVersion = 0
+    private var artBox: Any?
+    /// The song the Looks panel draws, or nil for Muro's sample song.
+    @Published private(set) var artTrack: SongTrack?
 
-    /// Told whenever what should be on screen changes: a song, none, or the
-    /// lock screen switch. `AppStore` makes it so.
+    /// The song the Looks panel draws: the one playing, or the last one
+    /// heard, or none yet.
+    @available(macOS 15, *)
+    var art: SongArt? { artBox as? SongArt }
+
+    /// Told whenever what should be on screen changes. `AppStore` makes it so.
     var onChange: (() -> Void)?
+    /// Told when the words, or how far into the song it is, change.
+    var onWords: (() -> Void)?
+    /// The places that are on and that this Mac can show a song on: the
+    /// lock screen needs Muro's lock screen to be possible, and where macOS
+    /// keeps the screen saver on the lock screen's key, it shows the lock
+    /// screen's look. Set by `AppStore`.
+    var placesPossible: (() -> Set<SongPlace>)?
+
+    /// The Looks panel is open: the song's words and the covers of the
+    /// Cover Wall are kept ready for its previews.
+    var panelOpen = false {
+        didSet { if panelOpen, !oldValue { readyForPanel() } }
+    }
 
     private let defaults = UserDefaults.standard
     private var follower: SongFollower
     private let cache = SongCache()
+    private let lookCache = SongCache(folder: SongCache.defaultFolder.appendingPathComponent("Looks", isDirectory: true), maxVideos: 24)
+    private let covers = SongCoverStore()
+    private let lyrics = SongLyricsCache()
     private var listener: Listener?
-    /// Bumped for every song asked for. The colours of a song skipped while
+    /// Bumped for every song asked for. The videos of a song skipped while
     /// they were being made are dropped.
     private var generation = 0
     private var making: Task<Void, Never>?
+    private var finding: Task<Void, Never>?
+    private var positionTimer: Timer?
+    /// How far into each app's newest song it is, and each song's length,
+    /// by `SongTrack.cacheIdentity`.
+    private var clocks: [String: SongClock] = [:]
+    private var durations: [String: Double] = [:]
 
     private init() {
         defaults.register(defaults: [
-            Key.enabled: false, Key.lockScreen: true, Key.appleMusic: true, Key.spotify: true,
+            Key.enabled: false, Key.desktop: true, Key.lockScreen: true, Key.appleMusic: true, Key.spotify: true,
         ])
+        // The screen saver was on the lock screen's switch before.
+        if defaults.object(forKey: Key.screenSaver) == nil {
+            defaults.set(defaults.bool(forKey: Key.lockScreen), forKey: Key.screenSaver)
+        }
         isOn = Self.isSupported && defaults.bool(forKey: Key.enabled)
-        onLockScreen = defaults.bool(forKey: Key.lockScreen)
+        var on: [SongPlace: Bool] = [:]
+        var picked: [SongPlace: SongLook] = [:]
+        for place in SongPlace.allCases {
+            on[place] = defaults.bool(forKey: Key.on(place))
+            picked[place] = defaults.string(forKey: Key.look(place)).flatMap(SongLook.init(rawValue:)) ?? .colors
+        }
+        placeOn = on
+        looks = picked
         var players: Set<MusicPlayer> = []
         if defaults.bool(forKey: Key.appleMusic) { players.insert(.appleMusic) }
         if defaults.bool(forKey: Key.spotify) { players.insert(.spotify) }
@@ -127,6 +216,7 @@ final class SongMatching: ObservableObject {
     func start() {
         // Left by a Muro that quit while a song's video was being made.
         cache.removeLeftovers()
+        lookCache.removeLeftovers()
         guard isOn else { return }
         listen()
         askWhatIsPlaying(mayAsk: false)
@@ -135,19 +225,26 @@ final class SongMatching: ObservableObject {
     /// Before Muro quits: nothing more is made.
     func stop() {
         making?.cancel()
+        finding?.cancel()
+        positionTimer?.invalidate()
         listener = nil
     }
 
     // MARK: - Settings
 
+    func isOn(_ place: SongPlace) -> Bool { isOn && placeOn[place] == true }
+    func look(_ place: SongPlace) -> SongLook { looks[place] ?? .colors }
+
     /// Turned on in Settings, the apps are asked what they play at once, and
     /// macOS asks the person, the first time, whether Muro may control them.
+    /// Turned on with every place off, the desktop turns on.
     func setOn(_ on: Bool) {
         let on = on && Self.isSupported
         guard on != isOn else { return }
         isOn = on
         defaults.set(on, forKey: Key.enabled)
         if on {
+            if !SongPlace.allCases.contains(where: { placeOn[$0] == true }) { setPlaceFlag(.desktop, true) }
             listen()
             askWhatIsPlaying(mayAsk: true)
         } else {
@@ -157,11 +254,49 @@ final class SongMatching: ObservableObject {
         }
     }
 
-    func setOnLockScreen(_ on: Bool) {
-        guard on != onLockScreen else { return }
-        onLockScreen = on
-        defaults.set(on, forKey: Key.lockScreen)
-        onChange?()
+    /// A place's own switch. Turning one on turns Match the Song on; turning
+    /// the last one off turns it off.
+    func setPlace(_ place: SongPlace, on: Bool) {
+        guard placeOn[place] != on || (on && !isOn) else { return }
+        setPlaceFlag(place, on)
+        if on, !isOn {
+            setOn(true)
+            return
+        }
+        if !on, !SongPlace.allCases.contains(where: { placeOn[$0] == true }) {
+            setOn(false)
+            return
+        }
+        refresh()
+    }
+
+    /// A look chosen for a place, in the Looks panel: the place turns on, and
+    /// Match the Song with it.
+    func setLook(_ look: SongLook, for place: SongPlace) {
+        let changed = looks[place] != look
+        looks[place] = look
+        defaults.set(look.rawValue, forKey: Key.look(place))
+        if placeOn[place] != true || !isOn {
+            setPlace(place, on: true)
+        } else if changed {
+            refresh()
+        }
+    }
+
+    private func setPlaceFlag(_ place: SongPlace, _ on: Bool) {
+        placeOn[place] = on
+        defaults.set(on, forKey: Key.on(place))
+    }
+
+    /// The lock screen part could not be set: its switch, and the screen
+    /// saver's where they share macOS's key, turn off.
+    func turnOff(_ places: [SongPlace]) {
+        for place in places where placeOn[place] == true { setPlaceFlag(place, false) }
+        if !SongPlace.allCases.contains(where: { placeOn[$0] == true }) {
+            setOn(false)
+        } else {
+            refresh()
+        }
     }
 
     func setListening(to player: MusicPlayer, _ on: Bool) {
@@ -177,6 +312,18 @@ final class SongMatching: ObservableObject {
     /// Spotify is offered only where it is installed.
     static func isInstalled(_ player: MusicPlayer) -> Bool {
         NSWorkspace.shared.urlForApplication(withBundleIdentifier: player.bundleID) != nil
+    }
+
+    /// The places a song goes on now.
+    var placesWanted: Set<SongPlace> {
+        guard isOn else { return [] }
+        let possible = placesPossible?() ?? Set(SongPlace.allCases)
+        return Set(SongPlace.allCases.filter { placeOn[$0] == true && possible.contains($0) })
+    }
+
+    /// A look with words is chosen for a place a song goes on.
+    private var wordsWanted: Bool {
+        placesWanted.contains { look($0).showsWords }
     }
 
     // MARK: - The menu bar's buttons
@@ -208,10 +355,13 @@ final class SongMatching: ObservableObject {
     private func heard(_ report: PlayerReport, from player: MusicPlayer) {
         guard isOn else { return }
         let changed = follower.report(report, from: player, at: Date())
+        if changed { playerState = follower.showingState }
+        noteTime(report, from: player)
         if changed {
             songChanged()
         } else {
             playerState = follower.showingState
+            keepPositionInStep()
         }
     }
 
@@ -230,23 +380,136 @@ final class SongMatching: ObservableObject {
 
     private func ask(_ player: MusicPlayer, mayAsk: Bool) {
         // Only an app that is open: asking one that is not would open it.
-        guard !NSRunningApplication.runningApplications(withBundleIdentifier: player.bundleID).isEmpty
-        else { return }
+        guard isRunning(player) else { return }
         guard mayAsk || SongScripts.isAllowed(player) else { return }
         Task {
             guard case .success(let output) = await SongScripts.run(SongScripts.stateScript(player)),
                   let report = PlayerReports.fromScript(output, player: player),
                   isOn, listensTo.contains(player)
             else { return }
-            if follower.report(report, from: player, at: Date(), initial: true) {
+            let changed = follower.report(report, from: player, at: Date(), initial: true)
+            noteTime(report, from: player)
+            if changed {
                 songChanged()
             } else {
                 playerState = follower.showingState
+                keepPositionInStep()
             }
         }
     }
 
-    // MARK: - Making a song's colours
+    private func isRunning(_ player: MusicPlayer) -> Bool {
+        !NSRunningApplication.runningApplications(withBundleIdentifier: player.bundleID).isEmpty
+    }
+
+    // MARK: - How far into the song
+
+    /// What a report says about the time: the song's length, and how far into
+    /// it it is. Apple Music's notifications do not say how far, so a song it
+    /// starts is at its start, a pause stops the clock where it has the song,
+    /// and Muro asks the app itself where it can.
+    private func noteTime(_ report: PlayerReport, from player: MusicPlayer) {
+        guard !report.isAd, let track = report.track else { return }
+        let identity = track.cacheIdentity
+        if let seconds = report.duration { durations[identity] = seconds }
+        let now = Date()
+        let playing = report.state == .playing
+        if let position = report.position {
+            clocks[identity] = SongClock(position: position, at: now, playing: playing)
+        } else if let old = clocks[identity] {
+            if old.playing != playing {
+                clocks[identity] = SongClock(position: old.position(at: now), at: now, playing: playing)
+            }
+        } else {
+            clocks[identity] = SongClock(position: 0, at: now, playing: playing)
+        }
+        // One song an app, and none of an app that quit long ago.
+        if clocks.count > 6 {
+            let keep = Set(follower.players.values.compactMap { $0.track?.cacheIdentity })
+            clocks = clocks.filter { keep.contains($0.key) }
+            durations = durations.filter { keep.contains($0.key) }
+        }
+        if report.position == nil { askPosition(player, for: identity) }
+        publishClock()
+    }
+
+    /// The clock of the song on screen, told on only when it moved: two
+    /// readings a moment apart that agree change nothing.
+    private func publishClock() {
+        let identity = follower.showing?.cacheIdentity
+        let new = identity.flatMap { clocks[$0] }
+        if identity == clockTrack, let new, let clock, clock.playing == new.playing,
+           abs(clock.position(at: new.at) - new.position) < 0.25 { return }
+        if identity == clockTrack, new == nil, clock == nil { return }
+        clock = new
+        clockTrack = identity
+        onWords?()
+    }
+
+    /// Asks the app how far into the song it is, where the person allowed
+    /// Muro to control it, and only while some look shows the words.
+    private func askPosition(_ player: MusicPlayer, for identity: String) {
+        guard wordsWanted || panelOpen, isRunning(player), SongScripts.isAllowed(player) else { return }
+        Task {
+            guard let position = await SongPosition.ask(player), let old = clocks[identity] else { return }
+            clocks[identity] = SongClock(position: position, at: Date(), playing: old.playing)
+            publishClock()
+        }
+    }
+
+    /// While a look shows the words of a song playing, the app is asked how
+    /// far into it it is every five seconds, so a seek in it is followed. Not
+    /// otherwise: no look needs it.
+    private func keepPositionInStep() {
+        let wanted = (wordsWanted || panelOpen) && follower.showingState == .playing && showing != nil
+        if !wanted {
+            positionTimer?.invalidate()
+            positionTimer = nil
+            return
+        }
+        guard positionTimer == nil else { return }
+        let timer = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, let track = self.follower.showing else { return }
+                self.askPosition(track.player, for: track.cacheIdentity)
+            }
+        }
+        timer.tolerance = 1
+        RunLoop.main.add(timer, forMode: .common)
+        positionTimer = timer
+    }
+
+    // MARK: - The song's words
+
+    /// Finds the words of the song on screen when some look shows them: kept
+    /// on this Mac from the last time, or asked of LRCLIB.
+    private func findWords(for track: SongTrack) {
+        let identity = track.cacheIdentity
+        guard wordsWanted || panelOpen else { return }
+        guard wordsTrack != identity || words == nil else { return }
+        finding?.cancel()
+        wordsTrack = identity
+        if let kept = lyrics.words(for: identity) {
+            words = kept
+            onWords?()
+            return
+        }
+        words = .finding
+        onWords?()
+        let seconds = durations[identity]
+        let agent = SongLyrics.userAgent(version: AppStore.appVersion)
+        finding = Task { [weak self] in
+            let found = await SongLyrics.find(
+                title: track.name, artist: track.artist, album: track.album, duration: seconds, agent: agent
+            )
+            guard let self, !Task.isCancelled, self.wordsTrack == identity else { return }
+            if let found { self.lyrics.save(found, for: identity) }
+            self.words = found ?? .missing
+            self.onWords?()
+        }
+    }
+
+    // MARK: - Making a song's videos
 
     private func songChanged() {
         generation += 1
@@ -255,59 +518,281 @@ final class SongMatching: ObservableObject {
         playerState = follower.showingState
         guard let track = follower.showing else {
             making = nil
+            finding?.cancel()
+            positionTimer?.invalidate()
+            positionTimer = nil
             set(nil)
             return
         }
+        findWords(for: track)
+        publishClock()
+        making = Task { [weak self] in await self?.prepare(track, token: token) }
+        keepPositionInStep()
+    }
+
+    /// The places or their looks changed: what is missing is made, what is
+    /// on screen stays until its replacement is ready.
+    private func refresh() {
+        guard isOn, let track = follower.showing else {
+            onChange?()
+            return
+        }
+        generation += 1
+        let token = generation
+        making?.cancel()
+        if var current = showing {
+            let wanted = placesWanted
+            current.places = current.places.filter { wanted.contains($0.key) }
+            if current != showing {
+                showing = current
+            }
+        }
+        onChange?()
+        findWords(for: track)
+        keepPositionInStep()
         making = Task { [weak self] in await self?.prepare(track, token: token) }
     }
 
-    /// The song's colours: remembered from the last time it played, or read
-    /// off its cover. Then their video, made once.
+    /// What one place shows of a song.
+    private struct Plan: Equatable {
+        let look: SongLook
+        let variant: SongLookVariant
+        let key: String
+        let size: SongLookSize
+    }
+
+    @available(macOS 15, *)
+    private func plan(_ place: SongPlace, track: SongTrack, colourKey: String, hasCover: Bool, size: SongLookSize) -> Plan {
+        // A look that draws the cover needs it: without one (no connection,
+        // or a song no store knows), the song's colours.
+        let look = hasCover ? look(place) : .colors
+        let variant = look.variant(for: place)
+        guard look != .colors else {
+            return Plan(look: .colors, variant: .full, key: colourKey,
+                        size: SongLookSize(width: SongMotion.width, height: SongMotion.height))
+        }
+        let name = [track.cacheIdentity, look.rawValue, variant.rawValue, "\(size.width)x\(size.height)", "1"]
+            .joined(separator: "|")
+        return Plan(look: look, variant: variant, key: "look-" + SongCovers.fileName(name), size: size)
+    }
+
+    private func store(for look: SongLook) -> SongCache { look == .colors ? cache : lookCache }
+
+    private func placeVideo(_ plan: Plan, playing quick: Bool) -> PlaceVideo {
+        let files = store(for: plan.look)
+        let video = files.video(for: plan.key)
+        let fps = plan.look == .colors ? SongMotion.framesPerSecond : plan.look.framesPerSecond
+        return PlaceVideo(
+            look: plan.look, variant: plan.variant, key: plan.key, video: video, still: files.still(for: plan.key),
+            playing: quick ? files.quickVideo(for: plan.key) : video,
+            size: plan.size, fps: fps, seconds: plan.look.loopSeconds
+        )
+    }
+
+    /// The song's cover and colours, then each place's video, made once:
+    /// the desktop's first (a quick one in about a second, then the full
+    /// loop), then the lock screen's and the screen saver's.
     private func prepare(_ track: SongTrack, token: Int) async {
         guard #available(macOS 15, *) else { return }
-        var colours = cache.colours(forSong: track.cacheIdentity)
-        var remembered = colours != nil
-        if colours == nil, let cover = await SongCovers.cover(for: track) {
+        let identity = track.cacheIdentity
+        let places = placesWanted
+        let needsCover = places.contains { look($0) != .colors } || panelOpen
+        var colours = cache.colours(forSong: identity)
+        var cover = needsCover ? covers.cover(for: identity) : nil
+        if colours == nil || (needsCover && cover == nil) {
+            if let fetched = await SongCovers.cover(for: track) {
+                cover = fetched
+                covers.keep(fetched, for: identity)
+            }
             guard token == generation else { return }
-            colours = SongPalette.quantized(SongPalette.colours(from: cover))
         }
-        guard token == generation else { return }
-        // No cover found (no connection, or a song no store knows): the deep
-        // blue the demo used for a song without one. Not remembered, so the
-        // real colours come the next time it plays with a connection.
+        if colours == nil, let cover {
+            colours = SongPalette.quantized(SongPalette.colours(from: cover))
+            if let colours { cache.remember(colours, forSong: identity) }
+        }
+        covers.rememberLast(track)
+        // No cover found: the deep blue the demo used for a song without
+        // one. Not remembered, so the real colours come the next time it
+        // plays with a connection.
         let palette = colours ?? SongPalette.quantized(SongPalette.midnight)
-        let key = SongPalette.key(for: palette)
-        let video = cache.video(for: key), still = cache.still(for: key)
-        if !cache.has(key) {
-            // A new set of colours. Its quick video first, in under half a
-            // second, so the screens change about a second after the song;
-            // the full loop is made while that one plays, and takes over
-            // from it where it is.
-            let quick = cache.quickVideo(for: key)
-            let isCancelled: @MainActor () -> Bool = { [weak self] in self?.generation != token }
-            do {
-                if !FileManager.default.fileExists(atPath: quick.path) || !FileManager.default.fileExists(atPath: still.path) {
-                    try await SongVideoMaker.make(
-                        colours: palette, video: quick, still: still,
-                        fps: SongMotion.quickFramesPerSecond, quick: true, isCancelled: isCancelled
-                    )
-                }
-                guard token == generation, isOn else { return }
-                if let colours, !remembered {
-                    cache.remember(colours, forSong: track.cacheIdentity)
-                    remembered = true
-                }
-                set(Showing(key: key, video: video, still: still, track: track, playing: quick))
-                try await SongVideoMaker.make(colours: palette, video: video, still: nil, isCancelled: isCancelled)
-            } catch {
-                return
+        let colourKey = SongPalette.key(for: palette)
+        var art: SongArt?
+        if let cover {
+            let made = SongArt(identity: identity, title: track.name, artist: track.artist, cover: cover, colours: palette)
+            art = made
+            artBox = made
+            artTrack = track
+            artVersion += 1
+        }
+        let sizes = Self.lookSizes()
+        var plans: [SongPlace: Plan] = [:]
+        for place in places {
+            plans[place] = plan(place, track: track, colourKey: colourKey, hasCover: art != nil, size: sizes[0])
+        }
+        // A look of the cover is made again for each other screen shape on
+        // the desktop. The colours fill any shape as they are.
+        var shapePlans: [SongLookSize: Plan] = [:]
+        if let main = plans[.desktop], main.look != .colors {
+            for other in sizes.dropFirst() {
+                shapePlans[other] = plan(.desktop, track: track, colourKey: colourKey, hasCover: true, size: other)
             }
         }
-        guard token == generation, isOn else { return }
-        if let colours, !remembered { cache.remember(colours, forSong: track.cacheIdentity) }
-        cache.touch(key)
-        set(Showing(key: key, video: video, still: still, track: track, playing: video))
-        cache.prune(keeping: [key])
+        if plans.values.contains(where: { $0.look == .coverWall }) || panelOpen { loadWall() }
+
+        // Begin from what shows of this song already, so a look changed on
+        // one place leaves the others alone; a new song begins empty and
+        // goes on screen once its first video is ready.
+        var shown = showing?.track.cacheIdentity == identity ? showing! : Showing(track: track, places: [:])
+        shown.places = shown.places.filter { plans[$0.key] != nil }
+        for (place, plan) in plans where shown.places[place]?.key != plan.key || shown.places[place]?.isMade != true {
+            if store(for: plan.look).has(plan.key) { shown.places[place] = placeVideo(plan, playing: false) }
+        }
+        shown.desktopShapes = shown.desktopShapes.filter { shapePlans[$0.key]?.key == $0.value.key }
+        for (shape, plan) in shapePlans where shown.desktopShapes[shape] == nil && store(for: plan.look).has(plan.key) {
+            shown.desktopShapes[shape] = placeVideo(plan, playing: false)
+        }
+        let desktopDone = plans[.desktop] == nil || shown.places[.desktop]?.key == plans[.desktop]?.key
+        if desktopDone, showing?.track.cacheIdentity == identity || !shown.places.isEmpty { set(shown) }
+
+        let isCancelled: @MainActor () -> Bool = { [weak self] in self?.generation != token }
+        do {
+            // The desktop: a quick video first, so the screens change about a
+            // second after the song, then the full loop, which takes over
+            // from it where it is.
+            if let plan = plans[.desktop], shown.places[.desktop]?.key != plan.key || shown.places[.desktop]?.isMade != true {
+                let files = store(for: plan.look)
+                let quick = files.quickVideo(for: plan.key), still = files.still(for: plan.key)
+                if !files.has(plan.key) {
+                    if !FileManager.default.fileExists(atPath: quick.path) || !FileManager.default.fileExists(atPath: still.path) {
+                        try await make(plan, art: art, palette: palette, video: quick, still: still, quick: true, isCancelled: isCancelled)
+                    }
+                    guard token == generation, isOn else { return }
+                    shown.places[.desktop] = placeVideo(plan, playing: true)
+                    set(shown)
+                    try await make(plan, art: art, palette: palette, video: files.video(for: plan.key), still: nil, quick: false, isCancelled: isCancelled)
+                    guard token == generation, isOn else { return }
+                }
+                files.touch(plan.key)
+                shown.places[.desktop] = placeVideo(plan, playing: false)
+                set(shown)
+            }
+            // Screens of other shapes: a full loop each, made next, while
+            // they play the main one.
+            for (shape, plan) in shapePlans.sorted(by: { $0.key.width * $0.key.height < $1.key.width * $1.key.height })
+            where shown.desktopShapes[shape]?.key != plan.key {
+                let files = store(for: plan.look)
+                if !files.has(plan.key) {
+                    try await make(plan, art: art, palette: palette, video: files.video(for: plan.key),
+                                   still: files.still(for: plan.key), quick: false, isCancelled: isCancelled)
+                    guard token == generation, isOn else { return }
+                }
+                files.touch(plan.key)
+                shown.desktopShapes[shape] = placeVideo(plan, playing: false)
+                set(shown)
+            }
+            // The lock screen and the screen saver take only a full loop,
+            // made in the background: they keep what they show until then.
+            for place in [SongPlace.lockScreen, .screenSaver] {
+                guard let plan = plans[place], shown.places[place]?.key != plan.key || shown.places[place]?.isMade != true
+                else { continue }
+                let files = store(for: plan.look)
+                if !files.has(plan.key) {
+                    try await make(plan, art: art, palette: palette, video: files.video(for: plan.key),
+                                   still: files.still(for: plan.key), quick: false, isCancelled: isCancelled)
+                    guard token == generation, isOn else { return }
+                }
+                files.touch(plan.key)
+                shown.places[place] = placeVideo(plan, playing: false)
+                set(shown)
+            }
+        } catch {
+            return
+        }
+        guard token == generation else { return }
+        let inUse = Set(shown.places.values.map(\.key) + shown.desktopShapes.values.map(\.key))
+        cache.prune(keeping: inUse)
+        lookCache.prune(keeping: inUse)
+    }
+
+    @available(macOS 15, *)
+    private func make(
+        _ plan: Plan, art: SongArt?, palette: [SIMD3<Float>], video: URL, still: URL?, quick: Bool,
+        isCancelled: @escaping @MainActor () -> Bool
+    ) async throws {
+        if plan.look == .colors {
+            try await SongVideoMaker.make(
+                colours: palette, video: video, still: still,
+                fps: quick ? SongMotion.quickFramesPerSecond : SongMotion.framesPerSecond,
+                quick: quick, isCancelled: isCancelled
+            )
+        } else if let art {
+            try await SongVideoMaker.make(
+                look: plan.look, art: art, wall: wall, variant: plan.variant, size: plan.size,
+                video: video, still: still, quick: quick, isCancelled: isCancelled
+            )
+        }
+    }
+
+    /// The sizes looks are made at, each a screen's shape at its pixels up
+    /// to 2560 wide (`SongLookSize`): the main screen's, then one for each
+    /// other screen shape on the desktop (`SongLookSize.shapes`). The lock
+    /// screen and the screen saver take the main one.
+    static func lookSizes() -> [SongLookSize] {
+        let screens = NSScreen.screens.map { SongLookSize.fitting($0.frame.size, scale: $0.backingScaleFactor) }
+        let shapes = SongLookSize.shapes(of: screens)
+        return shapes.isEmpty ? [SongLookSize(width: 1920, height: 1080)] : shapes
+    }
+
+    /// Settings or the Looks panel shows the looks: the song they draw (the
+    /// one playing, else the last one heard, else Muro's sample song) and
+    /// the Cover Wall's covers.
+    func showArt() {
+        guard #available(macOS 15, *) else { return }
+        loadWall()
+        if let track = follower.showing ?? covers.lastSong() {
+            if art?.identity != track.cacheIdentity {
+                Task { [weak self] in await self?.loadArt(for: track) }
+            }
+        } else if art == nil {
+            artBox = SongArt.sample()
+            artTrack = nil
+            artVersion += 1
+        }
+    }
+
+    /// The Looks panel opened: what `showArt` loads, the song's words, and
+    /// how far into it it is.
+    private func readyForPanel() {
+        showArt()
+        if let track = follower.showing ?? covers.lastSong() { findWords(for: track) }
+        keepPositionInStep()
+    }
+
+    private func loadArt(for track: SongTrack) async {
+        guard #available(macOS 15, *) else { return }
+        let identity = track.cacheIdentity
+        var cover = covers.cover(for: identity)
+        if cover == nil {
+            cover = await SongCovers.cover(for: track)
+            if let cover { covers.keep(cover, for: identity) }
+        }
+        // Asked again for a newer song meanwhile: that one wins.
+        if let newer = follower.showing, newer.cacheIdentity != identity { return }
+        if let cover {
+            let colours = cache.colours(forSong: identity) ?? SongPalette.quantized(SongPalette.colours(from: cover))
+            artBox = SongArt(identity: identity, title: track.name, artist: track.artist, cover: cover, colours: colours)
+        } else {
+            // No cover anywhere: the song's name on Muro's own cover.
+            artBox = SongArt.sample(title: track.name, artist: track.artist, identity: identity)
+        }
+        artTrack = track
+        artVersion += 1
+    }
+
+    private func loadWall() {
+        let recent = covers.recent(WallStripsCount.covers)
+        let images = recent.map { NSImage(cgImage: $0, size: NSSize(width: $0.width, height: $0.height)) }
+        if images.count != wall.count || wall.isEmpty { wall = images }
     }
 
     /// Once the full loop, or the person's own live wallpaper, has blended in
@@ -316,8 +801,9 @@ final class SongMatching: ObservableObject {
     private func removeQuickVideosSoon() {
         DispatchQueue.main.asyncAfter(deadline: .now() + EngineController.songCrossfade + 2) { [weak self] in
             guard let self else { return }
-            let onScreen = self.showing.flatMap { $0.isMade ? nil : $0.key }
+            let onScreen = self.showing?.places[.desktop].flatMap { $0.isMade ? nil : $0.key }
             self.cache.removeQuickVideos(keeping: onScreen)
+            self.lookCache.removeQuickVideos(keeping: onScreen)
         }
     }
 
@@ -325,8 +811,9 @@ final class SongMatching: ObservableObject {
         guard new != showing else { return }
         showing = new
         onChange?()
+        onWords?()
         // A quick video is only for the moment before its loop is made.
-        if new?.isMade != false { removeQuickVideosSoon() }
+        if new?.places[.desktop]?.isMade != false { removeQuickVideosSoon() }
     }
 
     // MARK: - Hearing the apps
@@ -396,4 +883,9 @@ final class SongMatching: ObservableObject {
             }
         }
     }
+}
+
+/// How many recent covers the Cover Wall is made of.
+enum WallStripsCount {
+    static let covers = 40
 }

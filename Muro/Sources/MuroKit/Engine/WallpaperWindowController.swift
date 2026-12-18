@@ -88,6 +88,10 @@ public final class WallpaperWindowController {
     private var soundOn = false
     /// How the looper on screen was built, for the sound.
     private var soundBuild = SoundBuild()
+    /// Match the Song's words over the song's video (Lyrics and Verse), and
+    /// what they were last told.
+    private var songWords: SongLyricsLayer?
+    private var songOverlay: SongLyricsOverlay?
 
     public init(screen: NSScreen, videoURL: URL, sound: Bool = false) {
         window = NSWindow(
@@ -207,8 +211,13 @@ public final class WallpaperWindowController {
     private func startWhereTheOldOneIs(_ next: AVQueuePlayer) {
         let seek = { [weak self, weak next] in
             guard let self, let next else { return }
-            let now = self.player.currentTime()
+            var now = self.player.currentTime()
             guard now.isNumeric, now > .zero else { return }
+            // A shorter loop (one look of a song's 15 seconds after the
+            // Cover Wall's minute) is joined at the same moment of its own.
+            if let length = next.currentItem?.duration, length.isNumeric, length > .zero, now >= length {
+                now = CMTime(seconds: now.seconds.truncatingRemainder(dividingBy: length.seconds), preferredTimescale: 600)
+            }
             next.seek(to: now, toleranceBefore: .zero, toleranceAfter: .zero)
         }
         if next.currentItem?.status == .readyToPlay {
@@ -518,6 +527,59 @@ public final class WallpaperWindowController {
         })
     }
 
+    // MARK: - Match the Song's words
+
+    /// The words of a song's Lyrics or Verse look over its video, or nil for
+    /// none. They fade in with the song's video and stop moving whenever the
+    /// video does: a still wallpaper costs nothing, words included.
+    public func setSongWords(_ overlay: SongLyricsOverlay?) {
+        songOverlay = overlay
+        guard let overlay else {
+            guard let leaving = songWords else { return }
+            songWords = nil
+            CATransaction.begin()
+            CATransaction.setAnimationDuration(0.6)
+            CATransaction.setCompletionBlock { leaving.remove() }
+            leaving.layer.opacity = 0
+            CATransaction.commit()
+            return
+        }
+        let words: SongLyricsLayer
+        if let existing = songWords {
+            words = existing
+        } else {
+            words = SongLyricsLayer(queue: .main)
+            words.layer.zPosition = 100
+            words.layer.opacity = 0
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            window.contentView?.layer?.addSublayer(words.layer)
+            CATransaction.commit()
+            songWords = words
+            words.setSurface(window.contentView?.bounds.size ?? window.frame.size, scale: window.backingScaleFactor)
+            words.setActive(true)
+            CATransaction.begin()
+            CATransaction.setAnimationDuration(EngineController.songCrossfade)
+            words.layer.opacity = 1
+            CATransaction.commit()
+        }
+        words.setSurface(window.contentView?.bounds.size ?? window.frame.size, scale: window.backingScaleFactor)
+        words.show(overlay.words, layout: overlay.layout, finding: overlay.finding, missing: overlay.missing)
+        applySongClock()
+    }
+
+    /// How far into the song it is, or, while the video is held, the moment
+    /// it stopped at, so the words stand still with it.
+    private func applySongClock() {
+        guard let words = songWords, let clock = songOverlay?.clock else { return }
+        if holds.isEmpty {
+            words.setClock(clock)
+        } else {
+            let now = Date()
+            words.setClock(SongClock(position: clock.position(at: now), at: now, playing: false))
+        }
+    }
+
     private func occlusionChanged() {
         if window.occlusionState.contains(.visible) || !autoPauseFullScreen {
             release("occluded")
@@ -531,6 +593,7 @@ public final class WallpaperWindowController {
         holds.insert(reason)
         if wasEmpty {
             allPlayers.forEach { $0.pause() }
+            applySongClock()
             EngineLog.log("paused (\(reason))")
         }
     }
@@ -538,6 +601,7 @@ public final class WallpaperWindowController {
     private func release(_ reason: String) {
         holds.remove(reason)
         guard holds.isEmpty else { return }
+        applySongClock()
         let stopped = allPlayers.filter { $0.rate == 0 }
         guard !stopped.isEmpty else { return }
         stopped.forEach { $0.playImmediately(atRate: desiredRate) }

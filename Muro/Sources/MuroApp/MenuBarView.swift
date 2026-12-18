@@ -195,8 +195,8 @@ struct MenuBarView: View {
         }
     }
 
-    /// Match the Song: the song whose colors are on every display, on those
-    /// colors, with whether its music app plays it.
+    /// Match the Song: the song on screen, on a picture of its look, with
+    /// whether its music app plays it.
     private func songPage(_ song: SongMatching.Showing) -> some View {
         let playing = songs.playerState == .playing
         return ZStack(alignment: .bottomLeading) {
@@ -952,7 +952,7 @@ private struct PanelGlass<S: InsettableShape>: ViewModifier {
 /// The first frame of a song's colors, read once per song rather than on
 /// every redraw of the panel.
 private struct SongPicture: View {
-    let url: URL
+    let url: URL?
     @State private var image: NSImage?
 
     var body: some View {
@@ -966,7 +966,10 @@ private struct SongPicture: View {
             }
         }
         .task(id: url) {
-            let url = url
+            guard let url else {
+                image = nil
+                return
+            }
             let loaded = await Task.detached(priority: .userInitiated) { NSImage(contentsOf: url) }.value
             image = loaded
         }

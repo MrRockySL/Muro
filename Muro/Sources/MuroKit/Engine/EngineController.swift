@@ -79,6 +79,39 @@ public final class EngineController {
         didSet { if songVideo != oldValue { reconcile() } }
     }
 
+    /// The song's video made for each other screen shape, so a screen
+    /// shaped unlike the main one is not filled by a video cut at its
+    /// edges. A screen of a shape not here, or not made yet, plays
+    /// `songVideo`.
+    public private(set) var songShapes: [SongLookSize: URL] = [:]
+    /// Which of `songShapes` each display plays, by its UUID.
+    private var songShapeOf: [String: SongLookSize] = [:]
+
+    /// The song's videos, the main one and those for other screen shapes,
+    /// set together so the screens change once.
+    public func setSongVideo(_ video: URL?, shapes: [SongLookSize: URL]) {
+        guard video != songVideo || shapes != songShapes else { return }
+        songShapes = video == nil ? [:] : shapes
+        if video != songVideo {
+            songVideo = video
+        } else {
+            reconcile()
+        }
+    }
+
+    /// The words over the song's video, for its Lyrics and Verse looks, or
+    /// nil. Shown on every display that shows the song.
+    public var songLyrics: SongLyricsOverlay? {
+        didSet { if songLyrics != oldValue { applySongWords() } }
+    }
+
+    private func applySongWords() {
+        for (uuid, controller) in controllers {
+            let showsSong = videos[uuid]?.hasPrefix(Self.songMark) == true
+            controller.setSongWords(showsSong ? songLyrics?.placed(for: songShapeOf[uuid]) : nil)
+        }
+    }
+
     /// The blend from one song's colours to the next: quicker than the
     /// demo's 2.5 seconds, so a new song's colours have all come in about
     /// two and a half seconds after it starts, and still slow enough to read
@@ -221,14 +254,23 @@ public final class EngineController {
         var desiredPages: [String: (screen: NSScreen, index: URL, key: String)] = [:]
         var desiredStills: [String: (screen: NSScreen, picture: URL, key: String)] = [:]
         let song = songVideo.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil }
+        var shapeOf: [String: SongLookSize] = [:]
         for screen in NSScreen.screens {
             guard let uuid = displayUUID(for: screen) else { continue }
             // A song's colours cover every display, one with no live
-            // wallpaper of its own too, and never play a sound.
+            // wallpaper of its own too, and never play a sound. A screen
+            // shaped unlike the main one plays the video made for its shape
+            // once there is one.
             if let song {
+                let shape = SongLookSize.fitting(screen.frame.size, scale: screen.backingScaleFactor)
+                let own = songShapes.first {
+                    $0.key.sameShape(as: shape) && FileManager.default.fileExists(atPath: $0.value.path)
+                }
+                let video = own?.value ?? song
+                shapeOf[uuid] = own?.key
                 desired[uuid] = (
-                    screen, song, NSStringFromRect(screen.frame),
-                    Self.songMark + song.lastPathComponent,
+                    screen, video, NSStringFromRect(screen.frame),
+                    Self.songMark + video.lastPathComponent,
                     PauseAfter.resolve(wallpaper: nil, global: config.pauseAfterSeconds),
                     Self.songMark, false
                 )
@@ -361,6 +403,8 @@ public final class EngineController {
 
         // A screen that went away is no longer resting.
         updateResting()
+        songShapeOf = shapeOf
+        applySongWords()
 
         // Live-applied state that never needs a window rebuild.
         let paused = config.paused ?? false

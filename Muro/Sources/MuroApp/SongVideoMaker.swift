@@ -37,12 +37,9 @@ enum SongVideoMaker {
         case couldNotWrite
     }
 
-    /// Writes the loop to `video`, at `fps` frames a second, and its first
-    /// frame, as a JPEG, to `still` when one is asked for. Both are written
-    /// beside their place and moved in once complete. `quick` asks the
-    /// encoder for speed over quality, for the quick video. `isCancelled` is
-    /// asked between frames: a song skipped while its video is being made
-    /// stops the making.
+    /// The song's colours, as Match the Song made them before it had looks:
+    /// 1920 by 1080 whatever the screen, one video for every song with the
+    /// same colours.
     static func make(
         colours: [SIMD3<Float>],
         video: URL,
@@ -51,6 +48,63 @@ enum SongVideoMaker {
         quick: Bool = false,
         isCancelled: @escaping @MainActor () -> Bool
     ) async throws {
+        try await make(
+            size: SongLookSize(width: width, height: height), fps: fps, frames: SongMotion.frameCount(fps: fps),
+            bitRate: 4_000_000, video: video, still: still, quick: quick, isCancelled: isCancelled
+        ) { frame in
+            SongFrame(colours: colours, angle: SongMotion.angle(frame: frame, fps: fps))
+        }
+    }
+
+    /// A look of a song: `frames` frames at `fps`, at `size`. Every motion of
+    /// a look turns whole times in its loop (`SongLook.loopSeconds`), so the
+    /// video runs into its own start. A quick video, made first and shown
+    /// while the full one is made, may stop short of that: it is replaced
+    /// within seconds.
+    static func make(
+        look: SongLook,
+        art: SongArt,
+        wall: [NSImage],
+        variant: SongLookVariant,
+        size: SongLookSize,
+        video: URL,
+        still: URL?,
+        quick: Bool,
+        isCancelled: @escaping @MainActor () -> Bool
+    ) async throws {
+        let fps = quick ? SongMotion.quickFramesPerSecond : look.framesPerSecond
+        let frames = quick ? SongMotion.seconds * fps : look.loopSeconds * fps
+        // Sharp edges (grooves, words) need more than soft colours do.
+        let pixels = Double(size.width * size.height) / Double(1920 * 1080)
+        let bitRate = Int(min(9_000_000, 5_000_000 * pixels))
+        let width = CGFloat(size.width), height = CGFloat(size.height)
+        try await make(
+            size: size, fps: fps, frames: frames, bitRate: bitRate,
+            video: video, still: still, quick: quick, isCancelled: isCancelled
+        ) { frame in
+            SongLookView(look: look, art: art, wall: wall, t: Double(frame) / Double(fps), variant: variant)
+                .frame(width: width, height: height)
+        }
+    }
+
+    /// Writes the loop to `video`, at `fps` frames a second, and its first
+    /// frame, as a JPEG, to `still` when one is asked for. Both are written
+    /// beside their place and moved in once complete. `quick` asks the
+    /// encoder for speed over quality, for the quick video. `isCancelled` is
+    /// asked between frames: a song skipped while its video is being made
+    /// stops the making.
+    static func make<Frame: View>(
+        size: SongLookSize,
+        fps: Int,
+        frames: Int,
+        bitRate: Int,
+        video: URL,
+        still: URL?,
+        quick: Bool,
+        isCancelled: @escaping @MainActor () -> Bool,
+        frame content: @escaping @MainActor (Int) -> Frame
+    ) async throws {
+        let width = size.width, height = size.height
         let manager = FileManager.default
         let folder = video.deletingLastPathComponent()
         try manager.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -62,7 +116,7 @@ enum SongVideoMaker {
         }
 
         var compression: [String: Any] = [
-            AVVideoAverageBitRateKey: 4_000_000,
+            AVVideoAverageBitRateKey: bitRate,
             AVVideoExpectedSourceFrameRateKey: fps,
             AVVideoMaxKeyFrameIntervalKey: fps * 2,
             AVVideoProfileLevelKey: kVTProfileLevel_HEVC_Main_AutoLevel as String,
@@ -96,15 +150,16 @@ enum SongVideoMaker {
         writer.add(input)
         guard writer.startWriting() else { throw writer.error ?? Failure.couldNotWrite }
         writer.startSession(atSourceTime: .zero)
-        let frames = SongMotion.frameCount(fps: fps)
-        let encoder = Encoder(writer: writer, input: input, adaptor: adaptor, fps: fps, frames: frames)
+        let encoder = Encoder(
+            writer: writer, input: input, adaptor: adaptor, fps: fps, frames: frames, width: width, height: height
+        )
 
-        let renderer = ImageRenderer(content: SongFrame(colours: colours, angle: 0))
+        let renderer = ImageRenderer(content: content(0))
         renderer.scale = 1
         do {
             for frame in 0 ..< frames {
                 if isCancelled() { throw Failure.cancelled }
-                renderer.content = SongFrame(colours: colours, angle: SongMotion.angle(frame: frame, fps: fps))
+                renderer.content = content(frame)
                 // Only described here; the drawing happens when the encoder
                 // draws it into its buffer, on its own thread.
                 guard let image = renderer.cgImage else { throw Failure.couldNotWrite }
@@ -135,16 +190,20 @@ enum SongVideoMaker {
         private let space = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
         private let fps: Int
         private let frames: Int
+        private let width: Int
+        private let height: Int
 
         init(
             writer: AVAssetWriter, input: AVAssetWriterInput, adaptor: AVAssetWriterInputPixelBufferAdaptor,
-            fps: Int, frames: Int
+            fps: Int, frames: Int, width: Int, height: Int
         ) {
             self.writer = writer
             self.input = input
             self.adaptor = adaptor
             self.fps = fps
             self.frames = frames
+            self.width = width
+            self.height = height
         }
 
         func append(_ image: CGImage, frame: Int, stillTo still: URL?) async throws {
@@ -175,8 +234,8 @@ enum SongVideoMaker {
             CVPixelBufferLockBaseAddress(buffer, [])
             guard let context = CGContext(
                 data: CVPixelBufferGetBaseAddress(buffer),
-                width: SongMotion.width,
-                height: SongMotion.height,
+                width: width,
+                height: height,
                 bitsPerComponent: 8,
                 bytesPerRow: CVPixelBufferGetBytesPerRow(buffer),
                 space: space,
@@ -185,7 +244,8 @@ enum SongVideoMaker {
                 CVPixelBufferUnlockBaseAddress(buffer, [])
                 throw Failure.couldNotWrite
             }
-            context.draw(image, in: CGRect(x: 0, y: 0, width: SongMotion.width, height: SongMotion.height))
+            context.clear(CGRect(x: 0, y: 0, width: width, height: height))
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
             if let still, let picture = context.makeImage() {
                 try Self.writeJPEG(picture, to: still)
             }

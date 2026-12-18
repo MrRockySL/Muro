@@ -101,18 +101,30 @@ public struct PlayerReport: Equatable, Sendable {
     /// Spotify plays adverts as tracks of their own. An advert changes
     /// nothing on screen.
     public var isAd: Bool
+    /// How far into the song it is, in seconds, when the app said so:
+    /// Spotify's notifications and both apps' scripts do; Apple Music's
+    /// notifications do not (`SongPosition`).
+    public var position: Double?
+    /// The song's length in seconds, for finding its words.
+    public var duration: Double?
 
-    public init(state: PlayerState, track: SongTrack?, isAd: Bool = false) {
+    public init(
+        state: PlayerState, track: SongTrack?, isAd: Bool = false,
+        position: Double? = nil, duration: Double? = nil
+    ) {
         self.state = state
         self.track = track
         self.isAd = isAd
+        self.position = position
+        self.duration = duration
     }
 }
 
 /// Reading what the apps say, from their notifications and from AppleScript.
 public enum PlayerReports {
     /// Spotify's `PlaybackStateChanged`: "Player State", "Track ID", "Name",
-    /// "Artist", "Album".
+    /// "Artist", "Album", "Playback Position" (seconds) and "Duration"
+    /// (milliseconds).
     public static func spotify(_ info: [AnyHashable: Any]) -> PlayerReport {
         let state = PlayerState(word: string(info["Player State"])) ?? .stopped
         let id = string(info["Track ID"])
@@ -122,10 +134,15 @@ public enum PlayerReports {
         let album = string(info["Album"])
         guard !id.isEmpty || !name.isEmpty else { return PlayerReport(state: state, track: nil) }
         let identity = id.isEmpty ? [name, artist, album].joined(separator: "|") : id
-        return PlayerReport(state: state, track: SongTrack(
-            player: .spotify, identity: identity, name: name, artist: artist, album: album,
-            spotifyID: id.isEmpty ? nil : id
-        ))
+        return PlayerReport(
+            state: state,
+            track: SongTrack(
+                player: .spotify, identity: identity, name: name, artist: artist, album: album,
+                spotifyID: id.isEmpty ? nil : id
+            ),
+            position: number(info["Playback Position"]),
+            duration: number(info["Duration"]).flatMap { $0 > 0 ? $0 / 1000 : nil }
+        )
     }
 
     /// Apple Music's `playerInfo`: "Player State", "Name", "Artist", "Album",
@@ -139,15 +156,20 @@ public enum PlayerReports {
         let persistent = string(info["PersistentID"])
         let identity = persistent.isEmpty ? [name, artist, album].joined(separator: "|") : persistent
         let store = string(info["Store URL"])
-        return PlayerReport(state: state, track: SongTrack(
-            player: .appleMusic, identity: identity, name: name, artist: artist, album: album,
-            storeURL: store.isEmpty ? nil : store
-        ))
+        return PlayerReport(
+            state: state,
+            track: SongTrack(
+                player: .appleMusic, identity: identity, name: name, artist: artist, album: album,
+                storeURL: store.isEmpty ? nil : store
+            ),
+            duration: number(info["Total Time"]).flatMap { $0 > 0 ? $0 / 1000 : nil }
+        )
     }
 
     /// What `SongScripts.stateScript` prints: the state on the first line,
-    /// then the song's id, name, artist, album and, from Spotify, its cover
-    /// link, one to a line.
+    /// then the song's id, name, artist, album, its cover link (Spotify's;
+    /// empty for Apple Music), how far into it it is and its length, both in
+    /// seconds, one to a line.
     public static func fromScript(_ output: String, player: MusicPlayer) -> PlayerReport? {
         var lines = output.components(separatedBy: "\n")
         while lines.last?.isEmpty == true { lines.removeLast() }
@@ -155,24 +177,49 @@ public enum PlayerReports {
         guard lines.count >= 5 else { return PlayerReport(state: state, track: nil) }
         let id = lines[1], name = lines[2], artist = lines[3], album = lines[4]
         let artwork = lines.count > 5 ? lines[5] : ""
+        let position = lines.count > 6 ? seconds(lines[6]) : nil
+        let duration = lines.count > 7 ? seconds(lines[7]).flatMap { $0 > 0 ? $0 : nil } : nil
         switch player {
         case .spotify:
             if id.hasPrefix("spotify:ad:") { return PlayerReport(state: state, track: nil, isAd: true) }
             guard !id.isEmpty || !name.isEmpty else { return PlayerReport(state: state, track: nil) }
-            return PlayerReport(state: state, track: SongTrack(
-                player: .spotify, identity: id.isEmpty ? [name, artist, album].joined(separator: "|") : id,
-                name: name, artist: artist, album: album,
-                spotifyID: id.isEmpty ? nil : id,
-                artworkURL: artwork.hasPrefix("https://") ? artwork : nil
-            ))
+            return PlayerReport(
+                state: state,
+                track: SongTrack(
+                    player: .spotify, identity: id.isEmpty ? [name, artist, album].joined(separator: "|") : id,
+                    name: name, artist: artist, album: album,
+                    spotifyID: id.isEmpty ? nil : id,
+                    artworkURL: artwork.hasPrefix("https://") ? artwork : nil
+                ),
+                position: position, duration: duration
+            )
         case .appleMusic:
             guard !name.isEmpty else { return PlayerReport(state: state, track: nil) }
             let persistent = notificationPersistentID(id)
-            return PlayerReport(state: state, track: SongTrack(
-                player: .appleMusic,
-                identity: persistent.isEmpty ? [name, artist, album].joined(separator: "|") : persistent,
-                name: name, artist: artist, album: album
-            ))
+            return PlayerReport(
+                state: state,
+                track: SongTrack(
+                    player: .appleMusic,
+                    identity: persistent.isEmpty ? [name, artist, album].joined(separator: "|") : persistent,
+                    name: name, artist: artist, album: album
+                ),
+                position: position, duration: duration
+            )
+        }
+    }
+
+    /// A number of seconds as AppleScript writes it, which follows the Mac's
+    /// own way of writing a decimal ("12,5" in many languages).
+    static func seconds(_ text: String) -> Double? {
+        Double(text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: "."))
+    }
+
+    /// A number from a notification, as a number or as text.
+    static func number(_ value: Any?) -> Double? {
+        switch value {
+        case let number as NSNumber: return number.doubleValue
+        case let text as String: return seconds(text)
+        default: return nil
         }
     }
 

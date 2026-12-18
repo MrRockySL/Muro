@@ -154,6 +154,15 @@ final class ActiveWallpaper: @unchecked Sendable {
     /// arriving late, or being taken away, lands the right way round.
     private var wantsStill = false
 
+    /// Match the Song's words over the song's video, for its Lyrics and Verse
+    /// looks (`SongLyricsShare`, written by Muro). On the root layer, which a
+    /// playlist step's new video shares, and carried to the step's surface.
+    /// Touched only on the lifecycle queue, where their timer runs.
+    var songWords: SongLyricsLayer?
+    /// Whether this surface's video plays, rather than being held on its
+    /// picture: the words show and move only while it does.
+    var songWordsPlay = false
+
     /// Whether there is a picture to fall back to right now.
     var hasStill: Bool { rootLayer.contents != nil }
 
@@ -222,7 +231,46 @@ final class ActiveWallpaper: @unchecked Sendable {
             fallback: frame ?? fallback
         )
         next.stagedIdentity = identity
+        next.songWords = songWords
+        next.songWordsPlay = songWordsPlay
         return next
+    }
+
+    /// The words of the song in this surface's video, or none. Only on the
+    /// lifecycle queue.
+    func showSongWords(_ entry: SongLyricsShare.Entry?, share: SongLyricsShare?) {
+        guard let entry, let share else {
+            if let leaving = songWords {
+                songWords = nil
+                leaving.remove()
+            }
+            return
+        }
+        let words: SongLyricsLayer
+        if let existing = songWords {
+            words = existing
+        } else {
+            words = SongLyricsLayer(queue: RendererState.lifecycleQueue)
+            words.layer.zPosition = 100
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            rootLayer.addSublayer(words.layer)
+            CATransaction.commit()
+            CATransaction.flush()
+            songWords = words
+        }
+        words.setSurface(rootLayer.bounds.size, scale: rootLayer.contentsScale)
+        words.show(entry.words, layout: entry.layout, finding: share.finding, missing: share.missing)
+        if let clock = share.clock, share.track == entry.track { words.setClock(clock) }
+        words.setActive(songWordsPlay)
+    }
+
+    /// The video plays or is held: the words with it.
+    func setSongWordsPlaying(_ plays: Bool) {
+        RendererState.lifecycleQueue.async { [self] in
+            songWordsPlay = plays
+            songWords?.setActive(plays)
+        }
     }
 
     /// The same picture in a different object, so assigning it counts as a
@@ -483,6 +531,7 @@ final class RendererState: @unchecked Sendable {
             let waiting = play && wallpaper.isHeld && hasNewerStagedStep(wallpaper)
             play && !waiting ? wallpaper.renderer.resume() : wallpaper.renderer.pause()
             wallpaper.setShowingStill(!play || waiting)
+            wallpaper.setSongWordsPlaying(play && !waiting)
         }
         Self.lifecycleQueue.async { RendererState.shared.revealHeldSteps() }
     }
@@ -767,7 +816,10 @@ final class RendererState: @unchecked Sendable {
         let play = fresh.isScreenSaverSurface ? shouldScreenSaverPlay() : shouldPlayNow()
         play ? fresh.renderer.resume() : fresh.renderer.pause()
         fresh.setShowingStill(!play)
+        fresh.setSongWordsPlaying(play)
         if fresh.drawsStill { fresh.setStill(DesktopStill.current(displayID: fresh.displayID)) }
+        // The new step may be a song with words, or no song at all.
+        updateSongWords()
         // The old video goes last, on top of the new one, so the new one is
         // what shows through it.
         let fades = play && ready
@@ -777,5 +829,28 @@ final class RendererState: @unchecked Sendable {
                 + "\(fresh.isScreenSaverSurface ? "saver" : "lock") \(play ? "playing" : "held")"
                 + (play && !fades ? " without a fade" : "")
         )
+    }
+
+    // MARK: - Match the Song's words
+
+    /// Each surface shows the words of the song file it plays, when Muro
+    /// wrote words for that very file (`SongLyricsShare`), and none
+    /// otherwise: a playlist step, a live wallpaper set by hand, or a song
+    /// in a look without words. Read again whenever Muro says the words or
+    /// how far into the song it is changed, and when a surface or a step
+    /// arrives.
+    func updateSongWords() {
+        Self.lifecycleQueue.async { [self] in
+            let url = FileManager.default.homeDirectoryForCurrentUser
+                .appendingPathComponent("Documents", isDirectory: true)
+                .appendingPathComponent(SongLyricsShare.fileName)
+            let share = (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode(SongLyricsShare.self, from: $0) }
+            forEachWallpaper { wallpaper in
+                let entry = wallpaper.stagedIdentity.flatMap { identity in
+                    share?.entry(for: SongLyricsShare.Video(inode: identity.inode, size: identity.size))
+                }
+                wallpaper.showSongWords(entry, share: share)
+            }
+        }
     }
 }

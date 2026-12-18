@@ -1616,6 +1616,38 @@ final class LockScreenService {
         )
     }
 
+    /// The file the lock screen or the screen saver plays for a role's fixed
+    /// id (`LockScreenRotation`), as the extension tells one file from
+    /// another: its inode and size. Match the Song's words go over that
+    /// file only.
+    static func stagedRotationVideo(role: AppleWallpaperStore.Surface) -> SongLyricsShare.Video? {
+        let url = stagedVideoURL(id: LockScreenRotation.fixedID(for: role))
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
+              let inode = attributes[.systemFileNumber] as? Int,
+              let size = attributes[.size] as? Int
+        else { return nil }
+        return SongLyricsShare.Video(inode: inode, size: size)
+    }
+
+    /// Tells the extension the song's words and how far into the song it is
+    /// (`SongLyricsShare`).
+    static func writeSongShare(_ share: SongLyricsShare) {
+        do {
+            try FileManager.default.createDirectory(at: extensionDocumentsURL, withIntermediateDirectories: true)
+            let data = try JSONEncoder().encode(share)
+            try data.write(to: extensionDocumentsURL.appendingPathComponent(SongLyricsShare.fileName), options: .atomic)
+        } catch {
+            return
+        }
+        CFNotificationCenterPostNotification(
+            CFNotificationCenterGetDarwinNotifyCenter(),
+            .init(SongLyricsShare.notification as CFString),
+            nil,
+            nil,
+            true
+        )
+    }
+
     private static func notifyLibraryChanged() {
         let center = CFNotificationCenterGetDarwinNotifyCenter()
         CFNotificationCenterPostNotification(

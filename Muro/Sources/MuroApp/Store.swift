@@ -1683,12 +1683,21 @@ final class AppStore: ObservableObject {
     /// Plays the resting wallpapers again. Set by the app delegate, which
     /// owns the engine.
     var replayDesktop: (() -> Void)?
-    /// Shows a song's video on every display (Match the Song), or nil for
-    /// each display's own live wallpaper. Set by the app delegate too.
-    var showSongVideo: ((URL?) -> Void)?
-    /// The song last put on the lock screen and the screen saver, by place.
-    /// See "Match the Song" at the end of this file.
+    /// Shows a song's video on every display (Match the Song), with the
+    /// videos made for other screen shapes, or nil for each display's own
+    /// live wallpaper. Set by the app delegate too.
+    var showSongVideo: ((URL?, [SongLookSize: URL]) -> Void)?
+    /// Shows the words of Lyrics and Verse over the song's video on every
+    /// display, or nil for none. Set by the app delegate too.
+    var showSongWords: ((SongLyricsOverlay?) -> Void)?
+    /// The song last put on the lock screen and the screen saver, by place,
+    /// and the one whose file is there now. See "Match the Song" at the end
+    /// of this file.
     private var songShownOn: [SchedulePlace: String] = [:]
+    private var songStagedOn: [SchedulePlace: String] = [:]
+    /// What the wallpaper extension was last told about the song's words.
+    private var lastSongShare: SongLyricsShare?
+    private var songLinkedCache: (value: Bool, at: Date)?
     /// Muro is quitting, so the desktop picture is the person's own live
     /// wallpaper's again, not the song's.
     private var songLeaving = false
@@ -2451,7 +2460,7 @@ final class AppStore: ObservableObject {
             lockScreenDisplays: lockScreenOwnedDisplays,
             muroLockScreens: holding,
             ownPictures: ownPictureFiles(holding: holding),
-            song: songLeaving ? nil : songOnScreen?.still
+            song: songLeaving ? nil : songOnScreen?.places[.desktop]?.still
         )
     }
 
@@ -4234,11 +4243,14 @@ final class AppStore: ObservableObject {
 
 // MARK: - Match the Song (6.4)
 
-/// What goes on screen for a song (see `SongMatching`): its video on every
-/// display, through the engine; the first frame of it as every desktop
-/// picture; and, with its lock screen switch on, its video on the lock
-/// screen and the screen saver, through the same fixed ids a playlist there
-/// uses. And what comes back when it goes.
+/// What goes on screen for a song (see `SongMatching`): on the desktop its
+/// video on every display, through the engine, and the first frame of it as
+/// every desktop picture; on the lock screen and the screen saver, with their
+/// switches on, their own video of it, through the same fixed ids a playlist
+/// there uses. Each place in its own look; the words of Lyrics and Verse
+/// drawn over their video, by the engine on the desktop and by the wallpaper
+/// extension on the lock screen and the screen saver. And what comes back
+/// when it goes.
 ///
 /// On the desktop nothing of the person's own is touched: the song covers it
 /// in the engine alone, so a playlist there goes on underneath and is what
@@ -4248,12 +4260,15 @@ final class AppStore: ObservableObject {
 /// playlist or automation running there is held while the song shows, and
 /// picks up where it is when the song goes.
 ///
-/// Whatever the person picks by hand for a place a song is on wins (`songGivesWay`).
+/// Whatever the person picks by hand for a place a song is on wins
+/// (`songGivesWay`): Match the Song turns off there, and only there.
 extension AppStore {
     /// Once, at launch, by the app delegate, after the engine is wired.
     func startSongMatching() {
         let songs = SongMatching.shared
         songs.onChange = { [weak self] in self?.songChanged() }
+        songs.onWords = { [weak self] in self?.songWordsChanged() }
+        songs.placesPossible = { [weak self] in self?.songPlacesPossible ?? [.desktop] }
         songs.start()
         // A song a Muro that quit or crashed left on the lock screen goes now,
         // unless the music is still playing: the apps get a few seconds to
@@ -4275,7 +4290,7 @@ extension AppStore {
         reconcileDesktopStills()
     }
 
-    /// The song whose colours are on screen, if any.
+    /// The song on screen, if any.
     var songOnScreen: SongMatching.Showing? {
         let songs = SongMatching.shared
         return songs.isOn ? songs.showing : nil
@@ -4291,28 +4306,68 @@ extension AppStore {
         SongMatching.shared.setOn(on)
     }
 
+    /// A place's switch in Settings, lifting a pause the same way.
+    func setSongPlace(_ place: SongPlace, on: Bool) {
+        if on, isPaused {
+            config.paused = false
+            saveConfig()
+        }
+        SongMatching.shared.setPlace(place, on: on)
+    }
+
+    /// A look put on a place from the Looks panel, which turns the place on,
+    /// lifting a pause the same way.
+    func setSongLook(_ look: SongLook, for place: SongPlace) {
+        if isPaused {
+            config.paused = false
+            saveConfig()
+        }
+        SongMatching.shared.setLook(look, for: place)
+    }
+
+    /// Where macOS keeps the screen saver on the lock screen's key (a
+    /// `linked` node), they are one place, which shows the lock screen's
+    /// look. Read from macOS's file at most every ten seconds.
+    var songSaverFollowsLockScreen: Bool {
+        if let cached = songLinkedCache, Date().timeIntervalSince(cached.at) < 10 { return cached.value }
+        let linked = lockScreen.lockAndSaverAreLinked
+        songLinkedCache = (linked, Date())
+        return linked
+    }
+
+    /// The places this Mac can show a song on.
+    var songPlacesPossible: Set<SongPlace> {
+        var places: Set<SongPlace> = [.desktop]
+        if lockScreenAvailable {
+            places.insert(.lockScreen)
+            if !songSaverFollowsLockScreen { places.insert(.screenSaver) }
+        }
+        return places
+    }
+
     /// Makes the screens show what `SongMatching` says.
     func songChanged() {
         let showing = songOnScreen
-        showSongVideo?(showing?.playing)
+        showSongVideo?(showing?.places[.desktop]?.playing, (showing?.desktopShapes ?? [:]).mapValues(\.playing))
         reconcileDesktopStills()
         let wanted = showing == nil ? [] : songPlaces
         for place in [SchedulePlace.lockScreen, .screenSaver] where !wanted.contains(place) && songHolds(place) {
             releaseSong(on: place)
         }
-        // The lock screen and the screen saver wait for the full loop: they
-        // keep the file they are given, and the quick video goes once the
-        // loop is made. Until then they keep what they had.
-        if let showing, showing.isMade, !wanted.isEmpty { queueSongSteps(showing, on: wanted) }
+        // The lock screen and the screen saver wait for their full loop:
+        // they keep the file they are given. Until then they keep what they
+        // had.
+        if let showing, !wanted.isEmpty { queueSongSteps(showing, on: wanted) }
+        songWordsChanged()
         objectWillChange.send()
     }
 
-    /// The places besides the desktop a song goes on: none without the lock
-    /// screen switch, and one where macOS keeps the lock screen and the
-    /// screen saver on one key.
+    /// The places besides the desktop a song goes on: the lock screen and the
+    /// screen saver with their switches on, and only the lock screen where
+    /// macOS keeps the two on one key.
     private var songPlaces: [SchedulePlace] {
-        guard SongMatching.shared.onLockScreen, lockScreenAvailable else { return [] }
-        return lockScreen.lockAndSaverAreLinked ? [.lockScreen] : [.lockScreen, .screenSaver]
+        let wanted = SongMatching.shared.placesWanted
+        return [SchedulePlace.lockScreen, .screenSaver].filter { wanted.contains(SongPlace($0)) }
     }
 
     private func songBeforeKey(_ place: SchedulePlace) -> String { "songBefore." + place.rawValue }
@@ -4336,40 +4391,46 @@ extension AppStore {
     }
 
     private func queueSongSteps(_ showing: SongMatching.Showing, on places: [SchedulePlace]) {
-        let todo = places.filter { songShownOn[$0] != showing.key }
+        let todo: [(SchedulePlace, SongMatching.PlaceVideo)] = places.compactMap { place in
+            guard let video = showing.places[SongPlace(place)], video.isMade, songShownOn[place] != video.key
+            else { return nil }
+            return (place, video)
+        }
         guard !todo.isEmpty else { return }
         // Marked at once, so a second call before the step runs adds none.
-        for place in todo { songShownOn[place] = showing.key }
+        for (place, video) in todo { songShownOn[place] = video.key }
         let previous = placeSteps
         placeSteps = Task { [weak self] in
             await previous?.value
             guard let self else { return }
-            for place in todo {
-                // A newer song, none, or the switch turned off since.
-                guard self.songShownOn[place] == showing.key,
-                      self.songOnScreen?.key == showing.key,
+            for (place, video) in todo {
+                // A newer song or look, none, or the switch turned off since.
+                guard self.songShownOn[place] == video.key,
+                      self.songOnScreen?.places[SongPlace(place)]?.key == video.key,
                       self.songPlaces.contains(place)
                 else { continue }
-                await self.performSongStep(showing, on: place)
+                await self.performSongStep(video, track: showing.track, on: place)
             }
         }
     }
 
     /// One song on the lock screen or the screen saver, as
     /// `performScheduledStep` puts a playlist's step there.
-    private func performSongStep(_ showing: SongMatching.Showing, on place: SchedulePlace) async {
+    private func performSongStep(
+        _ video: SongMatching.PlaceVideo, track: SongTrack, on place: SchedulePlace
+    ) async {
         guard lockScreenAvailable, await lockScreenIsFree(within: 60),
-              FileManager.default.fileExists(atPath: showing.video.path),
-              FileManager.default.fileExists(atPath: showing.still.path)
+              FileManager.default.fileExists(atPath: video.video.path),
+              FileManager.default.fileExists(atPath: video.still.path)
         else {
-            if songShownOn[place] == showing.key { songShownOn[place] = nil }
+            if songShownOn[place] == video.key { songShownOn[place] = nil }
             return
         }
         // Asked again after the wait: the song may have gone, or changed,
         // while another lock screen was being set. From here to remembering
         // what was there nothing waits, so a song leaving now finds it
         // remembered and puts it back after this step.
-        guard songShownOn[place] == showing.key, songOnScreen?.key == showing.key,
+        guard songShownOn[place] == video.key, songOnScreen?.places[SongPlace(place)]?.key == video.key,
               songPlaces.contains(place)
         else { return }
         let role: AppleWallpaperStore.Surface = place == .screenSaver ? .screenSaver : .desktop
@@ -4388,20 +4449,25 @@ extension AppStore {
         defer { if role == .desktop { lockScreensArrived() } }
         do {
             let outcome = try await lockScreen.showInRotation(
-                entry: showing.entry,
-                videoURL: showing.video,
-                thumbnailURL: showing.still,
+                entry: video.entry(for: track),
+                videoURL: video.video,
+                thumbnailURL: video.still,
                 role: role,
                 connectedDisplays: knownDisplayIDs
             )
             if outcome == .needsSystemSettings { lockScreenNeedsSystemSettings = true }
+            songStagedOn[place] = video.key
+            songWordsChanged()
             objectWillChange.send()
         } catch {
-            if songShownOn[place] == showing.key { songShownOn[place] = nil }
+            if songShownOn[place] == video.key { songShownOn[place] = nil }
             applyError = error.localizedDescription
-            // The next song would fail the same way: the lock screen part
-            // turns off, and what was there comes back.
-            SongMatching.shared.setOnLockScreen(false)
+            // The next song would fail the same way: the place turns off,
+            // with the one macOS keeps on its key, and what was there comes
+            // back.
+            var off = [SongPlace(place)]
+            if lockScreen.lockAndSaverAreLinked { off.append(SongPlace(partner(of: place))) }
+            SongMatching.shared.turnOff(off)
         }
     }
 
@@ -4410,6 +4476,7 @@ extension AppStore {
     /// back.
     private func releaseSong(on place: SchedulePlace) {
         songShownOn[place] = nil
+        songStagedOn[place] = nil
         var resumed = false
         for other in [place, partner(of: place)] {
             // The other place only where macOS keeps both on one key.
@@ -4435,6 +4502,7 @@ extension AppStore {
         if lockScreen.lockAndSaverAreLinked { places.append(partner(of: place)) }
         for other in places {
             songShownOn[other] = nil
+            songStagedOn[other] = nil
             defaults.removeObject(forKey: songBeforeKey(other))
             defaults.removeObject(forKey: songSuspendedKey(other))
         }
@@ -4442,19 +4510,20 @@ extension AppStore {
 
     /// A live wallpaper, a playlist or an automation chosen by hand for a
     /// place a song is on wins, as in Wallper: Match the Song turns off
-    /// there. Picked for the desktop, all of it turns off; for the lock
-    /// screen or the screen saver alone, its lock screen switch. A place the
-    /// pick covers is not put back, since the pick goes there.
+    /// there, and only there. A place the pick covers is not put back, since
+    /// the pick goes there.
     private func songGivesWay(to covered: [SchedulePlace]) {
         let songs = SongMatching.shared
         guard songOnScreen != nil else { return }
         let lockPlaces = covered.filter { songCovers($0) }
         for place in lockPlaces { forgetSong(on: place) }
-        if covered.contains(.desktop) {
-            songs.setOn(false)
-        } else if !lockPlaces.isEmpty {
-            songs.setOnLockScreen(false)
+        var off: [SongPlace] = []
+        if covered.contains(.desktop), songs.isOn(.desktop) { off.append(.desktop) }
+        for place in lockPlaces {
+            off.append(SongPlace(place))
+            if lockScreen.lockAndSaverAreLinked { off.append(SongPlace(partner(of: place))) }
         }
+        if !off.isEmpty { songs.turnOff(off) }
     }
 
     /// A playlist or an automation started by hand where a song is: the song
@@ -4490,6 +4559,78 @@ extension AppStore {
         }
         forgetBefore([place])
         defaults.removeObject(forKey: songSuspendedKey(place))
+    }
+
+    // MARK: The words
+
+    /// The words of Lyrics and Verse, where a place shows one: on the desktop
+    /// through the engine, on the lock screen and the screen saver through
+    /// the wallpaper extension (`SongLyricsShare`). Words that are not of the
+    /// song in the video are never shown over it.
+    func songWordsChanged() {
+        let songs = SongMatching.shared
+        let showing = songOnScreen
+        var desktop: SongLyricsOverlay?
+        if let showing, let video = showing.places[.desktop] {
+            desktop = songOverlay(video, track: showing.track, songs: songs)
+            // Screens of another shape play a video made for it, with the
+            // words placed for it.
+            for (shape, other) in showing.desktopShapes {
+                desktop?.shapes[shape] = SongLyricsLayout.of(other.look, aspect: other.size.aspect, variant: other.variant)
+            }
+        }
+        showSongWords?(desktop)
+        writeSongShare(showing, songs: songs)
+    }
+
+    private func songOverlay(
+        _ video: SongMatching.PlaceVideo, track: SongTrack, songs: SongMatching
+    ) -> SongLyricsOverlay? {
+        guard video.look.showsWords,
+              let layout = SongLyricsLayout.of(video.look, aspect: video.size.aspect, variant: video.variant)
+        else { return nil }
+        let identity = track.cacheIdentity
+        let words = songs.wordsTrack == identity ? (songs.words ?? .finding) : .finding
+        return SongLyricsOverlay(
+            words: words, layout: layout, clock: songs.clockTrack == identity ? songs.clock : nil,
+            finding: L("Finding the words…"), missing: L("No words found for this song")
+        )
+    }
+
+    private func writeSongShare(_ showing: SongMatching.Showing?, songs: SongMatching) {
+        guard lockScreenAvailable else { return }
+        var entries: [SongLyricsShare.Entry] = []
+        if let showing {
+            for place in songPlaces {
+                guard let video = showing.places[SongPlace(place)], songStagedOn[place] == video.key,
+                      let overlay = songOverlay(video, track: showing.track, songs: songs),
+                      let staged = LockScreenService.stagedRotationVideo(role: place == .screenSaver ? .screenSaver : .desktop)
+                else { continue }
+                entries.append(SongLyricsShare.Entry(
+                    track: showing.track.cacheIdentity, video: staged, layout: overlay.layout, words: overlay.words
+                ))
+            }
+        }
+        let share = SongLyricsShare(
+            track: songs.clockTrack, clock: songs.clock, entries: entries,
+            finding: L("Finding the words…"), missing: L("No words found for this song")
+        )
+        // Nothing to say, and nothing said since: no file, no wake-up. The
+        // first one is always written, over any a Muro before this left.
+        if entries.isEmpty, let last = lastSongShare, last.entries.isEmpty { return }
+        guard share != lastSongShare else { return }
+        lastSongShare = share
+        LockScreenService.writeSongShare(share)
+    }
+}
+
+extension SongPlace {
+    init(_ place: SchedulePlace) {
+        switch place {
+        case .desktop: self = .desktop
+        case .lockScreen: self = .lockScreen
+        case .screenSaver: self = .screenSaver
+        }
     }
 }
 

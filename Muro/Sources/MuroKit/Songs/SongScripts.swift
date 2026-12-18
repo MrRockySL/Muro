@@ -29,9 +29,11 @@ public enum SongScripts {
         case failed(Int)
     }
 
-    /// Prints the state, then the song's id, name, artist, album and, from
-    /// Spotify, its cover link, one to a line (`PlayerReports.fromScript`).
-    /// Prints nothing when the app is not running.
+    /// Prints the state, then the song's id, name, artist, album, from
+    /// Spotify its cover link (an empty line from Apple Music), how far into
+    /// the song it is and its length, one to a line
+    /// (`PlayerReports.fromScript`). Prints nothing when the app is not
+    /// running.
     public static func stateScript(_ player: MusicPlayer) -> String {
         switch player {
         case .spotify:
@@ -41,7 +43,7 @@ public enum SongScripts {
                     set s to (player state as string)
                     try
                         set t to current track
-                        return s & linefeed & (id of t) & linefeed & (name of t) & linefeed & (artist of t) & linefeed & (album of t) & linefeed & (artwork url of t)
+                        return s & linefeed & (id of t) & linefeed & (name of t) & linefeed & (artist of t) & linefeed & (album of t) & linefeed & (artwork url of t) & linefeed & (player position as string) & linefeed & (((duration of t) / 1000) as string)
                     on error
                         return s
                     end try
@@ -57,7 +59,7 @@ public enum SongScripts {
                     if s is "stopped" then return s
                     try
                         set t to current track
-                        return s & linefeed & (persistent ID of t) & linefeed & (name of t) & linefeed & (artist of t) & linefeed & (album of t)
+                        return s & linefeed & (persistent ID of t) & linefeed & (name of t) & linefeed & (artist of t) & linefeed & (album of t) & linefeed & "" & linefeed & (player position as string) & linefeed & ((duration of t) as string)
                     on error
                         return s
                     end try
@@ -191,5 +193,53 @@ public enum SongScripts {
             address, AEEventClass(typeWildCard), AEEventID(typeWildCard), false
         )
         return status == noErr
+    }
+}
+
+/// How far into the song the app is, asked with one Apple Event from inside
+/// Muro, not a script run in a process of its own: it costs about a
+/// millisecond, so the words can be kept in time with a seek. Apple Music's
+/// notifications never say how far into the song it is; Spotify's do, but
+/// not on every seek. Asked only where the person already allowed Muro to
+/// control the app (`SongScripts.isAllowed`), so macOS never asks because of
+/// it, and never on the main thread: an app that is busy can take its time
+/// to answer.
+public enum SongPosition {
+    /// The app's `player position` (code `pPos` in both apps), in seconds,
+    /// or nil if it did not answer within a second.
+    public static func ask(_ player: MusicPlayer) async -> Double? {
+        await withCheckedContinuation { (done: CheckedContinuation<Double?, Never>) in
+            DispatchQueue.global(qos: .utility).async {
+                done.resume(returning: askNow(player))
+            }
+        }
+    }
+
+    static func askNow(_ player: MusicPlayer) -> Double? {
+        let target = NSAppleEventDescriptor(bundleIdentifier: player.bundleID)
+        let event = NSAppleEventDescriptor(
+            eventClass: AEEventClass(kAECoreSuite), eventID: AEEventID(kAEGetData),
+            targetDescriptor: target, returnID: AEReturnID(kAutoGenerateReturnID),
+            transactionID: AETransactionID(kAnyTransactionID)
+        )
+        // "player position of application": a property of the app itself.
+        let specifier = NSAppleEventDescriptor.record()
+        specifier.setDescriptor(NSAppleEventDescriptor(typeCode: DescType(typeProperty)), forKeyword: AEKeyword(keyAEDesiredClass))
+        specifier.setDescriptor(NSAppleEventDescriptor(enumCode: OSType(formPropertyID)), forKeyword: AEKeyword(keyAEKeyForm))
+        specifier.setDescriptor(NSAppleEventDescriptor(typeCode: code("pPos")), forKeyword: AEKeyword(keyAEKeyData))
+        specifier.setDescriptor(NSAppleEventDescriptor.null(), forKeyword: AEKeyword(keyAEContainer))
+        guard let object = specifier.coerce(toDescriptorType: DescType(typeObjectSpecifier)) else { return nil }
+        event.setParam(object, forKeyword: AEKeyword(keyDirectObject))
+        guard let reply = try? event.sendEvent(options: [.waitForReply, .neverInteract], timeout: 1),
+              let value = reply.paramDescriptor(forKeyword: AEKeyword(keyDirectObject))
+        else { return nil }
+        if let number = value.coerce(toDescriptorType: DescType(typeIEEE64BitFloatingPoint)) {
+            return number.doubleValue
+        }
+        return Double(value.stringValue?.replacingOccurrences(of: ",", with: ".") ?? "")
+    }
+
+    private static func code(_ text: String) -> OSType {
+        text.utf8.reduce(0) { ($0 << 8) | OSType($1) }
     }
 }

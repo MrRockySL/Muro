@@ -298,12 +298,13 @@ struct SettingsView: View {
                 }
 
                 // Match the Song (6.4), Wallper's Media Sync in Muro: off
-                // until turned on here, then each music app with its own
-                // switch, and the lock screen with one of its own.
+                // until turned on here. Then the desktop, the lock screen and
+                // the screen saver each have their own switch and their own
+                // look, and each music app has its own switch.
                 section(L("MUSIC")) {
                     row(icon: .music, title: L("Match the Song"),
                         subtitle: SongMatching.isSupported
-                            ? L("Live wallpapers take the colors of the song playing")
+                            ? L("Live wallpapers follow the song playing")
                             : L("Needs macOS 15 or later")) {
                         Toggle("", isOn: Binding(
                             get: { songs.isOn },
@@ -313,6 +314,13 @@ struct SettingsView: View {
                         .disabled(!SongMatching.isSupported)
                     }
                     if songs.isOn {
+                        songPlaceRow(.desktop)
+                        if store.lockScreenAvailable {
+                            songPlaceRow(.lockScreen)
+                            songPlaceRow(.screenSaver)
+                        }
+                        divider
+                            .padding(.bottom, 8)
                         subRow(title: MusicPlayer.appleMusic.name,
                                subtitle: L("Songs played in %@", MusicPlayer.appleMusic.name)) {
                             Toggle("", isOn: Binding(
@@ -331,17 +339,19 @@ struct SettingsView: View {
                                 .toggleStyle(MuroSwitchStyle()).tint(Color.muroSwitch).labelsHidden()
                             }
                         }
-                        if store.lockScreenAvailable {
-                            subRow(title: L("Lock Screen and Screen Saver"),
-                                   subtitle: L("Songs show there too")) {
-                                Toggle("", isOn: Binding(
-                                    get: { songs.onLockScreen },
-                                    set: { songs.setOnLockScreen($0) }
-                                ))
-                                .toggleStyle(MuroSwitchStyle()).tint(Color.muroSwitch).labelsHidden()
-                            }
-                        }
                     }
+                }
+                .task(id: songs.isOn) {
+                    // The pictures on the look buttons need the song drawn.
+                    if songs.isOn { songs.showArt() }
+                }
+                if songs.isOn {
+                    Text(L("Each place has its own switch and its own look. Click a look to change it."))
+                        .font(.system(size: 11))
+                        .foregroundStyle(Color.muroSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 10)
+                        .padding(.leading, 2)
                 }
 
                 section(L("ENERGY")) {
@@ -753,6 +763,72 @@ struct SettingsView: View {
             .fill(Color.sysSeparator)
             .frame(height: 0.5)
             .padding(.leading, 58)
+    }
+
+    /// Match the Song's place: what it is, the look it shows (a picture of
+    /// it and its name, which opens the Looks panel on this place), and its
+    /// own switch. Where macOS keeps the screen saver on the lock screen's
+    /// key, the screen saver shows the lock screen's look and has no switch
+    /// of its own.
+    private func songPlaceRow(_ place: SongPlace) -> some View {
+        let follows = place == .screenSaver && store.songSaverFollowsLockScreen
+        let shownPlace: SongPlace = follows ? .lockScreen : place
+        let on = songs.isOn(shownPlace)
+        let look = songs.look(shownPlace)
+        return HStack(spacing: 12) {
+            Image(systemName: place.symbol)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(SettingsIcon.replay.glyph(for: Appearance.shared.look))
+                .frame(width: 30, height: 30)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(place.name)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Color.muroInk)
+                Text(follows ? L("Same as the lock screen on this Mac") : place.detail)
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color.muroSecondary)
+            }
+            Spacer()
+            HStack(spacing: 12) {
+                Button { LooksPanel.shared.open(for: shownPlace) } label: {
+                    HStack(spacing: 9) {
+                        SongLookThumbnail(look: look, place: shownPlace)
+                            .frame(width: 64, height: 40)
+                            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    .strokeBorder(Color.muroInk.opacity(0.15), lineWidth: 1)
+                            )
+                        Text(look.name)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Color.muroInk.opacity(0.9))
+                            .lineLimit(1)
+                            .frame(minWidth: 50, alignment: .leading)
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 10.5, weight: .semibold))
+                            .foregroundStyle(Color.muroSecondary)
+                    }
+                    .padding(.leading, 5)
+                    .padding(.trailing, 10)
+                    .padding(.vertical, 5)
+                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.sysControlFill))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .opacity(on ? 1 : 0.45)
+                Toggle("", isOn: Binding(
+                    get: { on },
+                    set: { store.setSongPlace(shownPlace, on: $0) }
+                ))
+                .toggleStyle(MuroSwitchStyle()).tint(Color.muroSwitch).labelsHidden()
+                .disabled(follows)
+                .opacity(follows ? 0.45 : 1)
+            }
+            .fixedSize()
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 4)
+        .padding(.bottom, 12)
     }
 
     /// A setting that only changes the row above it. Placed straight after

@@ -31,7 +31,8 @@ final class MuroAppDelegate: NSObject, NSApplicationDelegate {
         Self.applyActivationPolicy()
         engine.onRestingChange = { resting in AppStore.shared.desktopResting = resting }
         AppStore.shared.replayDesktop = { [weak self] in self?.engine.replayAll() }
-        AppStore.shared.showSongVideo = { [weak self] video in self?.engine.songVideo = video }
+        AppStore.shared.showSongVideo = { [weak self] video, shapes in self?.engine.setSongVideo(video, shapes: shapes) }
+        AppStore.shared.showSongWords = { [weak self] words in self?.engine.songLyrics = words }
         engine.start()
         AppStore.shared.startSongMatching()
         statusBar = StatusBarController(store: AppStore.shared)
@@ -292,7 +293,8 @@ struct MuroApp: App {
         // shown, and a launch at login never shows one. See `WindowOpener`.
         let _ = WindowOpener.shared.install(
             gallery: { openWindow(id: "main") },
-            settings: { openWindow(id: "settings") }
+            settings: { openWindow(id: "settings") },
+            looks: { openWindow(id: "looks") }
         )
 
         Window(MuroWindow.gallery, id: "main") {
@@ -326,6 +328,16 @@ struct MuroApp: App {
                 .environmentObject(store)
                 .muroColorScheme()
                 .onAppear { makeMinimiseHideTheWindow(titled: MuroWindow.settings) }
+        }
+        .windowResizability(.contentSize)
+        .windowStyle(.hiddenTitleBar)
+
+        // Match the Song's looks (6.4), opened from Settings.
+        Window(MuroWindow.looks, id: "looks") {
+            LooksWindowContent()
+                .environmentObject(store)
+                .muroColorScheme()
+                .onAppear { makeMinimiseHideTheWindow(titled: MuroWindow.looks) }
         }
         .windowResizability(.contentSize)
         .windowStyle(.hiddenTitleBar)
