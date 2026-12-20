@@ -1,5 +1,6 @@
 import AppKit
 import MuroKit
+import os
 
 /// Match the Song (6.4): while Apple Music or Spotify plays, the desktop, the
 /// lock screen and the screen saver each show the song in a look of their own
@@ -41,6 +42,8 @@ final class SongMatching: ObservableObject {
         static let screenSaver = "songMatch.place.screenSaver"
         static let appleMusic = "songMatch.appleMusic"
         static let spotify = "songMatch.spotify"
+        /// How fast this Mac makes a song's video (`SongMakingSpeed`).
+        static let makingSpeed = "songMatch.makingSpeed"
 
         static func on(_ place: SongPlace) -> String {
             switch place {
@@ -161,6 +164,10 @@ final class SongMatching: ObservableObject {
     /// keeps the screen saver on the lock screen's key, it shows the lock
     /// screen's look. Set by `AppStore`.
     var placesPossible: (() -> Set<SongPlace>)?
+    /// How far into its loop the song's video on the desktop is, nil with
+    /// none there: a new quick video starts there. Set at launch, from the
+    /// engine.
+    var desktopTime: (() -> TimeInterval?)?
 
     /// The Looks panel is open: the song's words and the covers of the
     /// Cover Wall are kept ready for its previews.
@@ -185,6 +192,9 @@ final class SongMatching: ObservableObject {
     /// by `SongTrack.cacheIdentity`.
     private var clocks: [String: SongClock] = [:]
     private var durations: [String: Double] = [:]
+    /// How fast this Mac makes a song's video, learned from each one made,
+    /// so a quick video lasts as long as its loop's making and no longer.
+    private var speed: SongMakingSpeed
 
     private init() {
         defaults.register(defaults: [
@@ -208,6 +218,8 @@ final class SongMatching: ObservableObject {
         if defaults.bool(forKey: Key.spotify) { players.insert(.spotify) }
         listensTo = players
         follower = SongFollower(allowed: players)
+        speed = defaults.data(forKey: Key.makingSpeed)
+            .flatMap { try? JSONDecoder().decode(SongMakingSpeed.self, from: $0) } ?? .assumed
     }
 
     /// Once, at launch, after `AppStore` has set `onChange`. Asks the apps
@@ -578,20 +590,25 @@ final class SongMatching: ObservableObject {
 
     private func store(for look: SongLook) -> SongCache { look == .colors ? cache : lookCache }
 
-    private func placeVideo(_ plan: Plan, playing quick: Bool) -> PlaceVideo {
+    /// A place's video of `plan`: its full loop, or `quick` while the loop
+    /// is being made.
+    private func placeVideo(_ plan: Plan, quick: URL? = nil) -> PlaceVideo {
         let files = store(for: plan.look)
         let video = files.video(for: plan.key)
-        let fps = plan.look == .colors ? SongMotion.framesPerSecond : plan.look.framesPerSecond
         return PlaceVideo(
             look: plan.look, variant: plan.variant, key: plan.key, video: video, still: files.still(for: plan.key),
-            playing: quick ? files.quickVideo(for: plan.key) : video,
-            size: plan.size, fps: fps, seconds: plan.look.loopSeconds
+            playing: quick ?? video,
+            size: plan.size, fps: Self.fps(of: plan), seconds: plan.look.loopSeconds
         )
     }
 
+    private static func fps(of plan: Plan) -> Int {
+        plan.look == .colors ? SongMotion.framesPerSecond : plan.look.framesPerSecond
+    }
+
     /// The song's cover and colours, then each place's video, made once:
-    /// the desktop's first (a quick one in about a second, then the full
-    /// loop), then the lock screen's and the screen saver's.
+    /// the desktop's first (a quick one within about a second, then the
+    /// full loop), then the lock screen's and the screen saver's.
     private func prepare(_ track: SongTrack, token: Int) async {
         guard #available(macOS 15, *) else { return }
         let identity = track.cacheIdentity
@@ -645,35 +662,44 @@ final class SongMatching: ObservableObject {
         var shown = showing?.track.cacheIdentity == identity ? showing! : Showing(track: track, places: [:])
         shown.places = shown.places.filter { plans[$0.key] != nil }
         for (place, plan) in plans where shown.places[place]?.key != plan.key || shown.places[place]?.isMade != true {
-            if store(for: plan.look).has(plan.key) { shown.places[place] = placeVideo(plan, playing: false) }
+            if store(for: plan.look).has(plan.key) { shown.places[place] = placeVideo(plan) }
         }
         shown.desktopShapes = shown.desktopShapes.filter { shapePlans[$0.key]?.key == $0.value.key }
         for (shape, plan) in shapePlans where shown.desktopShapes[shape] == nil && store(for: plan.look).has(plan.key) {
-            shown.desktopShapes[shape] = placeVideo(plan, playing: false)
+            shown.desktopShapes[shape] = placeVideo(plan)
         }
         let desktopDone = plans[.desktop] == nil || shown.places[.desktop]?.key == plans[.desktop]?.key
         if desktopDone, showing?.track.cacheIdentity == identity || !shown.places.isEmpty { set(shown) }
 
         let isCancelled: @MainActor () -> Bool = { [weak self] in self?.generation != token }
         do {
-            // The desktop: a quick video first, so the screens change about a
-            // second after the song, then the full loop, which takes over
-            // from it where it is.
+            // The desktop: a quick video first, so the screens change within
+            // about a second, then the full loop, which takes over from it
+            // at the same moment. The quick video plays as smoothly as the
+            // loop: its own frames a second, from where the screens are, for
+            // as long as the loop takes to make (`SongQuickWindow`).
             if let plan = plans[.desktop], shown.places[.desktop]?.key != plan.key || shown.places[.desktop]?.isMade != true {
                 let files = store(for: plan.look)
-                let quick = files.quickVideo(for: plan.key), still = files.still(for: plan.key)
+                let still = files.still(for: plan.key)
                 if !files.has(plan.key) {
-                    if !FileManager.default.fileExists(atPath: quick.path) || !FileManager.default.fileExists(atPath: still.path) {
-                        try await make(plan, art: art, palette: palette, video: quick, still: still, quick: true, isCancelled: isCancelled)
+                    let window = SongMaking.quickWindow(
+                        at: desktopTime?(), loopSeconds: plan.look.loopSeconds, fps: Self.fps(of: plan),
+                        pixels: plan.size.width * plan.size.height, speed: speed
+                    )
+                    if let window {
+                        let quick = files.quickVideo(for: plan.key, from: window.firstFrame)
+                        try await make(plan, art: art, palette: palette, video: quick, still: still, window: window,
+                                       pace: .waitedFor, isCancelled: isCancelled)
+                        guard token == generation, isOn else { return }
+                        shown.places[.desktop] = placeVideo(plan, quick: quick)
+                        set(shown)
                     }
-                    guard token == generation, isOn else { return }
-                    shown.places[.desktop] = placeVideo(plan, playing: true)
-                    set(shown)
-                    try await make(plan, art: art, palette: palette, video: files.video(for: plan.key), still: nil, quick: false, isCancelled: isCancelled)
+                    try await make(plan, art: art, palette: palette, video: files.video(for: plan.key),
+                                   still: window == nil ? still : nil, pace: .waitedFor, isCancelled: isCancelled)
                     guard token == generation, isOn else { return }
                 }
                 files.touch(plan.key)
-                shown.places[.desktop] = placeVideo(plan, playing: false)
+                shown.places[.desktop] = placeVideo(plan)
                 set(shown)
             }
             // Screens of other shapes: a full loop each, made next, while
@@ -683,11 +709,11 @@ final class SongMatching: ObservableObject {
                 let files = store(for: plan.look)
                 if !files.has(plan.key) {
                     try await make(plan, art: art, palette: palette, video: files.video(for: plan.key),
-                                   still: files.still(for: plan.key), quick: false, isCancelled: isCancelled)
+                                   still: files.still(for: plan.key), pace: .background, isCancelled: isCancelled)
                     guard token == generation, isOn else { return }
                 }
                 files.touch(plan.key)
-                shown.desktopShapes[shape] = placeVideo(plan, playing: false)
+                shown.desktopShapes[shape] = placeVideo(plan)
                 set(shown)
             }
             // The lock screen and the screen saver take only a full loop,
@@ -698,11 +724,11 @@ final class SongMatching: ObservableObject {
                 let files = store(for: plan.look)
                 if !files.has(plan.key) {
                     try await make(plan, art: art, palette: palette, video: files.video(for: plan.key),
-                                   still: files.still(for: plan.key), quick: false, isCancelled: isCancelled)
+                                   still: files.still(for: plan.key), pace: .background, isCancelled: isCancelled)
                     guard token == generation, isOn else { return }
                 }
                 files.touch(plan.key)
-                shown.places[place] = placeVideo(plan, playing: false)
+                shown.places[place] = placeVideo(plan)
                 set(shown)
             }
         } catch {
@@ -714,24 +740,41 @@ final class SongMatching: ObservableObject {
         lookCache.prune(keeping: inUse)
     }
 
+    /// Makes `plan`'s video: its full loop, or the part of it `window`
+    /// holds. Learns from each how fast this Mac makes them.
     @available(macOS 15, *)
     private func make(
-        _ plan: Plan, art: SongArt?, palette: [SIMD3<Float>], video: URL, still: URL?, quick: Bool,
-        isCancelled: @escaping @MainActor () -> Bool
+        _ plan: Plan, art: SongArt?, palette: [SIMD3<Float>], video: URL, still: URL?,
+        window: SongQuickWindow? = nil, pace: SongVideoMaker.Pace, isCancelled: @escaping @MainActor () -> Bool
     ) async throws {
+        let seconds: Double
         if plan.look == .colors {
-            try await SongVideoMaker.make(
-                colours: palette, video: video, still: still,
-                fps: quick ? SongMotion.quickFramesPerSecond : SongMotion.framesPerSecond,
-                quick: quick, isCancelled: isCancelled
+            seconds = try await SongVideoMaker.make(
+                colours: palette, video: video, still: still, window: window, pace: pace, isCancelled: isCancelled
             )
         } else if let art {
-            try await SongVideoMaker.make(
+            seconds = try await SongVideoMaker.make(
                 look: plan.look, art: art, wall: wall, variant: plan.variant, size: plan.size,
-                video: video, still: still, quick: quick, isCancelled: isCancelled
+                video: video, still: still, window: window, pace: pace, isCancelled: isCancelled
             )
+        } else {
+            return
         }
+        let frames = window?.frames ?? plan.look.loopSeconds * Self.fps(of: plan)
+        let pixels = plan.size.width * plan.size.height
+        Self.log.info("""
+            made \(plan.look.rawValue, privacy: .public) \(plan.size.width)x\(plan.size.height) \
+            \(window == nil ? "loop" : "quick", privacy: .public) of \(frames) frames \
+            from \(window?.firstFrame ?? 0) in \(seconds, format: .fixed(precision: 2)) s
+            """)
+        // Only what was made while it was waited for teaches the speed: the
+        // gentler background makings are slower on purpose.
+        guard pace == .waitedFor else { return }
+        speed.learn(seconds: seconds, frames: frames, pixels: pixels, quick: window != nil)
+        if let data = try? JSONEncoder().encode(speed) { defaults.set(data, forKey: Key.makingSpeed) }
     }
+
+    private static let log = Logger(subsystem: "com.mrrockysl.muro", category: "songs")
 
     /// The sizes looks are made at, each a screen's shape at its pixels up
     /// to 2560 wide (`SongLookSize`): the main screen's, then one for each

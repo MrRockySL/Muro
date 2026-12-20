@@ -1692,9 +1692,10 @@ final class AppStore: ObservableObject {
     /// owns the engine.
     var replayDesktop: (() -> Void)?
     /// Shows a song's video on every display (Match the Song), with the
-    /// videos made for other screen shapes, or nil for each display's own
-    /// live wallpaper. Set by the app delegate too.
-    var showSongVideo: ((URL?, [SongLookSize: URL]) -> Void)?
+    /// videos made for other screen shapes and the seconds their loop
+    /// takes, or nil for each display's own live wallpaper. Set by the app
+    /// delegate too.
+    var showSongVideo: ((URL?, [SongLookSize: URL], TimeInterval?) -> Void)?
     /// Shows the words of Lyrics and Verse over the song's video on every
     /// display, or nil for none. Set by the app delegate too.
     var showSongWords: ((SongLyricsOverlay?) -> Void)?
@@ -4425,7 +4426,10 @@ extension AppStore {
     /// Makes the screens show what `SongMatching` says.
     func songChanged() {
         let showing = songOnScreen
-        showSongVideo?(showing?.places[.desktop]?.playing, (showing?.desktopShapes ?? [:]).mapValues(\.playing))
+        showSongVideo?(
+            showing?.places[.desktop]?.playing, (showing?.desktopShapes ?? [:]).mapValues(\.playing),
+            (showing?.places[.desktop]?.seconds).map(TimeInterval.init)
+        )
         reconcileDesktopStills()
         let wanted = showing == nil ? [] : songPlaces
         for place in [SchedulePlace.lockScreen, .screenSaver] where !wanted.contains(place) && songHolds(place) {

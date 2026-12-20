@@ -150,8 +150,12 @@ public final class WallpaperWindowController {
     /// `crossfade` is how long the new video takes to fade in, the usual
     /// short one when nil. `keepTime` starts the new video where the old one
     /// is, for two videos that move the same way (Match the Song's), so the
-    /// change is only a change of colour.
-    public func setVideo(url: URL, sound: Bool = false, crossfade: TimeInterval? = nil, keepTime: Bool = false) {
+    /// change is only a change of colour. `loop` is the seconds the new
+    /// video's motion takes to come round, when that is not its length: a
+    /// song's quick video holds only part of its loop (`LoopRange.joinTime`).
+    public func setVideo(
+        url: URL, sound: Bool = false, crossfade: TimeInterval? = nil, keepTime: Bool = false, loop: TimeInterval? = nil
+    ) {
         guard url != currentURL else { return }
         currentURL = url
         soundOn = sound
@@ -178,7 +182,7 @@ public final class WallpaperWindowController {
             sound: SoundBuild(built, sound: sound),
             crossfade: crossfade ?? Self.crossfadeSeconds
         )
-        if keepTime { startWhereTheOldOneIs(nextPlayer) }
+        if keepTime { startWhereTheOldOneIs(nextPlayer, loop: loop, firstFrame: built.pictureStart) }
         // The outgoing wallpaper's sound stops as the change begins. The
         // incoming one is heard once it is the one on screen.
         player.isMuted = true
@@ -205,20 +209,34 @@ public final class WallpaperWindowController {
         DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: timeout)
     }
 
+    /// How far into its file the video on screen is, so Match the Song's
+    /// next quick video can start where the screens are. Nil before it has
+    /// a time.
+    public var playbackTime: TimeInterval? {
+        let now = player.currentTime()
+        return now.isNumeric ? now.seconds : nil
+    }
+
     /// Starts `next` at the moment of the loop the video on screen is at,
     /// once it can be moved: asked before its file is open, a seek is not
-    /// always kept.
-    private func startWhereTheOldOneIs(_ next: AVQueuePlayer) {
+    /// always kept. A shorter loop (one look of a song's 15 seconds after
+    /// the Cover Wall's minute) is joined at the same moment of its own, and
+    /// a quick video at the moment among its frames (`LoopRange.joinTime`).
+    private func startWhereTheOldOneIs(_ next: AVQueuePlayer, loop: TimeInterval?, firstFrame: CMTime) {
         let seek = { [weak self, weak next] in
             guard let self, let next else { return }
-            var now = self.player.currentTime()
+            let now = self.player.currentTime()
             guard now.isNumeric, now > .zero else { return }
-            // A shorter loop (one look of a song's 15 seconds after the
-            // Cover Wall's minute) is joined at the same moment of its own.
-            if let length = next.currentItem?.duration, length.isNumeric, length > .zero, now >= length {
-                now = CMTime(seconds: now.seconds.truncatingRemainder(dividingBy: length.seconds), preferredTimescale: 600)
+            guard let length = next.currentItem?.duration, length.isNumeric, length > .zero else {
+                next.seek(to: now, toleranceBefore: .zero, toleranceAfter: .zero)
+                return
             }
-            next.seek(to: now, toleranceBefore: .zero, toleranceAfter: .zero)
+            let start = firstFrame.isNumeric ? firstFrame.seconds : 0
+            let time = LoopRange.joinTime(
+                now: now.seconds, loop: loop ?? length.seconds, start: start, end: length.seconds
+            )
+            let target = time == now.seconds ? now : CMTime(seconds: time, preferredTimescale: 600)
+            next.seek(to: target, toleranceBefore: .zero, toleranceAfter: .zero)
         }
         if next.currentItem?.status == .readyToPlay {
             seek()

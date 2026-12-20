@@ -221,13 +221,6 @@ public enum SongMotion {
     public static let framesPerSecond = 20
     public static var frameCount: Int { seconds * framesPerSecond }
 
-    /// The quick video shown while a new song's loop is being made: the same
-    /// loop at a quarter of the frames, made in under half a second, so the
-    /// colours change about a second after the song does. Its frames are the
-    /// full loop's every fourth, at the same moments, so the full one takes
-    /// over from it without a change.
-    public static let quickFramesPerSecond = 5
-
     /// How many frames one loop has at `fps` frames a second.
     public static func frameCount(fps: Int) -> Int { seconds * fps }
 

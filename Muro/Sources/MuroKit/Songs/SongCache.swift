@@ -27,24 +27,36 @@ public struct SongCache: Sendable {
     public func video(for key: String) -> URL { folder.appendingPathComponent("\(key).mov") }
     public func still(for key: String) -> URL { folder.appendingPathComponent("\(key).jpg") }
 
-    /// The quick video of a set (`SongMotion.quickFramesPerSecond`), shown
-    /// only while its full loop is being made. In a folder of its own, which
-    /// `prune` does not count, and taken away once the loop has taken its
-    /// place (`removeQuickVideos`). Its name differs from the loop's as well
-    /// as its folder: the engine tells a song's videos apart by name.
-    public func quickVideo(for key: String) -> URL {
-        folder.appendingPathComponent("Quick", isDirectory: true).appendingPathComponent("\(key)-quick.mov")
+    /// The quick video of a set (`SongQuickWindow`), shown only while its
+    /// full loop is being made, starting at the loop's frame `firstFrame`.
+    /// In a folder of its own, which `prune` does not count, and taken away
+    /// once the loop has taken its place (`removeQuickVideos`). Its name
+    /// differs from the loop's as well as its folder: the engine tells a
+    /// song's videos apart by name. Each starts where the screens were, so
+    /// that is in its name too: one made again later is a new video.
+    public func quickVideo(for key: String, from firstFrame: Int) -> URL {
+        folder.appendingPathComponent("Quick", isDirectory: true)
+            .appendingPathComponent("\(key)-quick-\(firstFrame).mov")
     }
 
-    /// Takes away every quick video but the one of `keeping`. One still
-    /// being written is left to its maker.
+    /// `quick` is the name of a quick video of the loop named `full`, the
+    /// two the engine blends between quickly, since they show the same.
+    public static func isQuickVideo(named quick: String, of full: String) -> Bool {
+        guard full.hasSuffix(".mov") else { return false }
+        return quick.hasPrefix(String(full.dropLast(4)) + "-quick-")
+    }
+
+    /// Takes away every quick video but those of the set `keeping`. One
+    /// still being written is left to its maker.
     public func removeQuickVideos(keeping: String? = nil) {
         let manager = FileManager.default
         let quickFolder = folder.appendingPathComponent("Quick", isDirectory: true)
         guard let names = try? manager.contentsOfDirectory(at: quickFolder, includingPropertiesForKeys: nil)
         else { return }
-        for url in names where url.lastPathComponent != keeping.map({ quickVideo(for: $0).lastPathComponent }) {
-            guard !url.lastPathComponent.hasPrefix(".making-") else { continue }
+        for url in names {
+            let name = url.lastPathComponent
+            guard !name.hasPrefix(".making-") else { continue }
+            if let keeping, Self.isQuickVideo(named: name, of: "\(keeping).mov") { continue }
             try? manager.removeItem(at: url)
         }
     }

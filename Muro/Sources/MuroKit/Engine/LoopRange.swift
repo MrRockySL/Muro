@@ -147,4 +147,21 @@ public enum LoopRange {
         guard start.isNumeric, duration.isNumeric, start > .zero, start < duration else { return nil }
         return CMTimeRange(start: start, end: duration)
     }
+
+    /// Where a video joining the one on screen starts, so the two show the
+    /// same moment: Match the Song's videos, which all move the same way.
+    /// `now` is where the one on screen is, `loop` the seconds the joining
+    /// one's motion takes to come round, and its frames lie from `start` to
+    /// `end`. A full loop holds every moment. A quick video holds only some
+    /// of its loop (`SongQuickWindow`), at the loop's own times, maybe past
+    /// the loop's end into its start again. A moment it does not hold
+    /// starts it at its first frame.
+    public static func joinTime(now: Double, loop: Double, start: Double, end: Double) -> Double {
+        guard now.isFinite, loop > 0, end > start else { return start }
+        if now >= start, now < end { return now }
+        let moment = now.truncatingRemainder(dividingBy: loop)
+        var time = start + (moment - start).truncatingRemainder(dividingBy: loop)
+        if time < start { time += loop }
+        return time < end ? time : start
+    }
 }

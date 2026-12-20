@@ -87,16 +87,35 @@ public final class EngineController {
     /// Which of `songShapes` each display plays, by its UUID.
     private var songShapeOf: [String: SongLookSize] = [:]
 
+    /// The seconds the song's videos take to come round: 15 for most looks,
+    /// 60 for the Cover Wall. A quick video holds only part of its loop, so
+    /// its length is not its loop's (`LoopRange.joinTime`).
+    public private(set) var songLoopSeconds: TimeInterval?
+
     /// The song's videos, the main one and those for other screen shapes,
-    /// set together so the screens change once.
-    public func setSongVideo(_ video: URL?, shapes: [SongLookSize: URL]) {
-        guard video != songVideo || shapes != songShapes else { return }
+    /// set together so the screens change once, and the seconds their
+    /// loop takes.
+    public func setSongVideo(_ video: URL?, shapes: [SongLookSize: URL], loopSeconds: TimeInterval? = nil) {
+        let loop = video == nil ? nil : loopSeconds
+        guard video != songVideo || shapes != songShapes || loop != songLoopSeconds else { return }
         songShapes = video == nil ? [:] : shapes
+        songLoopSeconds = loop
         if video != songVideo {
             songVideo = video
         } else {
             reconcile()
         }
+    }
+
+    /// How far into its file the song's video on the main screen is, or on
+    /// another screen when the main one shows none; nil when no screen shows
+    /// a song. A song's next quick video starts there.
+    public var songPlaybackTime: TimeInterval? {
+        let showing = controllers.filter { videos[$0.key]?.hasPrefix(Self.songMark) == true }
+        if let main = NSScreen.screens.first.flatMap(displayUUID(for:)), let controller = showing[main] {
+            return controller.playbackTime
+        }
+        return showing.values.first?.playbackTime
     }
 
     /// The words over the song's video, for its Lyrics and Verse looks, or
@@ -383,10 +402,17 @@ public final class EngineController {
             // change.
             let toSong = want.video.hasPrefix(Self.songMark)
             let fromSong = videos[uuid]?.hasPrefix(Self.songMark) == true
+            // A song's full loop taking over from its own quick video shows
+            // the same picture at the same moment: a short blend only hides
+            // the change of file.
+            let takesOver = toSong && fromSong && videos[uuid].map {
+                SongCache.isQuickVideo(named: String($0.dropFirst(Self.songMark.count)), of: want.url.lastPathComponent)
+            } == true
             controller.setVideo(
                 url: want.url, sound: heard.contains(uuid),
-                crossfade: toSong ? Self.songCrossfade : nil,
-                keepTime: toSong && fromSong
+                crossfade: takesOver ? SongMaking.takeoverSeconds : (toSong ? Self.songCrossfade : nil),
+                keepTime: toSong && fromSong,
+                loop: toSong ? songLoopSeconds : nil
             )
             videos[uuid] = want.video
         }
