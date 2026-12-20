@@ -900,9 +900,10 @@ final class SyncController: ObservableObject {
         return out
     }
 
-    /// The static wallpapers downloaded on this Mac.
+    /// The static wallpapers downloaded on this Mac. Not the person's own
+    /// pictures: those travel through the folder like their videos.
     private func downloadedStaticIDs() -> [String] {
-        store.items.filter { $0.isStatic && $0.local != nil }.map(\.id)
+        store.items.filter { $0.isStatic && $0.local != nil && !$0.isOwnPicture }.map(\.id)
     }
 
     static func syncsInLibrary(_ entry: WallpaperEntry) -> Bool {

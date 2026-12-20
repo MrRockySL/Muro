@@ -132,7 +132,7 @@
 "A new version of Muro is available" = "Muro の新しいバージョンがあります";
 "What's New in Muro" = "Muro の新機能";
 "New update available" = "新しいアップデートがあります";
-"Import your own video or interactive wallpaper" = "自分のビデオやインタラクティブ壁紙を読み込む";
+"Import your own video, picture or interactive wallpaper" = "自分のビデオ、画像、インタラクティブ壁紙を読み込む";
 "NEW" = "新着";
 "Delete wallpaper" = "壁紙を削除";
 "Remove Download (%@)" = "ダウンロードを削除（%@）";
@@ -157,9 +157,17 @@
 "You can download them again any time." = "いつでももう一度ダウンロードできます。";
 "This is your own video. Deleting it is permanent." = "これは自分のビデオです。削除すると元に戻せません。";
 "These are your own videos. Deleting them is permanent." = "これらは自分のビデオです。削除すると元に戻せません。";
+"This is your own picture. Deleting it is permanent." = "これは自分の画像です。削除すると元に戻せません。";
+"These are your own pictures. Deleting them is permanent." = "これらは自分の画像です。削除すると元に戻せません。";
+"These are your own videos and pictures. Deleting them is permanent." = "これらは自分のビデオと画像です。削除すると元に戻せません。";
 "This is your own video. It is deleted on all your Macs, and that is permanent." = "これは自分のビデオです。すべての Mac で削除され、元に戻せません。";
 "These are your own videos. They are deleted on all your Macs, and that is permanent." = "これらは自分のビデオです。すべての Mac で削除され、元に戻せません。";
+"This is your own picture. It is deleted on all your Macs, and that is permanent." = "これは自分の画像です。すべての Mac で削除され、元に戻せません。";
+"These are your own pictures. They are deleted on all your Macs, and that is permanent." = "これらは自分の画像です。すべての Mac で削除され、元に戻せません。";
+"These are your own videos and pictures. They are deleted on all your Macs, and that is permanent." = "これらは自分のビデオと画像です。すべての Mac で削除され、元に戻せません。";
 "%@ are your own videos, and those are permanent.#other" = "そのうち %@ 本は自分のビデオで、削除すると元に戻せません。";
+"%@ are your own pictures, and those are permanent.#other" = "そのうち %@ 枚は自分の画像で、削除すると元に戻せません。";
+"%@ are your own videos and pictures, and those are permanent.#other" = "そのうち %@ 個は自分のビデオと画像で、削除すると元に戻せません。";
 "LOCK SCREEN" = "ロック画面";
 "SCREEN SAVER" = "スクリーンセーバ";
 "SHOWING NOW" = "表示中";
@@ -229,8 +237,8 @@
 "Select All" = "すべてを選択";
 "%@ selected" = "%@ 個を選択中";
 "Clear" = "消去";
-"Drop videos, screen savers or interactive wallpapers here, or click to import" = "ビデオ、スクリーンセーバ、インタラクティブ壁紙をここにドロップするか、クリックして読み込みます";
-"MP4, MOV and M4V videos, .saver screen savers, and interactive wallpapers (HTML)" = "MP4、MOV、M4V のビデオ、.saver のスクリーンセーバ、インタラクティブ壁紙（HTML）";
+"Drop videos, pictures, screen savers or interactive wallpapers here, or click to import" = "ビデオ、画像、スクリーンセーバ、インタラクティブ壁紙をここにドロップするか、クリックして読み込みます";
+"MP4, MOV and M4V videos, JPEG, PNG and HEIC pictures, .saver screen savers, and interactive wallpapers (HTML)" = "MP4、MOV、M4V のビデオ、JPEG、PNG、HEIC の画像、.saver のスクリーンセーバ、インタラクティブ壁紙（HTML）";
 "%@ added." = "“%@”を追加しました。";
 "%@ screen savers added." = "%@ 個のスクリーンセーバを追加しました。";
 "%@ is already added." = "“%@”はすでに追加されています。";
@@ -348,6 +356,7 @@
 "Still picture · %@×%@ · %@" = "静止画 · %@×%@ · %@";
 "Video file missing · %@" = "ビデオファイルが見つかりません · %@";
 "Vertical video · zoomed in to fill the screen" = "縦向きのビデオ · 画面に合わせて拡大されます";
+"Vertical picture · zoomed in to fill the screen" = "縦向きの画像 · 画面に合わせて拡大されます";
 "Low resolution · may look soft on the screen" = "低解像度 · 画面ではぼやけて見えることがあります";
 "Higher CPU" = "CPU 使用率：高め";
 "Lower CPU" = "CPU 使用率：低め";
@@ -483,7 +492,7 @@
 "%@ PLACES#other" = "%@ か所";
 "Applied everywhere" = "すべての場所に適用済み";
 "Applied in %@ places#other" = "%@ か所に適用済み";
-"Muro imports MP4, MOV and M4V videos, .saver screen savers and interactive wallpapers (an HTML page, or a folder with one). Nothing was added." = "Muro が読み込めるのは MP4、MOV、M4V のビデオ、.saver のスクリーンセーバ、インタラクティブ壁紙（HTML ページ、またはそれを含むフォルダ）です。何も追加されませんでした。";
+"Muro imports MP4, MOV and M4V videos, JPEG, PNG and HEIC pictures, .saver screen savers and interactive wallpapers (an HTML page, or a folder with one). Nothing was added." = "Muro が読み込めるのは MP4、MOV、M4V のビデオ、JPEG、PNG、HEIC の画像、.saver のスクリーンセーバ、インタラクティブ壁紙（HTML ページ、またはそれを含むフォルダ）です。何も追加されませんでした。";
 "Importing" = "読み込み中";
 "Importing %@ of %@" = "読み込み中（%@/%@）";
 "%@ is already in your Library." = "“%@”はすでにライブラリにあります。";
@@ -596,6 +605,10 @@
 "%@ is too large. An interactive wallpaper can be up to 500 MB." = "“%@”は大きすぎます。インタラクティブ壁紙は 500 MB までです。";
 "%@ has no HTML page in it." = "“%@”には HTML ページがありません。";
 "%@ interactive wallpapers added." = "%@ 枚のインタラクティブ壁紙を追加しました。";
+"%@ static wallpapers added." = "%@ 枚の静止画壁紙を追加しました。";
+"Those pictures are already in your Library." = "それらの画像はすでにライブラリにあります。";
+"%@ is too large. A picture can be up to 250 MB." = "“%@”は大きすぎます。画像は 250 MB までです。";
+"%@ could not be read as a picture." = "“%@”を画像として読み込めませんでした。";
 "Those interactive wallpapers are already in your Library." = "それらのインタラクティブ壁紙はすでにライブラリにあります。";
 "%@ interactive wallpapers#other" = "%@ 枚のインタラクティブ壁紙";
 
@@ -676,6 +689,8 @@
 "It is removed from this Mac only. You can download it again any time." = "この Mac からだけ取り除かれます。いつでももう一度ダウンロードできます。";
 "They are removed from this Mac only. You can download them again any time." = "この Mac からだけ取り除かれます。いつでももう一度ダウンロードできます。";
 "%@ of them are your own videos. They stay in your cloud folder, so you can download them again.#other" = "そのうち %@ 本は自分のビデオです。クラウドのフォルダに残るので、もう一度ダウンロードできます。";
+"%@ of them are your own pictures and cannot be recovered.#other" = "そのうち %@ 枚は自分の画像で、元に戻せません。";
+"%@ of them are your own pictures. They stay in your cloud folder, so you can download them again.#other" = "そのうち %@ 枚は自分の画像です。クラウドのフォルダに残るので、もう一度ダウンロードできます。";
 "Pick a folder in iCloud Drive, Google Drive, OneDrive, Dropbox or any cloud you use. Every Mac that picks the same folder gets the same Muro." = "iCloud Drive、Google Drive、OneDrive、Dropbox など、使っているクラウドのフォルダを選択してください。同じフォルダを選択したすべての Mac で同じ Muro になります。";
 "Same likes, playlists, Library and settings on both. Each Mac still plays its own live wallpaper." = "お気に入り、プレイリスト、ライブラリ、設定は両方で同じです。画面のライブ壁紙は Mac ごとに別々です。";
 "Pick a folder in any cloud you use, like iCloud Drive, Google Drive, OneDrive or Dropbox. Muro makes a folder called %@ in it." = "iCloud Drive、Google Drive、OneDrive、Dropbox など、使っているクラウドのフォルダを選択してください。Muro はその中に“%@”という名前のフォルダを作成します。";

@@ -55,10 +55,10 @@ extension AppStore {
 
     /// Whether a heart on this id counts in Most Loved: Muro's own live
     /// wallpapers, their colours, statics and Muro's interactive wallpapers.
-    /// Never the person's own videos, their own interactive wallpapers or
+    /// Never the person's own videos, pictures or interactive wallpapers, or
     /// Apple's.
     func countsHearts(_ id: String) -> Bool {
-        guard MostLoved.isCountable(id), !AppleAerials.isAppleID(id) else { return false }
+        guard MostLoved.isCountable(id), !AppleAerials.isAppleID(id), !OwnStatics.isOwnID(id) else { return false }
         if HostedStatics.isStatic(id) || HostedColors.isColor(id) { return true }
         if id.hasPrefix("interactive-") { return InteractiveWallpapers.isBuiltIn(id) }
         // A bare id is a catalog live wallpaper, or one of the person's own

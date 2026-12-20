@@ -17,6 +17,7 @@ import SystemConfiguration
 ///   Macs/<mac id>.json one per Mac, written only by that Mac
 ///   Live Wallpapers/   the person's own videos (`SyncOwnFiles`)
 ///   Interactive/<id>/  the person's own interactive wallpapers
+///   Pictures/<id>/     the person's own static wallpapers
 /// ```
 ///
 /// Reads and writes go through `NSFileCoordinator`, which is how iCloud Drive,

@@ -81,6 +81,9 @@ public struct WallpaperEntry: Codable, Identifiable, Equatable {
             }
             return file.hasPrefix("/") ? [] : [file, thumbnail]
         }
+        // A picture of the person's own is its folder too: the picture and
+        // the still video made beside it for the lock screen.
+        if isOwnPicture { return ["\(OwnStatics.folderName)/\(id)", thumbnail] }
         return [file, efficientFile, previewFile, thumbnail].compactMap { $0 }
     }
 }

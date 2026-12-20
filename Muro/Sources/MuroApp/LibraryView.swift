@@ -424,7 +424,9 @@ struct LibraryView: View {
         case .colors: return item.isColorVariant || store.colorFamily(of: item.id) != nil
         // Both of each pair, though the Library shows one card for the two.
         case .dayNight: return item.isDayNight
-        case .statics: return item.isStatic
+        // Muro's, like Interactive: a picture of the person's own carries the
+        // Imported tag and is found under Imported.
+        case .statics: return item.isStatic && !item.isPersonalImport
         // Muro's. The person's own carry the Imported tag and are found
         // under Imported, so Type finds each card where its tag says.
         case .interactive: return item.isInteractive && !item.isPersonalImport
@@ -500,7 +502,9 @@ struct LibraryView: View {
     /// liked ones not downloaded, keep the order they were in, after the rest.
     private func addedDate(_ item: WallpaperItem) -> Date {
         guard let local = item.local else { return .distantPast }
-        if item.isStatic {
+        // A picture of the person's own keeps the day it was added, not the
+        // day the photo was taken.
+        if item.isStatic, !item.isOwnPicture {
             let file = resolveLibraryFile(local.file, root: store.root)
             if let made = try? file.resourceValues(forKeys: [.creationDateKey]).creationDate {
                 return made
@@ -654,8 +658,9 @@ struct LibraryView: View {
     /// the "+" says "put something here" without drawing a border that looks
     /// like a placeholder someone forgot to style.
     ///
-    /// The one way to add anything: videos, and `.saver` screen savers like
-    /// XScreenSaver, which go to the Apple section (owner, 2026-09-30).
+    /// The one way to add anything: videos, pictures, interactive wallpapers,
+    /// and `.saver` screen savers like XScreenSaver, which go to the Apple
+    /// section (owner, 2026-09-30).
     private var dropZone: some View {
         // Lit when a file is over it OR when the pointer is on it, because
         // the two mean the same thing to the person doing it.
@@ -664,10 +669,10 @@ struct LibraryView: View {
             PlusBubble(size: 56, hovering: lit, pressed: pressingDrop)
             VStack(alignment: .leading, spacing: 4) {
                 Text(store.importStatus ?? addedNote ?? store.importNote
-                     ?? L("Drop videos, screen savers or interactive wallpapers here, or click to import"))
+                     ?? L("Drop videos, pictures, screen savers or interactive wallpapers here, or click to import"))
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(Color.muroInk)
-                Text(L("MP4, MOV and M4V videos, .saver screen savers, and interactive wallpapers (HTML)"))
+                Text(L("MP4, MOV and M4V videos, JPEG, PNG and HEIC pictures, .saver screen savers, and interactive wallpapers (HTML)"))
                     .font(.system(size: 11.5))
                     .foregroundStyle(Color.muroSecondary)
             }
@@ -722,8 +727,9 @@ struct LibraryView: View {
         // `com.apple.systempreference.screen-saver`; `.bundle` still lets one
         // be picked on a Mac where that type is missing.
         let saver = UTType("com.apple.systempreference.screen-saver") ?? .bundle
-        // An interactive wallpaper is a page, or the folder it lives in.
-        panel.allowedContentTypes = [.movie, .mpeg4Movie, .quickTimeMovie, saver, .html]
+        // An interactive wallpaper is a page, or the folder it lives in. A
+        // picture becomes a static wallpaper of the person's own.
+        panel.allowedContentTypes = [.movie, .mpeg4Movie, .quickTimeMovie, saver, .html] + OwnStaticTypes.all
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = true
         if panel.runModal() == .OK {

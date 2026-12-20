@@ -715,6 +715,14 @@ struct SettingsView: View {
             text.append(LN("%@ of them are your own videos. They stay in your cloud folder, so you can download them again.",
                            plan.personalInCloud))
         }
+        let lostPictures = plan.personalPictures - plan.personalPicturesInCloud
+        if lostPictures > 0 {
+            text.append(LN("%@ of them are your own pictures and cannot be recovered.", lostPictures))
+        }
+        if plan.personalPicturesInCloud > 0 {
+            text.append(LN("%@ of them are your own pictures. They stay in your cloud folder, so you can download them again.",
+                           plan.personalPicturesInCloud))
+        }
         return joinSentences(text)
     }
 

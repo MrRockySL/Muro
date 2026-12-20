@@ -136,7 +136,7 @@
 "A new version of Muro is available" = "Доступна новая версия Muro";
 "What's New in Muro" = "Что нового в Muro";
 "New update available" = "Доступно обновление";
-"Import your own video or interactive wallpaper" = "Импортировать свое видео или интерактивные обои";
+"Import your own video, picture or interactive wallpaper" = "Импортировать свое видео, изображение или интерактивные обои";
 "NEW" = "НОВОЕ";
 "Delete wallpaper" = "Удалить обои";
 "Remove Download (%@)" = "Убрать загрузку (%@)";
@@ -164,9 +164,17 @@
 "You can download them again any time." = "Их можно загрузить снова в любое время.";
 "This is your own video. Deleting it is permanent." = "Это ваше собственное видео. Удаление необратимо.";
 "These are your own videos. Deleting them is permanent." = "Это ваши собственные видео. Удаление необратимо.";
+"This is your own picture. Deleting it is permanent." = "Это ваше собственное изображение. Удаление необратимо.";
+"These are your own pictures. Deleting them is permanent." = "Это ваши собственные изображения. Удаление необратимо.";
+"These are your own videos and pictures. Deleting them is permanent." = "Это ваши собственные видео и изображения. Удаление необратимо.";
 "This is your own video. It is deleted on all your Macs, and that is permanent." = "Это ваше собственное видео. Оно будет удалено на всех ваших Mac, и это необратимо.";
 "These are your own videos. They are deleted on all your Macs, and that is permanent." = "Это ваши собственные видео. Они будут удалены на всех ваших Mac, и это необратимо.";
+"This is your own picture. It is deleted on all your Macs, and that is permanent." = "Это ваше собственное изображение. Оно будет удалено на всех ваших Mac, и это необратимо.";
+"These are your own pictures. They are deleted on all your Macs, and that is permanent." = "Это ваши собственные изображения. Они будут удалены на всех ваших Mac, и это необратимо.";
+"These are your own videos and pictures. They are deleted on all your Macs, and that is permanent." = "Это ваши собственные видео и изображения. Они будут удалены на всех ваших Mac, и это необратимо.";
 "%@ are your own videos, and those are permanent.#other" = "Ваших собственных видео среди них: %@. Их удаление необратимо.";
+"%@ are your own pictures, and those are permanent.#other" = "Ваших собственных изображений среди них: %@. Их удаление необратимо.";
+"%@ are your own videos and pictures, and those are permanent.#other" = "Ваших собственных видео и изображений среди них: %@. Их удаление необратимо.";
 "LOCK SCREEN" = "ЭКРАН БЛОКИРОВКИ";
 "SCREEN SAVER" = "ЗАСТАВКА";
 "SHOWING NOW" = "СЕЙЧАС НА ЭКРАНЕ";
@@ -236,8 +244,8 @@
 "Select All" = "Выбрать все";
 "%@ selected" = "Выбрано: %@";
 "Clear" = "Очистить";
-"Drop videos, screen savers or interactive wallpapers here, or click to import" = "Перетащите сюда видео, заставки или интерактивные обои либо нажмите, чтобы импортировать";
-"MP4, MOV and M4V videos, .saver screen savers, and interactive wallpapers (HTML)" = "Видео MP4, MOV и M4V, заставки .saver и интерактивные обои (HTML)";
+"Drop videos, pictures, screen savers or interactive wallpapers here, or click to import" = "Перетащите сюда видео, изображения, заставки или интерактивные обои либо нажмите, чтобы импортировать";
+"MP4, MOV and M4V videos, JPEG, PNG and HEIC pictures, .saver screen savers, and interactive wallpapers (HTML)" = "Видео MP4, MOV и M4V, изображения JPEG, PNG и HEIC, заставки .saver и интерактивные обои (HTML)";
 "%@ added." = "«%@» добавлено.";
 "%@ screen savers added." = "Добавлено заставок: %@.";
 "%@ is already added." = "«%@» уже добавлено.";
@@ -361,6 +369,7 @@
 "Still picture · %@×%@ · %@" = "Неподвижное изображение · %@×%@ · %@";
 "Video file missing · %@" = "Видеофайл отсутствует · %@";
 "Vertical video · zoomed in to fill the screen" = "Вертикальное видео · увеличено на весь экран";
+"Vertical picture · zoomed in to fill the screen" = "Вертикальное изображение · увеличено на весь экран";
 "Low resolution · may look soft on the screen" = "Низкое разрешение · на экране может выглядеть размыто";
 "Higher CPU" = "Больше нагрузка на ЦП";
 "Lower CPU" = "Меньше нагрузка на ЦП";
@@ -502,7 +511,7 @@
 "Applied in %@ places#few" = "Применено в %@ местах";
 "Applied in %@ places#many" = "Применено в %@ местах";
 "Applied in %@ places#other" = "Применено в %@ местах";
-"Muro imports MP4, MOV and M4V videos, .saver screen savers and interactive wallpapers (an HTML page, or a folder with one). Nothing was added." = "Muro импортирует видео MP4, MOV и M4V, заставки .saver и интерактивные обои (страницу HTML или папку с ней). Ничего не добавлено.";
+"Muro imports MP4, MOV and M4V videos, JPEG, PNG and HEIC pictures, .saver screen savers and interactive wallpapers (an HTML page, or a folder with one). Nothing was added." = "Muro импортирует видео MP4, MOV и M4V, изображения JPEG, PNG и HEIC, заставки .saver и интерактивные обои (страницу HTML или папку с ней). Ничего не добавлено.";
 "Importing" = "Импорт";
 "Importing %@ of %@" = "Импорт: %@ из %@";
 "%@ is already in your Library." = "«%@» уже есть в медиатеке.";
@@ -618,6 +627,10 @@
 "%@ is too large. An interactive wallpaper can be up to 500 MB." = "«%@» слишком велик. Интерактивные обои могут занимать до 500 МБ.";
 "%@ has no HTML page in it." = "В «%@» нет страницы HTML.";
 "%@ interactive wallpapers added." = "Добавлено интерактивных обоев: %@.";
+"%@ static wallpapers added." = "Добавлено статичных обоев: %@.";
+"Those pictures are already in your Library." = "Эти изображения уже есть в медиатеке.";
+"%@ is too large. A picture can be up to 250 MB." = "«%@» слишком велико. Изображение может занимать до 250 МБ.";
+"%@ could not be read as a picture." = "Не удалось прочитать «%@» как изображение.";
 "Those interactive wallpapers are already in your Library." = "Эти интерактивные обои уже есть в медиатеке.";
 "%@ interactive wallpapers#other" = "Интерактивных обоев: %@";
 
@@ -698,6 +711,8 @@
 "It is removed from this Mac only. You can download it again any time." = "Обои будут удалены только с этого Mac. Их можно загрузить снова в любое время.";
 "They are removed from this Mac only. You can download them again any time." = "Обои будут удалены только с этого Mac. Их можно загрузить снова в любое время.";
 "%@ of them are your own videos. They stay in your cloud folder, so you can download them again.#other" = "Ваших собственных видео среди них: %@. Они останутся в папке в облаке, и их можно будет загрузить снова.";
+"%@ of them are your own pictures and cannot be recovered.#other" = "Ваших собственных изображений среди них: %@, их нельзя будет восстановить.";
+"%@ of them are your own pictures. They stay in your cloud folder, so you can download them again.#other" = "Ваших собственных изображений среди них: %@. Они останутся в папке в облаке, и их можно будет загрузить снова.";
 "Pick a folder in iCloud Drive, Google Drive, OneDrive, Dropbox or any cloud you use. Every Mac that picks the same folder gets the same Muro." = "Выберите папку в iCloud Drive, Google Drive, OneDrive, Dropbox или любом другом облаке, которым вы пользуетесь. На всех Mac, где выбрана эта папка, Muro будет одинаковым.";
 "Same likes, playlists, Library and settings on both. Each Mac still plays its own live wallpaper." = "На обоих одинаковые избранное, плейлисты, медиатека и настройки. На каждом Mac по-прежнему свои живые обои.";
 "Pick a folder in any cloud you use, like iCloud Drive, Google Drive, OneDrive or Dropbox. Muro makes a folder called %@ in it." = "Выберите папку в облаке, которым вы пользуетесь, например iCloud Drive, Google Drive, OneDrive или Dropbox. Muro создаст в ней папку «%@».";

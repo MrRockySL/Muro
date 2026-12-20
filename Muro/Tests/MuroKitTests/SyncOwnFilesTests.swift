@@ -146,6 +146,46 @@ final class SyncOwnFilesTests: XCTestCase {
         XCTAssertFalse(manager.fileExists(atPath: base.appendingPathComponent("escape.mov").path))
     }
 
+    func testAPictureGoesThroughTheFolderToTheOtherMac() throws {
+        let source = try OwnStaticsTests.makePicture(named: "Beach.png", width: 1200, height: 800,
+                                                     in: base.appendingPathComponent("Downloads"))
+        let entry = try OwnStatics.importPicture(source: source, root: macA)
+        XCTAssertTrue(SyncOwnFiles.isOwn(entry))
+        let own = try SyncOwnFiles.send(entry, library: macA, to: cloud)
+        XCTAssertEqual(Set(own.files.map(\.path)), [entry.file, entry.thumbnail])
+        XCTAssertTrue(manager.fileExists(atPath: cloud.appendingPathComponent(entry.file).path))
+        XCTAssertTrue(manager.fileExists(atPath: cloud.appendingPathComponent("Live Wallpapers/\(entry.id).jpg").path))
+        XCTAssertEqual(SyncOwnFiles.idsInFolder(cloud), [entry.id])
+        XCTAssertTrue(SyncOwnFiles.isUsable(own, id: entry.id))
+
+        let taken = try SyncOwnFiles.receive(own, id: entry.id, from: cloud, library: macB)
+        for path in [entry.file, entry.thumbnail] { try same(path) }
+        XCTAssertTrue(taken.isOwnPicture)
+        XCTAssertTrue(taken.isStatic)
+        XCTAssertEqual(taken.title, "Beach")
+        XCTAssertEqual(LibraryManifest.load(root: macB).wallpapers.map(\.id), [entry.id])
+
+        SyncOwnFiles.remove(id: entry.id, from: cloud)
+        XCTAssertEqual(SyncOwnFiles.idsInFolder(cloud), [])
+        XCTAssertFalse(manager.fileExists(atPath: cloud.appendingPathComponent("Pictures/\(entry.id)").path))
+    }
+
+    func testARecordCannotPutAPictureAnywhereElse() throws {
+        let source = try OwnStaticsTests.makePicture(named: "Beach.png", width: 640, height: 480,
+                                                     in: base.appendingPathComponent("Downloads"))
+        let entry = try OwnStatics.importPicture(source: source, root: macA)
+        let own = try SyncOwnFiles.send(entry, library: macA, to: cloud)
+        let zeros = String(repeating: "0", count: 64)
+        for path in ["Pictures/static-own-other/picture.png", "Pictures/\(entry.id)/../escape.png",
+                     "Pictures/\(entry.id)/still.mov", "Pictures/\(entry.id)/.hidden.png"] {
+            var bad = own
+            bad.files.append(.init(path: path, size: 1, sha256: zeros))
+            XCTAssertFalse(SyncOwnFiles.isUsable(bad, id: entry.id), path)
+        }
+        // A picture only ever goes under an id kept for the person's own.
+        XCTAssertFalse(SyncOwnFiles.isAllowed("Pictures/a1b2c3d4-0010/picture.png", id: "a1b2c3d4-0010", interactive: false))
+    }
+
     func testNotEnoughSpaceTakesNothing() throws {
         let entry = try importVideo("a1b2c3d4-0006", into: macA)
         let own = try SyncOwnFiles.send(entry, library: macA, to: cloud)

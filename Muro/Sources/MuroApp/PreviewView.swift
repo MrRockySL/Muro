@@ -395,10 +395,15 @@ struct PreviewView: View {
     /// zoomed until its width fits, which crops most of it, and a small one is
     /// stretched and looks soft. Nothing said so (full check, 2026-10-01).
     /// Muro's own wallpapers are all wide and at least 1080p, so in practice
-    /// this speaks about the person's own videos.
+    /// this speaks about the person's own videos and pictures.
     private func fitWarning(_ item: WallpaperItem) -> String? {
         guard item.width > 0, item.height > 0 else { return nil }
-        if item.height > item.width { return L("Vertical video · zoomed in to fill the screen") }
+        if item.height > item.width {
+            // A tall picture of the person's own is cut the same way.
+            return item.isStatic
+                ? L("Vertical picture · zoomed in to fill the screen")
+                : L("Vertical video · zoomed in to fill the screen")
+        }
         if item.width < 1920 { return L("Low resolution · may look soft on the screen") }
         return nil
     }

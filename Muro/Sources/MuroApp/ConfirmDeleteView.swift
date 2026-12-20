@@ -114,6 +114,9 @@ struct ConfirmDeleteView: View {
     private var personal: [WallpaperItem] {
         items.filter { $0.remote == nil && !$0.isBuiltInInteractive }
     }
+    /// Of `personal`, the pictures the person added, so a line about them
+    /// never calls them videos.
+    private var personalPictures: Int { personal.filter(\.isOwnPicture).count }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -333,6 +336,23 @@ struct ConfirmDeleteView: View {
                 ? L("You can download it again any time.")
                 : L("You can download them again any time.")
         }
+        if personal.count == items.count, personalPictures > 0 {
+            let everywhere = SyncController.shared.deletesEverywhere && !request.removingDownload
+                && !SyncController.libraryIDs(items).isEmpty
+            if personalPictures < personal.count {
+                return everywhere
+                    ? L("These are your own videos and pictures. They are deleted on all your Macs, and that is permanent.")
+                    : L("These are your own videos and pictures. Deleting them is permanent.")
+            }
+            if everywhere {
+                return items.count == 1
+                    ? L("This is your own picture. It is deleted on all your Macs, and that is permanent.")
+                    : L("These are your own pictures. They are deleted on all your Macs, and that is permanent.")
+            }
+            return items.count == 1
+                ? L("This is your own picture. Deleting it is permanent.")
+                : L("These are your own pictures. Deleting them is permanent.")
+        }
         if personal.count == items.count {
             // With cloud sync on, an own video is in every Mac's Library too,
             // and goes from all of them, and from the cloud folder.
@@ -345,6 +365,12 @@ struct ConfirmDeleteView: View {
             return items.count == 1
                 ? L("This is your own video. Deleting it is permanent.")
                 : L("These are your own videos. Deleting them is permanent.")
+        }
+        if personalPictures == personal.count {
+            return LN("%@ are your own pictures, and those are permanent.", personal.count)
+        }
+        if personalPictures > 0 {
+            return LN("%@ are your own videos and pictures, and those are permanent.", personal.count)
         }
         return LN("%@ are your own videos, and those are permanent.", personal.count)
     }

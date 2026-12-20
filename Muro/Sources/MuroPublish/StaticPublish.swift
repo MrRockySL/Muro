@@ -161,6 +161,12 @@ func publishStatics(_ arguments: [String]) -> Never {
             problems.append("\(name): not publishable (the id must start with \(HostedStatics.idPrefix), file names a-z 0-9 . _ - only, picture up to \(HostedStatics.largestPicture / 1_048_576) MB)")
             continue
         }
+        // That start is the person's own pictures' (`OwnStatics`): a hosted
+        // one there would be taken for theirs by every Muro.
+        guard !OwnStatics.isOwnID(entry.id) else {
+            problems.append("\(name): not publishable (an id starting with \(OwnStatics.idPrefix) is kept for pictures people add themselves)")
+            continue
+        }
         local.append((entry, home))
     }
     if !problems.isEmpty { die("nothing published:\n  " + problems.joined(separator: "\n  ")) }

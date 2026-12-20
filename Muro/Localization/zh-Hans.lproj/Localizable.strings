@@ -132,7 +132,7 @@
 "A new version of Muro is available" = "Muro 有新版本可用";
 "What's New in Muro" = "Muro 新功能";
 "New update available" = "有新的更新可用";
-"Import your own video or interactive wallpaper" = "导入你自己的视频或互动墙纸";
+"Import your own video, picture or interactive wallpaper" = "导入你自己的视频、图片或互动墙纸";
 "NEW" = "新";
 "Delete wallpaper" = "删除墙纸";
 "Remove Download (%@)" = "移除下载项（%@）";
@@ -157,9 +157,17 @@
 "You can download them again any time." = "你可以随时重新下载它们。";
 "This is your own video. Deleting it is permanent." = "这是你自己的视频。删除后无法恢复。";
 "These are your own videos. Deleting them is permanent." = "这些是你自己的视频。删除后无法恢复。";
+"This is your own picture. Deleting it is permanent." = "这是你自己的图片。删除后无法恢复。";
+"These are your own pictures. Deleting them is permanent." = "这些是你自己的图片。删除后无法恢复。";
+"These are your own videos and pictures. Deleting them is permanent." = "这些是你自己的视频和图片。删除后无法恢复。";
 "This is your own video. It is deleted on all your Macs, and that is permanent." = "这是你自己的视频。它将在你的所有 Mac 上被删除，且无法恢复。";
 "These are your own videos. They are deleted on all your Macs, and that is permanent." = "这些是你自己的视频。它们将在你的所有 Mac 上被删除，且无法恢复。";
+"This is your own picture. It is deleted on all your Macs, and that is permanent." = "这是你自己的图片。它将在你的所有 Mac 上被删除，且无法恢复。";
+"These are your own pictures. They are deleted on all your Macs, and that is permanent." = "这些是你自己的图片。它们将在你的所有 Mac 上被删除，且无法恢复。";
+"These are your own videos and pictures. They are deleted on all your Macs, and that is permanent." = "这些是你自己的视频和图片。它们将在你的所有 Mac 上被删除，且无法恢复。";
 "%@ are your own videos, and those are permanent.#other" = "其中 %@ 个是你自己的视频，删除后无法恢复。";
+"%@ are your own pictures, and those are permanent.#other" = "其中 %@ 张是你自己的图片，删除后无法恢复。";
+"%@ are your own videos and pictures, and those are permanent.#other" = "其中 %@ 个是你自己的视频和图片，删除后无法恢复。";
 "LOCK SCREEN" = "锁屏";
 "SCREEN SAVER" = "屏幕保护程序";
 "SHOWING NOW" = "正在显示";
@@ -229,8 +237,8 @@
 "Select All" = "全选";
 "%@ selected" = "已选择 %@ 个";
 "Clear" = "清除";
-"Drop videos, screen savers or interactive wallpapers here, or click to import" = "将视频、屏幕保护程序或互动墙纸拖到这里，或点按以导入";
-"MP4, MOV and M4V videos, .saver screen savers, and interactive wallpapers (HTML)" = "MP4、MOV 和 M4V 视频，.saver 屏幕保护程序，以及互动墙纸（HTML）";
+"Drop videos, pictures, screen savers or interactive wallpapers here, or click to import" = "将视频、图片、屏幕保护程序或互动墙纸拖到这里，或点按以导入";
+"MP4, MOV and M4V videos, JPEG, PNG and HEIC pictures, .saver screen savers, and interactive wallpapers (HTML)" = "MP4、MOV 和 M4V 视频，JPEG、PNG 和 HEIC 图片，.saver 屏幕保护程序，以及互动墙纸（HTML）";
 "%@ added." = "已添加“%@”。";
 "%@ screen savers added." = "已添加 %@ 个屏幕保护程序。";
 "%@ is already added." = "“%@”已添加过。";
@@ -348,6 +356,7 @@
 "Still picture · %@×%@ · %@" = "静态图片 · %@×%@ · %@";
 "Video file missing · %@" = "视频文件丢失 · %@";
 "Vertical video · zoomed in to fill the screen" = "竖屏视频 · 已放大以填满屏幕";
+"Vertical picture · zoomed in to fill the screen" = "竖屏图片 · 已放大以填满屏幕";
 "Low resolution · may look soft on the screen" = "分辨率较低 · 在屏幕上可能显得模糊";
 "Higher CPU" = "CPU 占用较高";
 "Lower CPU" = "CPU 占用较低";
@@ -483,7 +492,7 @@
 "%@ PLACES#other" = "%@ 个位置";
 "Applied everywhere" = "已应用于所有位置";
 "Applied in %@ places#other" = "已应用于 %@ 个位置";
-"Muro imports MP4, MOV and M4V videos, .saver screen savers and interactive wallpapers (an HTML page, or a folder with one). Nothing was added." = "Muro 可导入 MP4、MOV 和 M4V 视频、.saver 屏幕保护程序，以及互动墙纸（HTML 页面，或包含 HTML 页面的文件夹）。未添加任何内容。";
+"Muro imports MP4, MOV and M4V videos, JPEG, PNG and HEIC pictures, .saver screen savers and interactive wallpapers (an HTML page, or a folder with one). Nothing was added." = "Muro 可导入 MP4、MOV 和 M4V 视频、JPEG、PNG 和 HEIC 图片、.saver 屏幕保护程序，以及互动墙纸（HTML 页面，或包含 HTML 页面的文件夹）。未添加任何内容。";
 "Importing" = "正在导入";
 "Importing %@ of %@" = "正在导入第 %@ 个，共 %@ 个";
 "%@ is already in your Library." = "“%@”已在你的资料库中。";
@@ -596,6 +605,10 @@
 "%@ is too large. An interactive wallpaper can be up to 500 MB." = "“%@”太大。互动墙纸最大为 500 MB。";
 "%@ has no HTML page in it." = "“%@”中没有 HTML 页面。";
 "%@ interactive wallpapers added." = "已添加 %@ 个互动墙纸。";
+"%@ static wallpapers added." = "已添加 %@ 个静态墙纸。";
+"Those pictures are already in your Library." = "这些图片已在你的资料库中。";
+"%@ is too large. A picture can be up to 250 MB." = "“%@”太大。图片最大为 250 MB。";
+"%@ could not be read as a picture." = "无法将“%@”读取为图片。";
 "Those interactive wallpapers are already in your Library." = "这些互动墙纸已在你的资料库中。";
 "%@ interactive wallpapers#other" = "%@ 个互动墙纸";
 
@@ -676,6 +689,8 @@
 "It is removed from this Mac only. You can download it again any time." = "它只会从这台 Mac 上移除。你可以随时重新下载它。";
 "They are removed from this Mac only. You can download them again any time." = "它们只会从这台 Mac 上移除。你可以随时重新下载它们。";
 "%@ of them are your own videos. They stay in your cloud folder, so you can download them again.#other" = "其中 %@ 个是你自己的视频。它们会保留在你的云端文件夹中，所以你可以重新下载。";
+"%@ of them are your own pictures and cannot be recovered.#other" = "其中 %@ 张是你自己的图片，无法恢复。";
+"%@ of them are your own pictures. They stay in your cloud folder, so you can download them again.#other" = "其中 %@ 张是你自己的图片。它们会保留在你的云端文件夹中，所以你可以重新下载。";
 "Pick a folder in iCloud Drive, Google Drive, OneDrive, Dropbox or any cloud you use. Every Mac that picks the same folder gets the same Muro." = "在 iCloud 云盘、Google Drive、OneDrive、Dropbox 或你使用的任何云盘中选择一个文件夹。选择同一文件夹的每台 Mac 都会拥有相同的 Muro。";
 "Same likes, playlists, Library and settings on both. Each Mac still plays its own live wallpaper." = "两台 Mac 的喜欢、播放列表、资料库和设置都相同。每台 Mac 仍然播放各自的动态墙纸。";
 "Pick a folder in any cloud you use, like iCloud Drive, Google Drive, OneDrive or Dropbox. Muro makes a folder called %@ in it." = "请在你使用的云盘中选择一个文件夹，例如 iCloud 云盘、Google Drive、OneDrive 或 Dropbox。Muro 会在其中创建一个名为“%@”的文件夹。";

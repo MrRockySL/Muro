@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import MuroKit
+import UniformTypeIdentifiers
 
 /// Static wallpapers in the app: still pictures from their own list on the
 /// server (`HostedStatics`). Explore lists them under Static (owner,
@@ -176,6 +177,12 @@ extension AppStore {
             return nil
         }
     }
+}
+
+/// The picture types the Library takes as static wallpapers of the person's
+/// own (`OwnStatics.extensions`), for the file panels.
+enum OwnStaticTypes {
+    static let all: [UTType] = [.jpeg, .png, .heic, .heif, .tiff, .webP]
 }
 
 /// A static wallpaper on its page: the card picture at once, then the

@@ -3,13 +3,15 @@ import CryptoKit
 
 // Cloud sync, the person's own live wallpapers.
 //
-// A video the person imported, or an interactive wallpaper they added, exists
-// only on their Mac, so another Mac cannot download it from Muro's server. Its
-// files go into the cloud folder instead:
+// A video the person imported, an interactive wallpaper or a picture they
+// added, exists only on their Mac, so another Mac cannot download it from
+// Muro's server. Its files go into the cloud folder instead:
 //
 //   Muro Sync/
 //     Live Wallpapers/<id>.mov  <id>-p720.mov  <id>.jpg
 //     Interactive/<id>/...      an interactive wallpaper's whole folder
+//     Pictures/<id>/<picture>   a static wallpaper's picture (its card is
+//                               in Live Wallpapers, like a video's)
 //
 // Each file is copied under a temporary name and renamed once it is whole, and
 // a Mac lists the wallpaper in its own file only after that, so another Mac
@@ -96,6 +98,7 @@ public struct OwnWallpaper: Codable, Equatable, Sendable {
 public enum SyncOwnFiles {
     public static let videosFolderName = "Live Wallpapers"
     public static let interactiveFolderName = InteractiveWallpapers.folderName
+    public static let picturesFolderName = OwnStatics.folderName
     static let partialSuffix = ".muro-partial"
     /// Room left free on this Mac after a copy, so a sync never fills a disk.
     static let spareSpace: Int64 = 512 * 1024 * 1024
@@ -126,8 +129,8 @@ public enum SyncOwnFiles {
         }
     }
 
-    /// Whether `entry` is one of the person's own, a video or an interactive
-    /// wallpaper they added, that syncs through the folder.
+    /// Whether `entry` is one of the person's own, a video, an interactive
+    /// wallpaper or a picture they added, that syncs through the folder.
     public static func isOwn(_ entry: WallpaperEntry) -> Bool {
         entry.category == importedVideoCategory && !entry.file.hasPrefix("/") && isSafeID(entry.id)
             && isAllowed(entry.file, id: entry.id, interactive: entry.isInteractive)
@@ -152,6 +155,7 @@ public enum SyncOwnFiles {
                 && !parts.contains(where: { $0.hasPrefix(".") })
         }
         return path == "Masters/\(id).mov" || path == "Previews/\(id)-p720.mov"
+            || OwnStatics.isPicturePath(path, id: id)
     }
 
     /// Whether a record can be taken as it is.
@@ -168,7 +172,9 @@ public enum SyncOwnFiles {
 
     /// Where a library file sits in the Muro Sync folder.
     static func folderPath(_ libraryPath: String) -> String {
-        if libraryPath.hasPrefix(interactiveFolderName + "/") { return libraryPath }
+        if libraryPath.hasPrefix(interactiveFolderName + "/") || libraryPath.hasPrefix(picturesFolderName + "/") {
+            return libraryPath
+        }
         return videosFolderName + "/" + (libraryPath as NSString).lastPathComponent
     }
 
@@ -420,6 +426,8 @@ public enum SyncOwnFiles {
         }
         deleteInCloud(folder.appendingPathComponent(interactiveFolderName, isDirectory: true)
             .appendingPathComponent(id, isDirectory: true))
+        deleteInCloud(folder.appendingPathComponent(picturesFolderName, isDirectory: true)
+            .appendingPathComponent(id, isDirectory: true))
     }
 
     /// The ids that have files in the folder.
@@ -433,10 +441,12 @@ public enum SyncOwnFiles {
                 : (name as NSString).deletingPathExtension
             if isSafeID(id) { ids.insert(id) }
         }
-        let interactive = folder.appendingPathComponent(interactiveFolderName, isDirectory: true)
-        for name in (try? manager.contentsOfDirectory(atPath: interactive.path)) ?? []
-        where !name.hasPrefix(".") && isSafeID(name) {
-            ids.insert(name)
+        for folderName in [interactiveFolderName, picturesFolderName] {
+            let kept = folder.appendingPathComponent(folderName, isDirectory: true)
+            for name in (try? manager.contentsOfDirectory(atPath: kept.path)) ?? []
+            where !name.hasPrefix(".") && isSafeID(name) {
+                ids.insert(name)
+            }
         }
         return ids
     }

@@ -55,6 +55,9 @@ struct WallpaperItem: Identifiable, Equatable {
     /// shows a live wallpaper, listed under Static in Explore
     /// (`HostedStatics`).
     var isStatic: Bool { HostedStatics.isStatic(id) }
+    /// A static wallpaper of the person's own: a picture they added in the
+    /// Library (`OwnStatics`). Shown like any static, filed like their videos.
+    var isOwnPicture: Bool { local?.isOwnPicture ?? false }
     /// One of a live wallpaper's other colours (`HostedColors`): a live
     /// wallpaper of its own, reached from its original's page, never listed
     /// in Explore by itself.
@@ -64,7 +67,12 @@ struct WallpaperItem: Identifiable, Equatable {
     }
     var metaLine: String {
         if isInteractive { return categoryTitle(InteractiveWallpapers.category) }
-        if isStatic { return "\(categoryTitle(category)) · \(width)×\(height) · \(formatSize(sizeBytes))" }
+        // A picture of the person's own is filed with their videos, but it
+        // is a static wallpaper like any other.
+        if isStatic {
+            let kind = isOwnPicture ? HostedStatics.category : category
+            return "\(categoryTitle(kind)) · \(width)×\(height) · \(formatSize(sizeBytes))"
+        }
         return "\(categoryTitle(category)) · \(width)×\(height) · \(formatDuration(duration)) · \(formatSize(sizeBytes))"
     }
 
@@ -3154,13 +3162,17 @@ final class AppStore: ObservableObject {
         // Interactive wallpapers: a page, or a folder with one in it.
         let pages = urls.filter(InteractiveWallpapers.canImport)
         if !pages.isEmpty { importInteractive(pages) }
-        let urls = urls.filter { !pages.contains($0) }
+        // Static wallpapers of the person's own: pictures (Discord,
+        // 2026-12-18).
+        let pictures = urls.filter { !pages.contains($0) && OwnStatics.canImport($0) }
+        if !pictures.isEmpty { importPictures(pictures) }
+        let urls = urls.filter { !pages.contains($0) && !pictures.contains($0) }
         let videos = urls.filter { ["mp4", "mov", "m4v"].contains($0.pathExtension.lowercased()) }
         guard !videos.isEmpty else {
-            // Dropping a folder, an image or an unsupported video used to do
-            // nothing whatsoever, with no hint as to why.
+            // Dropping a folder or an unsupported file used to do nothing
+            // whatsoever, with no hint as to why.
             if !urls.isEmpty {
-                importError = L("Muro imports MP4, MOV and M4V videos, .saver screen savers and interactive wallpapers (an HTML page, or a folder with one). Nothing was added.")
+                importError = L("Muro imports MP4, MOV and M4V videos, JPEG, PNG and HEIC pictures, .saver screen savers and interactive wallpapers (an HTML page, or a folder with one). Nothing was added.")
             }
             return
         }
@@ -3283,6 +3295,60 @@ final class AppStore: ObservableObject {
                 }
                 if !report.isEmpty { store.importError = report.joined(separator: "\n\n") }
                 for entry in new { store.takePicture(of: entry) }
+            }
+        }
+    }
+
+    /// Adds static wallpapers of the person's own: each picture is copied
+    /// into the library as it is, with a card made from it. Muro shows them
+    /// like the statics in Explore: the picture on the desktop, a still video
+    /// of it on the lock screen and the screen saver. The same picture added
+    /// twice is turned away like a second video.
+    private func importPictures(_ picked: [URL]) {
+        let root = self.root
+        let known = manifest.wallpapers
+        Task.detached(priority: .userInitiated) {
+            var added: [WallpaperEntry] = []
+            var already: [String] = []
+            var failures: [String] = []
+            var titles: [String: String] = [:]
+            for entry in known { if let print = entry.sourceFingerprint { titles[print] = entry.title } }
+            for (index, source) in picked.enumerated() {
+                let label = picked.count == 1 ? L("Importing") : L("Importing %@ of %@", index + 1, picked.count)
+                await MainActor.run { AppStore.shared.importStatus = label + "…" }
+                let print = OwnStatics.fingerprint(of: source)
+                if let print, let title = titles[print] {
+                    already.append(title)
+                    continue
+                }
+                do {
+                    let entry = try OwnStatics.importPicture(source: source, root: root, sourceFingerprint: print)
+                    if let print { titles[print] = entry.title }
+                    added.append(entry)
+                } catch OwnStatics.ImportError.tooLarge {
+                    failures.append(L("%@ is too large. A picture can be up to 250 MB.", source.lastPathComponent))
+                } catch OwnStatics.ImportError.unreadable {
+                    failures.append(L("%@ could not be read as a picture.", source.lastPathComponent))
+                } catch {
+                    failures.append("\(source.lastPathComponent): \(importFailureReason(error))")
+                }
+            }
+            let new = added, duplicates = already, report = failures
+            await MainActor.run {
+                let store = AppStore.shared
+                store.importStatus = nil
+                store.reloadFromDisk()
+                store.recomputeSize()
+                if !new.isEmpty {
+                    store.showImportNote(new.count == 1
+                        ? L("%@ added.", new[0].title)
+                        : L("%@ static wallpapers added.", new.count))
+                } else if !duplicates.isEmpty {
+                    store.showImportNote(duplicates.count == 1
+                        ? L("%@ is already in your Library.", duplicates[0])
+                        : L("Those pictures are already in your Library."))
+                }
+                if !report.isEmpty { store.importError = report.joined(separator: "\n\n") }
             }
         }
     }
@@ -3728,8 +3794,12 @@ final class AppStore: ObservableObject {
         }
         // Static wallpapers leave every place they are shown, like a live
         // wallpaper, and then their downloaded picture goes.
-        let statics = Set(items.filter { $0.isStatic && isStaticDownloaded($0) }.map(\.id))
-        let entries = items.filter { !AppleAerials.isAppleID($0.id) && !$0.isBuiltInInteractive && !$0.isStatic }
+        // A picture of the person's own is a library entry like their videos,
+        // so it goes with those, its folder and all.
+        let statics = Set(items.filter { $0.isStatic && !$0.isOwnPicture && isStaticDownloaded($0) }.map(\.id))
+        let entries = items.filter {
+            !AppleAerials.isAppleID($0.id) && !$0.isBuiltInInteractive && (!$0.isStatic || $0.isOwnPicture)
+        }
             .compactMap(\.local)
         // Muro's own interactive wallpapers come out of the Library at once,
         // and their files go with a live wallpaper's below.
@@ -4048,6 +4118,10 @@ final class AppStore: ObservableObject {
         /// Of `personal`, the person's own whose files are in the cloud sync
         /// folder: Clear takes them off this Mac, and they can come back.
         var personalInCloud: Int = 0
+        /// The person's own pictures, counted apart from `personal` so the
+        /// sheet never calls a picture a video.
+        var personalPictures: Int = 0
+        var personalPicturesInCloud: Int = 0
         var bytes: Int64
         /// Downloads from the Apple section that nothing is showing. Apple
         /// keeps every one, so each can be downloaded again.
@@ -4075,16 +4149,19 @@ final class AppStore: ObservableObject {
         // person's own videos that cannot be recovered (found 2026-11-28).
         let remote = Set(items.compactMap { $0.remote == nil && !$0.isBuiltInInteractive ? nil : $0.id })
         let removed = manifest.wallpapers.filter { !keep.contains($0.id) }
+        let own = removed.filter { !remote.contains($0.id) }
+        let ownPictures = own.filter(\.isOwnPicture)
+        let ownOthers = own.filter { !$0.isOwnPicture }
         return ClearPlan(
             removed: removed,
             kept: manifest.wallpapers.count - removed.count,
             keptForSchedules: manifest.wallpapers.filter {
                 keep.contains($0.id) && !playing.contains($0.id)
             }.count,
-            personal: removed.filter { !remote.contains($0.id) }.count,
-            personalInCloud: removed.filter {
-                !remote.contains($0.id) && SyncController.shared.keepsInCloud($0.id)
-            }.count,
+            personal: ownOthers.count,
+            personalInCloud: ownOthers.filter { SyncController.shared.keepsInCloud($0.id) }.count,
+            personalPictures: ownPictures.count,
+            personalPicturesInCloud: ownPictures.filter { SyncController.shared.keepsInCloud($0.id) }.count,
             bytes: removed.reduce(0) { $0 + $1.sizeBytes } + PreviewCache.sizeOnDisk()
                 + ThumbnailCache.sizeOnDisk(),
             apple: appleClearable,

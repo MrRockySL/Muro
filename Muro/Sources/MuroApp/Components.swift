@@ -492,10 +492,10 @@ struct ImportButton: View {
             }
         }
         .onHover { hovering = $0 }
-        .help(store.importStatus ?? L("Import your own video or interactive wallpaper"))
+        .help(store.importStatus ?? L("Import your own video, picture or interactive wallpaper"))
         .fileImporter(
             isPresented: $showImporter,
-            allowedContentTypes: [.movie, .mpeg4Movie, .quickTimeMovie, .html, .folder],
+            allowedContentTypes: [.movie, .mpeg4Movie, .quickTimeMovie, .html, .folder] + OwnStaticTypes.all,
             allowsMultipleSelection: true
         ) { result in
             if case .success(let urls) = result { store.importFiles(urls) }
