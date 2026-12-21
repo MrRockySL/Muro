@@ -579,11 +579,14 @@ final class SongMatching: ObservableObject {
         // or a song no store knows), the song's colours.
         let look = hasCover ? look(place) : .colors
         let variant = look.variant(for: place)
+        // Each name carries how its loop was made, so a change there makes
+        // the videos again (`SongVideoMaker.loopVersion`).
+        let version = SongVideoMaker.loopVersion
         guard look != .colors else {
-            return Plan(look: .colors, variant: .full, key: colourKey,
+            return Plan(look: .colors, variant: .full, key: "\(colourKey)-\(version)",
                         size: SongLookSize(width: SongMotion.width, height: SongMotion.height))
         }
-        let name = [track.cacheIdentity, look.rawValue, variant.rawValue, "\(size.width)x\(size.height)", "1"]
+        let name = [track.cacheIdentity, look.rawValue, variant.rawValue, "\(size.width)x\(size.height)", "\(version)"]
             .joined(separator: "|")
         return Plan(look: look, variant: variant, key: "look-" + SongCovers.fileName(name), size: size)
     }

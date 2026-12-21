@@ -32,6 +32,11 @@ import VideoToolbox
 enum SongVideoMaker {
     static let width = SongMotion.width
     static let height = SongMotion.height
+    /// The steady quality a full loop is made at (see `make`).
+    static let loopQuality = 0.9
+    /// Raised whenever the way a loop is made changes, so that the videos
+    /// made before are made again. 2: a steady quality (2026-12-21).
+    static let loopVersion = 2
 
     enum Failure: Error {
         case cancelled
@@ -132,27 +137,47 @@ enum SongVideoMaker {
             try? manager.removeItem(at: partialStill)
         }
 
-        var compression: [String: Any] = [
-            AVVideoAverageBitRateKey: bitRate,
-            AVVideoExpectedSourceFrameRateKey: fps,
-            AVVideoMaxKeyFrameIntervalKey: fps * 2,
-            AVVideoProfileLevelKey: kVTProfileLevel_HEVC_Main_AutoLevel as String,
-        ]
-        if window != nil {
-            compression[kVTCompressionPropertyKey_PrioritizeEncodingSpeedOverQuality as String] = true
-        }
         let writer = try AVAssetWriter(outputURL: partial, fileType: .mov)
-        let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
-            AVVideoCodecKey: AVVideoCodecType.hevc,
-            AVVideoWidthKey: width,
-            AVVideoHeightKey: height,
-            AVVideoColorPropertiesKey: [
-                AVVideoColorPrimariesKey: AVVideoColorPrimaries_ITU_R_709_2,
-                AVVideoTransferFunctionKey: AVVideoTransferFunction_IEC_sRGB,
-                AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2,
-            ],
-            AVVideoCompressionPropertiesKey: compression,
-        ])
+        func settings(_ rate: [String: Any]) -> [String: Any] {
+            [
+                AVVideoCodecKey: AVVideoCodecType.hevc,
+                AVVideoWidthKey: width,
+                AVVideoHeightKey: height,
+                AVVideoColorPropertiesKey: [
+                    AVVideoColorPrimariesKey: AVVideoColorPrimaries_ITU_R_709_2,
+                    AVVideoTransferFunctionKey: AVVideoTransferFunction_IEC_sRGB,
+                    AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2,
+                ],
+                AVVideoCompressionPropertiesKey: rate.merging([
+                    AVVideoExpectedSourceFrameRateKey: fps,
+                    AVVideoMaxKeyFrameIntervalKey: fps * 2,
+                    AVVideoProfileLevelKey: kVTProfileLevel_HEVC_Main_AutoLevel as String,
+                ]) { own, _ in own },
+            ]
+        }
+        let toSize = settings([AVVideoAverageBitRateKey: bitRate])
+        let outputSettings: [String: Any]
+        if window != nil {
+            // Plays once, never loops: made as fast as it can be.
+            outputSettings = settings([
+                AVVideoAverageBitRateKey: bitRate,
+                kVTCompressionPropertyKey_PrioritizeEncodingSpeedOverQuality as String: true,
+            ])
+        } else {
+            // A loop is made at one steady quality, not to a size. Aiming at
+            // a size, the encoder changes its quality at every keyframe,
+            // and most between the loop's last frame and its first: the
+            // still parts of the picture jumped there, a blip at every turn
+            // of the loop (measured 2026-12-21, a look's still parts: 3.06
+            // levels at the loop point, 0.74 at the other keyframes, 0.000
+            // between other frames; at a steady 0.9, 0.000 everywhere).
+            // 0.9 keeps soft gradients as smooth as before, where 0.75
+            // showed bands; the videos come out about the size they were.
+            // An encoder without a steady quality makes it to a size.
+            let steady = settings([AVVideoQualityKey: Self.loopQuality])
+            outputSettings = writer.canApply(outputSettings: steady, forMediaType: .video) ? steady : toSize
+        }
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: outputSettings)
         input.expectsMediaDataInRealTime = false
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(
             assetWriterInput: input,
