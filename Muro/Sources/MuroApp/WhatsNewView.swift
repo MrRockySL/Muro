@@ -2,431 +2,618 @@ import SwiftUI
 import AppKit
 import MuroKit
 
-// MARK: - The notes themselves
+// MARK: - The release
 
-/// One change: what it is, and one line saying what that means.
-struct WhatsNewEntry: Identifiable {
-    let id = UUID()
-    var title: String
-    var detail: String
-}
-
-/// Entries are grouped so a release reads as two short lists rather than one
-/// long one. The tint is the group's own colour, worn by its bubble, so New
-/// and Fixed are told apart at a glance instead of by reading two identical
-/// grey captions.
-struct WhatsNewSection: Identifiable {
-    let id = UUID()
-    var name: String
-    var tint: Color
-    var entries: [WhatsNewEntry]
-}
-
-struct WhatsNewRelease: Identifiable {
-    var id: String { version }
-    var version: String
-    /// Free text, so a release can say "September 2026" or nothing at all.
-    var date: String?
-    var headline: String
-    var sections: [WhatsNewSection]
-
-    var isEmpty: Bool { sections.allSatisfy { $0.entries.isEmpty } }
-}
-
-/// The release notes shown in the sheet.
+/// What's New for the version that is running: one page, the new features
+/// listed on the left and, beside them, a small scene that shows each one
+/// working, playing by itself from one feature to the next.
 ///
-/// Data, never layout: the sheet draws whatever is here, so writing the next
-/// release is editing this one list.
+/// The design is the "WHAT'S NEW POP-UP" row in the Muro Figma file (frames A
+/// to T, 2026-12-21). Every size, colour and timing in this file and in
+/// `WhatsNewScenes.swift` is a node or a prototype link there. The scenes are
+/// drawn by Muro from small pictures in Resources/WhatsNew rather than played
+/// as videos, so they read in every language and look, and cost next to
+/// nothing while the window is open.
+///
+/// Writing the next release is replacing `WhatsNewFeature`'s four cases, their
+/// scenes, `additions` and `fixes`, and moving `edition` on.
 enum WhatsNew {
-    /// Built each time it is read, so it comes out in the language Muro is in
-    /// at that moment and not the one it started in.
-    static var current: WhatsNewRelease { WhatsNewRelease(
-        version: "6.3",
-        date: L("December 2026"),
-        headline: L("Muro follows you to all your Macs, Home shows the live wallpapers people love most, and Explore gets more colors and still pictures."),
-        sections: [
-            WhatsNewSection(name: L("New"), tint: .muroAccent, entries: [
-                WhatsNewEntry(title: L("Sync with Your Cloud"),
-                              detail: L("Your Library, liked live wallpapers, playlists, automations, your own videos and settings like Appearance and Language follow you to all your Macs. Turn it on in Settings and pick a folder in iCloud Drive, Google Drive, OneDrive, Dropbox or any cloud you use. Each Mac keeps its own desktop, lock screen and screen saver.")),
-                WhatsNewEntry(title: L("Most Loved"),
-                              detail: L("Every live wallpaper shows how many hearts it has from everyone, and Home has a Most Loved row. Sort any section in Explore by Most Loved. Only a random ID is sent with your hearts.")),
-                WhatsNewEntry(title: L("Live wallpapers in more colors"),
-                              detail: L("10 live wallpapers come in 3 more colors. Pick one on the live wallpaper's page, and a different one for each place and display if you like. Explore's Colors section shows them all.")),
-                WhatsNewEntry(title: L("Static wallpapers"),
-                              detail: L("Still pictures for your desktop, lock screen and screen saver, in Explore's new Static section. Nothing plays, so they use almost no CPU. They work in playlists and automations too.")),
-                WhatsNewEntry(title: L("Credit for what you share"),
-                              detail: L("A live wallpaper shared by someone from the community shows “Shared by” and their name on its page.")),
-                WhatsNewEntry(title: L("A scroll bar you can drag"),
-                              detail: L("In Explore, the Library and the Apple section.")),
-            ]),
-            WhatsNewSection(name: L("Fixed"), tint: .muroGreen, entries: [
-                WhatsNewEntry(title: L("Shuffle plays them all"),
-                              detail: L("Every live wallpaper in your playlist plays once before any repeats, and your playlist shows which ones are not on your Mac.")),
-                WhatsNewEntry(title: L("Two accounts on one Mac"),
-                              detail: L("The lock screen and screen saver no longer go black when two accounts on the same Mac use Muro.")),
-                WhatsNewEntry(title: L("Lock screen speed"),
-                              detail: L("Live wallpapers on the lock screen no longer play too fast right after your Mac starts.")),
-                WhatsNewEntry(title: L("Explore's section bar"),
-                              detail: L("Every section shows again. Where a language needs more room, arrows show the rest.")),
-                WhatsNewEntry(title: L("Words in every language"),
-                              detail: L("Words in Settings no longer break onto two lines, and names on the Apple section's card are no longer cut off.")),
-                WhatsNewEntry(title: L("All in Explore"),
-                              detail: L("All shows only live wallpapers now. Static and interactive wallpapers have their own sections.")),
-                WhatsNewEntry(title: L("Menus"),
-                              detail: L("The page behind a menu no longer shows through.")),
-                WhatsNewEntry(title: L("Some other bug fixes and improvements"),
-                              detail: L("Across the gallery, the Library, the menu bar and Settings.")),
-            ]),
-        ]
-    ) }
-
-    // Past releases are deliberately not listed here. Keeping them inline meant
-    // the sheet grew by one more release every time, and 4.0 opened onto a
-    // scroll through 3.0, 2.0 and 1.1 before you reached anything current. The
-    // footer's "Earlier releases" goes to the releases page, which is the one
-    // place that list is complete and does not need shipping in the app.
-
+    /// The release these notes are for. It also decides the pop-up: Muro
+    /// opens What's New by itself once, the first time its gallery is shown
+    /// after an update to a new edition (`AppStore.presentWhatsNewIfDue`).
+    static let edition = "6.4"
+    /// The edition someone has seen, by opening What's New or having it opened
+    /// for them.
+    static let seenKey = "whatsNewSeenEdition"
     static let releasesURL = URL(string: "https://github.com/MrRockySL/Muro/releases")!
+
+    static var seenCurrent: Bool {
+        UserDefaults.standard.string(forKey: seenKey) == edition
+    }
+
+    static func markSeen() {
+        UserDefaults.standard.set(edition, forKey: seenKey)
+    }
+
+    /// The smaller new things, right under the four with scenes: one line
+    /// each and no scene. Listed because nobody finds them otherwise.
+    static var additions: [String] {
+        [
+            L("Live wallpapers you import show an Imported tag"),
+            L("Sort the Library by newest, name or size"),
+        ]
+    }
+
+    /// The fixes, at the bottom of the list.
+    static var fixes: [String] {
+        [
+            L("The menu bar matches your live wallpaper again"),
+            L("Screen Time no longer counts live wallpapers"),
+        ]
+    }
 }
 
-// MARK: - The sheet
+/// One new feature: its row in the list, its words under the scene, and the
+/// scene's frames.
+enum WhatsNewFeature: Int, CaseIterable, Identifiable {
+    case matchTheSong, dayAndNight, ownPictures, filterLibrary
 
-/// What's New: the top bar's sparkle button opens this.
-///
-/// It is built like the two editor sheets (the same glass, header, scroller
-/// and footer) so it reads as part of the app rather than an About box, and it
-/// is written against `WhatsNew` so the notes are data, never layout.
+    var id: Int { rawValue }
+
+    var next: WhatsNewFeature {
+        WhatsNewFeature(rawValue: (rawValue + 1) % Self.allCases.count) ?? .matchTheSong
+    }
+
+    var icon: SettingsIcon {
+        switch self {
+        case .matchTheSong: return .music
+        case .dayAndNight: return .dayStarts
+        case .ownPictures: return .pictures
+        case .filterLibrary: return .filter
+        }
+    }
+
+    // Built each time they are read, so they come out in the language Muro is
+    // in at that moment and not the one it started in.
+
+    var title: String {
+        switch self {
+        case .matchTheSong: return L("Match the Song")
+        case .dayAndNight: return L("Day and Night", ctx: "category")
+        case .ownPictures: return L("Your Own Pictures")
+        case .filterLibrary: return L("Filter Your Library")
+        }
+    }
+
+    /// The line under the name in the list.
+    var subtitle: String {
+        switch self {
+        case .matchTheSong: return L("Live wallpapers follow the song you play")
+        case .dayAndNight: return L("A day and a night version that change by themselves")
+        case .ownPictures: return L("Add any picture as a static wallpaper")
+        case .filterLibrary: return L("Show one kind at a time, like Day and Night")
+        }
+    }
+
+    /// The sentence under the scene.
+    var summary: String {
+        switch self {
+        case .matchTheSong:
+            return L("Your live wallpaper takes on the colors, cover and words of the song you play.")
+        case .dayAndNight:
+            return L("Some live wallpapers come in a day and a night version, and change by themselves.")
+        case .ownPictures:
+            return L("Add any picture from your Mac and use it as a static wallpaper.")
+        case .filterLibrary:
+            return L("Show one kind at a time, like Day and Night, Static or Imported.")
+        }
+    }
+
+    /// The three numbered steps under the sentence. The one the scene is on
+    /// is lit.
+    var steps: [String] {
+        switch self {
+        case .matchTheSong:
+            return [L("Turn it on in Settings"), L("Play a song"), L("Your Mac follows along")]
+        case .dayAndNight:
+            return [L("Pick one marked Day and Night"), L("Choose when night starts"), L("It changes by itself")]
+        case .ownPictures:
+            return [L("Drop a picture in"), L("It shows up as Imported"), L("Set it on your desktop")]
+        case .filterLibrary:
+            return [L("Click Type"), L("Pick a kind"), L("See only that kind")]
+        }
+    }
+
+    /// The scene's frames in order, A to I, J to O, P1 to P4 and R to T in
+    /// the Figma file, each with how long it stays and how it moves on: the
+    /// prototype's After Delay links, timed exactly. The last frame's move
+    /// is the hand over to the next feature.
+    var frames: [WhatsNewFrame] {
+        switch self {
+        case .matchTheSong:
+            return [
+                WhatsNewFrame(hold: 0.8, move: 0.7),            // A: Settings, Match the Song off
+                WhatsNewFrame(hold: 0.2, move: 0.4, .easeOut),   // B: the pointer on its switch
+                WhatsNewFrame(hold: 1.6, move: 0.6),            // C: on, and its places open
+                WhatsNewFrame(hold: 0.35, move: 0.2, .easeOut),  // D: Music's mini player
+                WhatsNewFrame(hold: 0.9, move: 0.9),            // E: the song playing
+                WhatsNewFrame(hold: 0.01, move: 1.8, .linear),   // F: the desktop takes the Vinyl look
+                WhatsNewFrame(hold: 0.3, move: 0.8),            // G: the record has turned
+                // H and I: the lock screen, its line lighting word by word.
+                WhatsNewFrame(hold: 1.2, move: 0.5, words: [0.3, 0.6, 0.9]),
+                WhatsNewFrame(hold: 2.2, move: 0.6, words: [0.4, 0.8, 1.2, 1.6]),
+            ]
+        case .dayAndNight:
+            return [
+                WhatsNewFrame(hold: 1.0, move: 0.7),            // J: Taipei 101's page, Day
+                WhatsNewFrame(hold: 0.25, move: 0.6, .easeOut),  // K: the pointer on Night
+                WhatsNewFrame(hold: 1.4, move: 0.6),            // L: the night version
+                WhatsNewFrame(hold: 1.6, move: 0.6),            // M: Settings, Night Starts
+                WhatsNewFrame(hold: 1.2, move: 1.2),            // N: the desktop at 5:59 PM
+                WhatsNewFrame(hold: 1.6, move: 0.6),            // O: 6:00 PM, night
+            ]
+        case .ownPictures:
+            return [
+                WhatsNewFrame(hold: 0.8, move: 0.8),            // P1: a photo picked up
+                WhatsNewFrame(hold: 0.35, move: 0.5, .easeOut),  // P2: over the drop zone
+                WhatsNewFrame(hold: 1.5, move: 0.7),            // P3: added, marked Imported
+                WhatsNewFrame(hold: 1.6, move: 0.6),            // P4: on the desktop
+            ]
+        case .filterLibrary:
+            return [
+                WhatsNewFrame(hold: 0.8, move: 0.5, .easeOut),   // R: the pointer on Type
+                WhatsNewFrame(hold: 0.5, move: 0.5),             // S: the menu, on Day and Night
+                WhatsNewFrame(hold: 2.0, move: 0.45, .easeOut),  // T: only day and night ones
+            ]
+        }
+    }
+
+    /// Which of the three steps a frame shows.
+    func step(at frame: Int) -> Int {
+        switch self {
+        case .matchTheSong: return frame <= 2 ? 0 : (frame <= 4 ? 1 : 2)
+        case .dayAndNight: return frame <= 2 ? 0 : (frame == 3 ? 1 : 2)
+        case .ownPictures: return frame <= 1 ? 0 : (frame == 2 ? 1 : 2)
+        case .filterLibrary: return min(frame, 2)
+        }
+    }
+}
+
+/// One frame of a scene: how long it stays, and the move to the next.
+struct WhatsNewFrame {
+    enum Curve { case easeInOut, easeOut, linear }
+
+    /// Seconds the scene rests on this frame before it moves on.
+    var hold: Double
+    /// Seconds the move to the next frame takes.
+    var move: Double
+    var curve: Curve
+    /// Match the Song's lock screen: seconds into the hold at which each
+    /// further word of the line lights.
+    var words: [Double]
+
+    init(hold: Double, move: Double, _ curve: Curve = .easeInOut, words: [Double] = []) {
+        self.hold = hold
+        self.move = move
+        self.curve = curve
+        self.words = words
+    }
+
+    var animation: Animation {
+        switch curve {
+        case .easeInOut: return .easeInOut(duration: move)
+        case .easeOut: return .easeOut(duration: move)
+        case .linear: return .linear(duration: move)
+        }
+    }
+}
+
+// MARK: - The player
+
+/// Plays the scenes: every frame of a feature, then the next feature, round
+/// and round, for as long as the window is open and seen.
+@MainActor
+final class WhatsNewPlayer: ObservableObject {
+    @Published private(set) var feature: WhatsNewFeature = .matchTheSong
+    @Published private(set) var frame = 0
+    /// How many words of the lock screen's current line are lit.
+    @Published private(set) var litWords = 1
+    /// Counts the changes of feature, so the incoming scene always lies over
+    /// the one dissolving away under it.
+    @Published private(set) var turn = 0
+
+    /// Reduce Motion in System Settings: each feature shows its last frame,
+    /// still, and the list moves between them.
+    let still = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+
+    private var task: Task<Void, Never>?
+
+    /// Plays from the start of `start`, or of the feature showing. A click in
+    /// the list dissolves to it, as the prototype's On Click links do.
+    func play(from start: WhatsNewFeature? = nil, dissolve: Bool = false) {
+        task?.cancel()
+        task = nil
+        let target = start ?? feature
+        let show = {
+            if target != self.feature { self.turn += 1 }
+            self.feature = target
+            self.frame = self.still ? target.frames.count - 1 : 0
+            self.litWords = self.still ? 99 : 1
+        }
+        if dissolve {
+            withAnimation(.easeOut(duration: 0.3)) { show() }
+        } else {
+            show()
+        }
+        guard !still else { return }
+        task = Task { [weak self] in
+            await self?.run(lead: dissolve ? 0.3 : 0)
+        }
+    }
+
+    func stop() {
+        task?.cancel()
+        task = nil
+    }
+
+    private func run(lead: Double) async {
+        guard await wait(lead) else { return }
+        while !Task.isCancelled {
+            let frames = feature.frames
+            for index in frames.indices {
+                let current = frames[index]
+                var waited = 0.0
+                for at in current.words {
+                    guard await wait(at - waited) else { return }
+                    waited = at
+                    withAnimation(.easeOut(duration: 0.2)) { litWords += 1 }
+                }
+                guard await wait(current.hold - waited) else { return }
+                withAnimation(current.animation) {
+                    if index + 1 < frames.count {
+                        frame = index + 1
+                    } else {
+                        feature = feature.next
+                        frame = 0
+                        turn += 1
+                    }
+                    litWords = 1
+                }
+                guard await wait(current.move) else { return }
+            }
+        }
+    }
+
+    /// False once the player is stopped, so a stopped scene never moves on.
+    private func wait(_ seconds: Double) async -> Bool {
+        if seconds > 0 {
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+        }
+        return !Task.isCancelled
+    }
+}
+
+// MARK: - The window
+
+/// What's New: the top bar's sparkle button, the menu bar's and Settings'
+/// update links, and the first gallery after an update open it.
 struct WhatsNewView: View {
     @EnvironmentObject var store: AppStore
     @Environment(\.dismiss) private var dismiss
-
-    private let release = WhatsNew.current
+    @StateObject private var player = WhatsNewPlayer()
+    /// The window is a sheet on the gallery, so it goes when the gallery is
+    /// put away. The scene stops with it rather than playing to nobody.
+    @ObservedObject private var gallery = GalleryVisibility.shared
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            GlassScrollView(fadeTop: 14, fadeBottom: 22) {
-                VStack(alignment: .leading, spacing: 14) {
-                    // A newer Muro comes first, above this build's own notes.
-                    // Someone who opened this because of the badge is here for
-                    // that, and should not have to scroll past old news.
-                    if let update = store.latestRelease {
-                        updateBlock(update)
-                        SectionLabel(L("IN THE VERSION YOU HAVE"))
-                    }
-                    releaseCard
-                    if release.isEmpty {
-                        placeholder
-                    } else {
-                        ForEach(release.sections) { section in
-                            sectionBlock(section)
-                        }
-                    }
-                }
-                .padding(.horizontal, 22)
-                .padding(.top, 14)
-                .padding(.bottom, 10)
+        HStack(alignment: .top, spacing: 14) {
+            sidebar
+            VStack(alignment: .leading, spacing: 0) {
+                stage
+                copy
+                    .padding(.horizontal, 22)
+                    .padding(.top, 28.5)
+                Spacer(minLength: 10)
+                footer
+                    .padding(.horizontal, 22)
+                    .padding(.bottom, 12)
             }
-            footer
+            .frame(width: 612, height: 612, alignment: .topLeading)
         }
-        .frame(width: 580, height: 620)
-        .sheetSurface()
+        .padding(14)
+        .frame(width: 890, height: 640, alignment: .topLeading)
+        .background(closeOnEscape)
+        .sheetSurface(cornerRadius: 28)
+        .onAppear { player.play(from: .matchTheSong) }
+        .onDisappear {
+            player.stop()
+            WhatsNewPictures.release()
+        }
+        .onChange(of: gallery.isHidden) { _, hidden in
+            if hidden { player.stop() } else { player.play() }
+        }
     }
 
-    // MARK: Header
+    // MARK: List
 
-    private var header: some View {
-        HStack(spacing: 12) {
-            MuroAppIcon()
-                .frame(width: 32, height: 32)
-            Text(L("What's New"))
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(Color.muroInk)
-            Spacer()
-            Button { dismiss() } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(Color.muroInk.opacity(0.85))
-                    .glassCircleChrome()
-            }
-            .buttonStyle(.plain)
-            .keyboardShortcut(.cancelAction)
-        }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 16)
-        .background(
-            Rectangle()
-                .fill(.glassSheen(0.05, 0.02))
-                .overlay(alignment: .bottom) {
-                    Rectangle()
-                        .fill(Color.muroInk.opacity(0.08))
-                        .frame(height: 1)
-                }
-        )
-    }
-
-    // MARK: The release
-
-    /// The version, the date and the one sentence, inside a card of their own.
-    /// It gives the top of the sheet something to be, instead of three loose
-    /// pieces of text sitting on the background.
-    private var releaseCard: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text("Muro \(release.version)")
-                    .font(.system(size: 24, weight: .bold, design: .rounded))
-                    .foregroundStyle(Color.muroInk)
-                if let date = release.date {
-                    Text(date)
-                        .font(.system(size: 10.5, weight: .medium, design: .rounded))
-                        .foregroundStyle(Color.muroSecondary)
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 4)
-                        .background(Capsule().fill(.glassSheen(0.09, 0.03)))
-                        .overlay(Capsule().strokeBorder(Color.muroRim.opacity(0.1), lineWidth: 1))
+    private var sidebar: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 10) {
+                MuroAppIcon()
+                    .frame(width: 30, height: 30)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(L("What's New"))
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(WhatsNewInk.opacity(0.92))
+                    Text(verbatim: "Muro \(WhatsNew.edition)")
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(WhatsNewInk.opacity(0.5))
                 }
             }
-            Text(release.headline)
-                .font(.system(size: 12))
-                .foregroundStyle(Color.muroSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+            .padding(.leading, 6)
+
+            VStack(spacing: 4) {
+                ForEach(WhatsNewFeature.allCases) { feature in
+                    featureRow(feature)
+                }
+            }
+            .padding(.top, 20)
+
+            shortList(L("ALSO NEW"), WhatsNew.additions) { WhatsNewPlus() }
+                .padding(.top, 22)
+                .padding(.leading, 8)
+                .padding(.trailing, 6)
+
+            Spacer(minLength: 16)
+
+            shortList(L("ALSO FIXED"), WhatsNew.fixes) { WhatsNewTick() }
+                .padding(.leading, 8)
+                .padding(.trailing, 6)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 20)
-        .padding(.vertical, 13)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 18)
+        .frame(width: 236, height: 612, alignment: .topLeading)
         .background(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(.glassSheen(0.06, 0.02))
-                .overlay(
-                    RadialGradient(
-                        gradient: Gradient(colors: [
-                            Color.muroGlow.opacity(0.30 * Appearance.shared.palette.wash), Color.muroGlow.opacity(0)
-                        ]),
-                        center: UnitPoint(x: 0.5, y: 1.05), startRadius: 0, endRadius: 260
-                    )
-                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                )
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(WhatsNewInk.opacity(0.04))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(Color.muroRim.opacity(0.12), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(WhatsNewInk.opacity(0.07), lineWidth: 1)
         )
     }
 
-    /// The group's name as a bubble in its own colour. A pair of identical grey
-    /// captions made New and Fixed look like the same thing twice.
-    private func groupBubble(_ section: WhatsNewSection) -> some View {
+    private func featureRow(_ feature: WhatsNewFeature) -> some View {
+        let selected = player.feature == feature
+        return Button {
+            // Clicking the one already playing would start it again from
+            // the top, which reads as a jump rather than as a choice.
+            guard !selected || player.still else { return }
+            player.play(from: feature, dissolve: true)
+        } label: {
+            HStack(spacing: 11) {
+                SettingsIconView(icon: feature.icon)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(feature.title)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(WhatsNewInk.opacity(selected ? 0.98 : 0.8))
+                    Text(feature.subtitle)
+                        .font(.system(size: 11))
+                        .lineSpacing(0.9)
+                        .foregroundStyle(WhatsNewInk.opacity(selected ? 0.6 : 0.46))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.leading, 8)
+            .padding(.trailing, 10)
+            .padding(.vertical, 9)
+            .background(
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .fill(WhatsNewInk.opacity(selected ? 0.09 : 0))
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    /// A heading and one line each: the smaller new things, and the fixes.
+    private func shortList<Mark: View>(_ title: String, _ lines: [String],
+                                       @ViewBuilder mark: @escaping () -> Mark) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text(title)
+                .font(.system(size: 10.5, weight: .semibold))
+                .tracking(1.2)
+                .foregroundStyle(WhatsNewInk.opacity(0.42))
+            ForEach(lines, id: \.self) { line in
+                HStack(alignment: .top, spacing: 8) {
+                    mark()
+                        .padding(.top, 1.5)
+                    Text(line)
+                        .font(.system(size: 11.5))
+                        .lineSpacing(1.3)
+                        .foregroundStyle(WhatsNewInk.opacity(0.62))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    // MARK: Scene
+
+    private var stage: some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        return ZStack(alignment: .topLeading) {
+            Color.black
+            WhatsNewScene(feature: player.feature, frame: player.frame, litWords: player.litWords)
+                .id(player.feature)
+                .zIndex(Double(player.turn))
+                .transition(.whatsNewDissolve)
+        }
+        .frame(width: 612, height: 382.5, alignment: .topLeading)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(WhatsNewInk.opacity(0.08), lineWidth: 1))
+        .allowsHitTesting(false)
+        .accessibilityElement()
+        .accessibilityLabel(player.feature.summary)
+    }
+
+    // MARK: Words
+
+    /// One feature's words at a time. Stacked rather than listed, so the
+    /// outgoing words fade out in the same place the incoming ones fade in.
+    private var copy: some View {
+        ZStack(alignment: .topLeading) {
+            copyBlock(player.feature)
+                .id(player.feature)
+                .transition(.opacity)
+        }
+    }
+
+    private func copyBlock(_ feature: WhatsNewFeature) -> some View {
+        let lit = feature == player.feature ? feature.step(at: player.frame) : 0
+        return VStack(alignment: .leading, spacing: 12) {
+            newBubble
+            VStack(alignment: .leading, spacing: 6) {
+                Text(feature.title)
+                    .font(.system(size: 26, weight: .bold, design: .rounded))
+                    .foregroundStyle(WhatsNewInk.opacity(0.88))
+                Text(feature.summary)
+                    .font(.system(size: 13.5))
+                    .lineSpacing(3.4)
+                    .foregroundStyle(WhatsNewInk.opacity(0.55))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            steps(feature.steps, lit: lit)
+                .padding(.top, 4)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var newBubble: some View {
         HStack(spacing: 6) {
             Circle()
-                .fill(section.tint)
+                .fill(Color.muroAccent)
                 .frame(width: 5, height: 5)
-            Text(section.name.uppercased())
+            Text(L("NEW"))
                 .font(.system(size: 10.5, weight: .semibold, design: .rounded))
                 .tracking(0.5)
-                .foregroundStyle(section.tint)
+                .foregroundStyle(Color.muroAccent)
         }
         .padding(.leading, 10)
         .padding(.trailing, 12)
         .padding(.vertical, 5)
-        .background(Capsule().fill(section.tint.opacity(0.14)))
-        .overlay(Capsule().strokeBorder(section.tint.opacity(0.30), lineWidth: 1))
+        .background(Capsule().fill(Color.muroAccent.opacity(0.14)))
+        .overlay(Capsule().strokeBorder(Color.muroAccent.opacity(0.30), lineWidth: 1))
     }
 
-    // MARK: The update
+    /// Three numbered steps on one line, or wrapped where a language needs
+    /// more room than the line has.
+    private func steps(_ labels: [String], lit: Int) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 22) { stepItems(labels, lit: lit, wraps: false) }
+            HStack(alignment: .top, spacing: 14) { stepItems(labels, lit: lit, wraps: true) }
+        }
+    }
 
-    /// The new release: what it is, what changed in it, and the button that
-    /// gets it. Accent-framed so it cannot be mistaken for the notes of the
-    /// build already running.
-    private func updateBlock(_ update: ReleaseInfo) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 8) {
-                HStack(spacing: 6) {
-                    Image(systemName: "arrow.down.circle.fill")
-                        .font(.system(size: 9.5, weight: .semibold))
-                    Text(L("UPDATE AVAILABLE"))
-                        .font(.system(size: 9.5, weight: .semibold))
-                        .tracking(1.3)
-                }
-                .foregroundStyle(Color.muroInk)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(Capsule().fill(Color.muroAccent))
-                if let date = update.publishedAt.map(Self.dateText) {
-                    Text(date)
-                        .font(.system(size: 11.5, weight: .medium))
-                        .foregroundStyle(Color.muroSecondary)
-                }
-            }
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Muro \(update.version)")
-                    .font(.system(size: 30, weight: .bold))
-                    .foregroundStyle(Color.muroInk)
-                if let title = update.title {
-                    Text(title)
-                        .font(.system(size: 13.5))
-                        .foregroundStyle(Color.muroSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-
-            if update.isEmpty {
-                Text(L("The notes for this release are on the release page."))
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(Color.muroSecondary)
-            } else {
-                VStack(alignment: .leading, spacing: 14) {
-                    ForEach(update.notes) { note in
-                        VStack(alignment: .leading, spacing: 8) {
-                            if let name = note.name, !name.isEmpty {
-                                SectionLabel(name.uppercased())
-                            }
-                            ForEach(Array(note.lines.enumerated()), id: \.offset) { _, line in
-                                noteLine(line)
-                            }
-                        }
-                    }
-                }
-            }
-
-            HStack(spacing: 10) {
-                PrimaryPill(title: L("Download Muro %@", update.version)) {
-                    store.downloadUpdate()
-                }
-                GhostPill(title: L("Release Notes")) {
-                    NSWorkspace.shared.open(update.page)
-                }
-                Spacer(minLength: 0)
+    @ViewBuilder
+    private func stepItems(_ labels: [String], lit: Int, wraps: Bool) -> some View {
+        ForEach(Array(labels.enumerated()), id: \.offset) { index, label in
+            let on = index == lit
+            HStack(alignment: wraps ? .top : .center, spacing: 7) {
+                Text(verbatim: "\(index + 1)")
+                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                    .foregroundStyle(on ? Color.white : WhatsNewInk.opacity(0.6))
+                    .frame(width: 18, height: 18)
+                    .background(Circle().fill(on ? Color.muroAccent : WhatsNewInk.opacity(0.12)))
+                Text(label)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(WhatsNewInk.opacity(on ? 0.85 : 0.4))
+                    .fixedSize(horizontal: !wraps, vertical: true)
+                    .padding(.top, wraps ? 1.5 : 0)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(22)
-        .background(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(.glassSheen(0.1, 0.035))
-                .overlay(
-                    RadialGradient(
-                        gradient: Gradient(colors: [
-                            Color.muroGlow.opacity(0.28 * Appearance.shared.palette.wash), Color.muroGlow.opacity(0)
-                        ]),
-                        center: UnitPoint(x: 0.1, y: -0.2), startRadius: 0, endRadius: 360
-                    )
-                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                )
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .strokeBorder(Color.muroAccent.opacity(0.55), lineWidth: 1)
-        )
-    }
-
-    /// One line of the remote notes. A dot rather than a symbol bubble: the
-    /// text comes from GitHub, so there is no icon to pick for it.
-    private func noteLine(_ text: String) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Circle()
-                .fill(Color.muroAccent)
-                .frame(width: 5, height: 5)
-                .padding(.top, 6)
-            Text(text)
-                .font(.system(size: 12.5))
-                .foregroundStyle(Color.muroInk.opacity(0.86))
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-        }
-    }
-
-    private static func dateText(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Localization.shared.formattingLocale
-        if Localization.shared.language == .english {
-            formatter.dateFormat = "d MMMM yyyy"
-        } else {
-            // Each language orders a date its own way: "2026年10月5日".
-            formatter.setLocalizedDateFormatFromTemplate("dMMMMyyyy")
-        }
-        return formatter.string(from: date)
-    }
-
-    // MARK: Notes
-
-    private func sectionBlock(_ section: WhatsNewSection) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            groupBubble(section)
-                .padding(.bottom, 1)
-            ForEach(section.entries) { entry in
-                entryRow(entry)
-            }
-        }
-    }
-
-    /// The name in a rounded face, the explanation in the normal one. The
-    /// contrast is what makes a name read as a name; when both were the same
-    /// face at the same weight the list read as undifferentiated prose.
-    private func entryRow(_ entry: WhatsNewEntry) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(entry.title)
-                .font(.system(size: 13.5, weight: .semibold, design: .rounded))
-                .foregroundStyle(Color.muroInk)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(entry.detail)
-                .font(.system(size: 12))
-                .foregroundStyle(Color.muroSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.leading, 4)
-    }
-
-    /// What the sheet shows until the notes are written. It is a designed
-    /// state rather than a blank panel, because an update button that opens
-    /// onto nothing reads as a broken one.
-    private var placeholder: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "sparkles")
-                .font(.system(size: 22, weight: .medium))
-                .foregroundStyle(Color.muroAccent)
-                .frame(width: 54, height: 54)
-                .background(Circle().fill(.glassSheen(0.14, 0.05)))
-                .overlay(Circle().strokeBorder(Color.muroRim.opacity(0.16), lineWidth: 1))
-            Text(L("The notes for this update are on the way"))
-                .font(.system(size: 14.5, weight: .semibold))
-                .foregroundStyle(Color.muroInk)
-            Text(L("Everything that changed will be listed right here: what is new, what got better, and what was fixed."))
-                .font(.system(size: 12.5))
-                .foregroundStyle(Color.muroSecondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 360)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 40)
-        .background(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(.glassSheen(0.05, 0.02))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .strokeBorder(Color.muroRim.opacity(0.1), lineWidth: 1)
-        )
     }
 
     // MARK: Footer
 
     private var footer: some View {
-        SheetFooter {
-            Text(
-                store.latestRelease == nil
-                    ? L("You are running Muro %@, the latest version", AppStore.appVersion)
-                    : L("You are running Muro %@", AppStore.appVersion)
-            )
-            .font(.system(size: 12, weight: .medium))
-            .foregroundStyle(Color.muroSecondary)
-        } actions: {
+        HStack(spacing: 10) {
+            // A newer Muro than this one. Rare while these notes are current,
+            // but What's New is where an update is read about and fetched.
+            if let update = store.latestRelease {
+                Button { store.downloadUpdate() } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "arrow.down.circle.fill")
+                        Text(L("Download Muro %@", update.version))
+                    }
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Color.muroAccent)
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer(minLength: 0)
             GhostPill(title: L("Earlier releases")) {
                 NSWorkspace.shared.open(WhatsNew.releasesURL)
             }
             PrimaryPill(title: L("Done")) { dismiss() }
         }
+        .frame(height: 38)
+    }
+
+    /// Escape closes it, as it closes every other sheet. The design has no
+    /// close button to carry the shortcut, so an unseen one does.
+    private var closeOnEscape: some View {
+        Button("") { dismiss() }
+            .keyboardShortcut(.cancelAction)
+            .buttonStyle(.plain)
+            .opacity(0)
+            .frame(width: 0, height: 0)
+            .accessibilityHidden(true)
+    }
+}
+
+/// White on Dark and black on Light, at full strength. The design is drawn in
+/// white at set strengths on Dark; Light gets the same strengths in black.
+let WhatsNewInk = Color.dynamic(light: .black, dark: .white)
+
+/// A smaller new thing's mark: a soft circle in Muro's blue with a plus, 12
+/// points, the same size as a fix's tick.
+struct WhatsNewPlus: View {
+    var body: some View {
+        let blue = Color.muroAccent
+        Canvas { context, _ in
+            let ring = Path(ellipseIn: CGRect(x: 0.7, y: 0.7, width: 10.6, height: 10.6))
+            context.fill(ring, with: .color(blue.opacity(0.16)))
+            context.stroke(ring, with: .color(blue), lineWidth: 1.2)
+            var plus = Path()
+            plus.move(to: CGPoint(x: 6, y: 3.7))
+            plus.addLine(to: CGPoint(x: 6, y: 8.3))
+            plus.move(to: CGPoint(x: 3.7, y: 6))
+            plus.addLine(to: CGPoint(x: 8.3, y: 6))
+            context.stroke(plus, with: .color(blue),
+                           style: StrokeStyle(lineWidth: 1.4, lineCap: .round))
+        }
+        .frame(width: 12, height: 12)
+    }
+}
+
+/// A fix's tick: a soft green circle with a check, 12 points.
+struct WhatsNewTick: View {
+    var body: some View {
+        let green = Color.dynamic(light: NSColor(hex: 0x1E8E4E), dark: NSColor(hex: 0x7ED69C))
+        Canvas { context, _ in
+            let ring = Path(ellipseIn: CGRect(x: 0.7, y: 0.7, width: 10.6, height: 10.6))
+            context.fill(ring, with: .color(green.opacity(0.16)))
+            context.stroke(ring, with: .color(green), lineWidth: 1.2)
+            var check = Path()
+            check.move(to: CGPoint(x: 3.7, y: 6.1))
+            check.addLine(to: CGPoint(x: 5.25, y: 7.65))
+            check.addLine(to: CGPoint(x: 8.35, y: 4.45))
+            context.stroke(check, with: .color(green),
+                           style: StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round))
+        }
+        .frame(width: 12, height: 12)
     }
 }

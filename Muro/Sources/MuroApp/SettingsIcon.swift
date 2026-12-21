@@ -50,6 +50,13 @@ enum SettingsIcon {
     /// Match the Song (2026-12-17): two beamed notes on a song red no other
     /// row uses. Same grid and rules.
     case music
+    /// What's New in 6.4 (2026-12-21): a picture, a hill and a sun in a
+    /// rounded frame, for Your Own Pictures, on a lilac no other row uses.
+    /// Same grid and rules, from the What's New design in the Muro Figma file.
+    case pictures
+    /// What's New in 6.4: three lines, each shorter than the one above, for
+    /// Filter Your Library, on the teal of Auto-pause When Covered.
+    case filter
 
     /// The tile's colour. Nil for the replay arrow, which has no tile.
     var tint: Color? {
@@ -81,6 +88,8 @@ enum SettingsIcon {
         case .dayStarts: return Color(hex: 0xFFCF33)
         case .nightStarts: return Color(hex: 0x4A7DFF)
         case .music: return Color(hex: 0xFC3C5F)
+        case .pictures: return Color(hex: 0x9B71FF)
+        case .filter: return Color(hex: 0x2EC4B6)
         }
     }
 
@@ -114,6 +123,8 @@ enum SettingsIcon {
         case .dayStarts: return Color(hex: 0xFFE799)
         case .nightStarts: return Color(hex: 0xA4BEFF)
         case .music: return Color(hex: 0xFE9EAF)
+        case .pictures: return Color(hex: 0xCDB8FF)
+        case .filter: return Color(hex: 0x96E2DA)
         }
     }
 
@@ -140,6 +151,39 @@ enum SettingsIcon {
                            style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
         }
         switch self {
+        case .pictures:
+            // A frame 14.5 by 11.5 at 1.75,3.25 with 2.25 corners, a hill
+            // line across its bottom with the ground under it softly filled,
+            // and a sun r 1.35 at 12.4,6.6.
+            fill(Path { p in
+                p.move(to: pt(2.2, 12.9))
+                p.addLine(to: pt(6.3, 8.9))
+                p.addLine(to: pt(9.4, 11.7))
+                p.addLine(to: pt(11.5, 9.9))
+                p.addLine(to: pt(15.8, 13.5))
+                p.addLine(to: pt(15.8, 14))
+                p.addLine(to: pt(2.2, 14))
+                p.closeSubpath()
+            }, soft: true)
+            stroke(rect(1.75, 3.25, 14.5, 11.5, 2.25))
+            stroke(Path { p in
+                p.move(to: pt(2.2, 12.9))
+                p.addLine(to: pt(6.3, 8.9))
+                p.addLine(to: pt(9.4, 11.7))
+                p.addLine(to: pt(11.5, 9.9))
+                p.addLine(to: pt(15.8, 13.5))
+            })
+            fill(circle(12.4, 6.6, 1.35))
+        case .filter:
+            // Three centred lines, 12, 7.5 and 3 long, at 5.25, 9 and 12.75.
+            stroke(Path { p in
+                p.move(to: pt(3, 5.25))
+                p.addLine(to: pt(15, 5.25))
+                p.move(to: pt(5.25, 9))
+                p.addLine(to: pt(12.75, 9))
+                p.move(to: pt(7.5, 12.75))
+                p.addLine(to: pt(10.5, 12.75))
+            }, width: 1.6)
         case .music:
             // Two notes joined by a beam: soft-filled heads 4.4 by 3.5
             // centred on 5.25,13.1 and 13.25,11.6, stems up their right

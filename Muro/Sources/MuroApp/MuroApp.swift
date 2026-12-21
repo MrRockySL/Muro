@@ -66,6 +66,14 @@ final class MuroAppDelegate: NSObject, NSApplicationDelegate {
         // in the middle of it brings it back rather than losing it.
         let firstLaunch = Self.isFirstEverLaunch()
         if firstLaunch { AppStore.shared.beginWelcome() }
+        // What's New opens by itself once after an update, the first time the
+        // gallery is on screen (`RootView`). Not on a new install: the welcome
+        // is that person's introduction, and they have nothing to compare.
+        if firstLaunch {
+            WhatsNew.markSeen()
+        } else if !WhatsNew.seenCurrent {
+            AppStore.shared.whatsNewPending = true
+        }
         if firstLaunch || AppStore.shared.welcomeActive {
             NSApp.activate(ignoringOtherApps: true)
             // A new install starts with both battery savers on. They were off
@@ -431,6 +439,17 @@ struct RootView: View {
         .sheet(isPresented: $store.whatsNewOpen) {
             WhatsNewView()
                 .environmentObject(store)
+        }
+        // The first time the gallery is seen after an update. Muro starts at
+        // login with its window put away, so this waits for a person to open
+        // it, then gives the window a moment to finish appearing before the
+        // sheet comes down over it.
+        .onReceive(GalleryVisibility.shared.$isHidden) { hidden in
+            guard !hidden, store.whatsNewPending else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                guard !GalleryVisibility.shared.isHidden else { return }
+                store.presentWhatsNewIfDue()
+            }
         }
         // The lock screen is set, macOS just has not noticed. A dead-end
         // error here is what people reported; this says what finishes it and

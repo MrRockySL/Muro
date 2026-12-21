@@ -133,6 +133,14 @@ fi
 # (CommunityLinks.swift). Without it the card shows the app icon.
 cp "$DIR/Welcome/WelcomeMoonStill.png" "$APP/Contents/Resources/WelcomeMoonStill.png"
 
+# What's New's scenes are drawn on these pictures (WhatsNewScenes.swift),
+# 1.3 MB of JPEGs. A build without them draws grey where they go.
+if [ -d "$DIR/WhatsNew" ]; then
+    cp -R "$DIR/WhatsNew" "$APP/Contents/Resources/WhatsNew"
+else
+    echo "warning: WhatsNew/ missing, What's New will show grey scenes" >&2
+fi
+
 # Muro's languages (issue #62): one folder per language, read by
 # Localization.swift, and named in Info.plist below so macOS offers them in
 # System Settings > General > Language & Region > Applications. The extension

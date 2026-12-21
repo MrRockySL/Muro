@@ -335,10 +335,21 @@ final class AppStore: ObservableObject {
     @Published private(set) var importNote: String?
     @Published var searchText = ""
     @Published var searchActive = false
-    /// The What's New sheet. On the store rather than in the top bar so
-    /// anything else that should open it later (the menu bar, a first run
-    /// after an update) has one switch to flip.
-    @Published var whatsNewOpen = false
+    /// The What's New window. On the store rather than in the top bar so
+    /// everything that opens it (the top bar, the menu bar, Settings, the
+    /// first gallery after an update) has one switch to flip. Opened by any
+    /// of them, this release's notes count as seen.
+    @Published var whatsNewOpen = false {
+        didSet {
+            guard whatsNewOpen, !oldValue else { return }
+            WhatsNew.markSeen()
+            whatsNewPending = false
+        }
+    }
+    /// Muro was updated to a release whose What's New has not been seen. Set
+    /// at launch; What's New opens by itself the first time the gallery is
+    /// on screen after that (`presentWhatsNewIfDue`).
+    var whatsNewPending = false
     /// The first-launch welcome (`WelcomeView.swift`) is in the gallery window.
     /// Kept until it is finished, so quitting halfway brings it back next time.
     @Published var welcomeActive = UserDefaults.standard.bool(forKey: AppStore.welcomePendingKey)
@@ -357,6 +368,18 @@ final class AppStore: ObservableObject {
         UserDefaults.standard.removeObject(forKey: Self.welcomePendingKey)
         welcomeActive = false
         welcomeHandoff = false
+        // The welcome is a new person's introduction. What's New is for the
+        // people who had Muro before, so it does not follow it.
+        WhatsNew.markSeen()
+        whatsNewPending = false
+    }
+
+    /// Opens What's New by itself, once, after an update: called when the
+    /// gallery comes on screen. Never over the welcome, and never while it is
+    /// already open.
+    func presentWhatsNewIfDue() {
+        guard whatsNewPending, !welcomeActive, !whatsNewOpen, pendingDelete == nil else { return }
+        whatsNewOpen = true
     }
     /// Whether Home's banner is behind the top bar, for the light look's top
     /// bar, which stays white over the playing wallpaper and turns dark once
