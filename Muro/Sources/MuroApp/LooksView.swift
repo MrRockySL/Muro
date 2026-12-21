@@ -30,13 +30,26 @@ final class LooksPanel: ObservableObject {
     }
 
     /// Opens the panel on a place, with the look it uses picked.
+    ///
+    /// Settings stays where it is. Once (2026-12-20, two screens, the gallery
+    /// on another Space) opening the panel took Settings from the Dell to the
+    /// MacBook screen with it. Nothing in Muro moves Settings there and it
+    /// could not be made to happen again, so wherever the move comes from,
+    /// Settings is put back where it was, and the panel opens on its screen.
     func open(for place: SongPlace) {
         self.place = place
         selected = SongMatching.shared.look(place)
         panelVisible = true
+        let settings = window(titled: MuroWindow.settings)
+        let settingsFrame = settings?.isVisible == true ? settings?.frame : nil
         NSApp.activate(ignoringOtherApps: true)
         WindowOpener.shared.looks?()
-        Task { @MainActor in placeLooksWindow() }
+        Task { @MainActor in
+            keepSettings(at: settingsFrame)
+            placeLooksWindow(besideSettingsAt: settingsFrame)
+        }
+        // A move that comes a moment later is put back too.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { keepSettings(at: settingsFrame) }
     }
 
     func choose(_ place: SongPlace) {
@@ -45,13 +58,30 @@ final class LooksPanel: ObservableObject {
     }
 }
 
-/// On the screen Settings is on, or the main one. A panel on the right screen
-/// already stays where it was put.
+/// Settings back where it was when the panel was asked for, if it moved to
+/// another screen since. Nothing when it was not open.
 @MainActor
-private func placeLooksWindow() {
+private func keepSettings(at frame: NSRect?) {
+    guard let frame, let settings = window(titled: MuroWindow.settings), settings.isVisible,
+          screen(of: settings.frame) != screen(of: frame) else { return }
+    settings.setFrame(frame, display: true)
+}
+
+/// The screen most of `frame` is on.
+@MainActor
+private func screen(of frame: NSRect) -> NSScreen? {
+    NSScreen.screens.max { a, b in
+        let sa = a.frame.intersection(frame), sb = b.frame.intersection(frame)
+        return sa.width * sa.height < sb.width * sb.height
+    }
+}
+
+/// On the screen Settings was on when the panel was asked for, or the main
+/// one. A panel on the right screen already stays where it was put.
+@MainActor
+private func placeLooksWindow(besideSettingsAt settingsFrame: NSRect?) {
     guard let looks = window(titled: MuroWindow.looks) else { return }
-    let settings = window(titled: MuroWindow.settings)
-    guard let target = (settings?.isVisible == true ? settings?.screen : nil) ?? NSScreen.main else { return }
+    guard let target = settingsFrame.flatMap(screen(of:)) ?? NSScreen.main else { return }
     if looks.screen?.frame == target.frame, target.visibleFrame.intersects(looks.frame) { return }
     let visible = target.visibleFrame
     looks.setFrameOrigin(NSPoint(
