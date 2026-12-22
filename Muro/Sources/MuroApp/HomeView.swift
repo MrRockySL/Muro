@@ -39,6 +39,14 @@ struct HomeView: View {
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
                     hero
+                        // A new version of Muro, or the one-time ask about
+                        // update notifications: over the playing wallpaper,
+                        // 112 points down and centred (Figma, 2026-12-22).
+                        // In the page, so it scrolls away with the banner.
+                        .overlay(alignment: .top) {
+                            HomeUpdateCard()
+                                .padding(.top, 112)
+                        }
                     heroSelector
                         .padding(.top, 22)
                         .padding(.horizontal, 64)

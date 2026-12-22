@@ -296,7 +296,6 @@
 
 /* Menu bar */
 "No wallpaper applied" = "壁紙が適用されていません";
-"Muro %@ available" = "Muro %@ があります";
 "Version %@" = "バージョン %@";
 "Play the sound" = "サウンドを再生";
 "Pause the sound" = "サウンドを一時停止";
@@ -313,7 +312,6 @@
 "Quit Muro" = "Muro を終了";
 "Language" = "言語";
 "Check for Updates" = "アップデートを確認";
-"New Update Available" = "新しいバージョン";
 "Muro is up to date" = "Muro は最新です";
 "Could not check. Try again" = "確認できませんでした。もう一度お試しください";
 "Muro %@ is available" = "Muro %@ を入手できます";
@@ -454,13 +452,10 @@
 "The %@ in your playlists and automations stay.#=1" = "プレイリストとオートメーションに入っている 1 枚は残ります。";
 "The %@ in your playlists and automations stay.#other" = "プレイリストとオートメーションに入っている %@ 枚は残ります。";
 "%@ of them are your own videos and cannot be recovered.#other" = "そのうち %@ 本は自分のビデオで、元に戻せません。";
-"Muro %@ is available. See what's new." = "Muro %@ を入手できます。新機能をご覧ください。";
 "Designed & developed by %@" = "デザインと開発：%@";
 "Works with a Pause After time" = "“一時停止までの時間”を設定すると使えます";
 "Plays %@ again each time the desktop clears" = "デスクトップが空くたびに、もう一度 %@ 再生します";
-"Checking GitHub…" = "GitHub を確認中…";
 "Muro %@ is the latest version" = "Muro %@ は最新バージョンです";
-"Version %@ is available on GitHub" = "GitHub でバージョン %@ を入手できます";
 "Couldn't check. Check your connection." = "確認できませんでした。接続を確認してください。";
 "Download ↗" = "ダウンロード ↗";
 "Check Now" = "今すぐ確認";
@@ -811,3 +806,32 @@
 "When the screen saver starts" = "スクリーンセーバの開始時";
 "While your Mac is locked" = "Mac がロックされている間";
 "Your Song" = "あなたの曲";
+
+/* Software update */
+"%@ of %@" = "%@ / %@";
+"%@. Muro puts it in and opens again by itself." = "%@。Muro がインストールして、自動で再び開きます。";
+"A notification when a new version of Muro is out" = "Muro の新しいバージョンが出たときに通知します";
+"Check your internet" = "インターネット接続を確認してください";
+"Check your internet and try again." = "インターネット接続を確認して、もう一度お試しください。";
+"Checking for updates…" = "アップデートを確認中…";
+"Close" = "閉じる";
+"Could not update. Check your internet." = "アップデートできませんでした。インターネット接続を確認してください。";
+"Downloading" = "ダウンロード中";
+"Downloading Muro %@" = "Muro %@ をダウンロード中";
+"Installing" = "インストール中";
+"Installing Muro %@" = "Muro %@ をインストール中";
+"Installing. Muro opens again by itself." = "インストール中です。Muro は自動で再び開きます。";
+"Know when Muro updates" = "Muro のアップデートを知らせる";
+"Muro %@ is ready. Click to update." = "Muro %@ の準備ができました。クリックしてアップデートします。";
+"Muro closes for a moment and opens again by itself." = "Muro は一度閉じて、自動で再び開きます。";
+"Muro opens again by itself" = "Muro は自動で再び開きます";
+"Muro updates itself now: press Update and it does the rest." = "Muro が自分でアップデートします。ボタンひとつで完了です。";
+"Not Now" = "今はしない";
+"System Settings ↗" = "システム設定 ↗";
+"Turn On" = "オンにする";
+"Turn on notifications and Muro lets you know when an update lands." = "通知をオンにすると、アップデートが届いたときに Muro がお知らせします。";
+"Turned off in System Settings" = "システム設定でオフになっています";
+"Update" = "アップデート";
+"Update Notifications" = "アップデートの通知";
+"Update did not finish" = "アップデートが完了しませんでした";
+"Update to Muro %@" = "Muro %@ にアップデート";

@@ -9,6 +9,7 @@ struct MenuBarView: View {
     /// Match the Song: while a song's colors are on screen, the header shows
     /// the song and the buttons below it control the music.
     @ObservedObject private var songs = SongMatching.shared
+    @ObservedObject private var updates = UpdateCenter.shared
 
     private var currentItem: WallpaperItem? {
         store.currentAppliedID.flatMap { store.item(id: $0) }
@@ -65,18 +66,11 @@ struct MenuBarView: View {
                     .frame(height: 70)
                     .modifier(PanelGlass(shape: RoundedRectangle(cornerRadius: 12, style: .continuous)))
             }
-            if let version = store.latestRelease?.version {
-                Button {
-                    openWhatsNew(store)
-                } label: {
-                    HStack(spacing: 5) {
-                        NotificationDot(size: 6)
-                        Text(L("Muro %@ available", version))
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(Color.muroAccent)
-                    }
-                }
-                .buttonStyle(.plain)
+            if updates.status != .none {
+                // A new version: the card with Update, then its download,
+                // in place of the version line.
+                MenuBarUpdateCard()
+                    .padding(.top, 2)
             } else {
                 Text(L("Version %@", AppStore.appVersion))
                     .font(.system(size: 10))
@@ -681,25 +675,16 @@ struct MenuBarView: View {
     /// One row that answers rather than one that just does something.
     ///
     /// The whole point of pressing "Check for Updates" is to be told, so this
-    /// row says what happened in place: checking, up to date, could not reach
-    /// GitHub, or a version with a Download beside it. It shares
-    /// `store.updateCheck` with the same button in Settings, so a check made
-    /// in one is not forgotten by the other.
+    /// row says what happened in place: checking, up to date, or could not
+    /// check. A version found is not said here: the card under the live
+    /// wallpaper shows it, with its Update button and its download (Figma,
+    /// 2026-12-22). It shares `UpdateCenter.checkStatus` with Check Now in
+    /// Settings, so a check made in one is not forgotten by the other.
     @ViewBuilder private var updateRow: some View {
-        switch store.updateCheck {
+        switch updates.checkStatus {
         case .idle:
-            // The badge is read from `latestRelease`, not from this button
-            // ever having been pressed. Muro already asks GitHub every six
-            // hours and that check is silent, so without the badge the panel
-            // would sit there offering a check while the app privately knew a
-            // new version was out. The row still offers the check, because
-            // being told is the point of pressing it.
-            menuRow(
-                L("Check for Updates"),
-                icon: "arrow.triangle.2.circlepath",
-                badge: store.latestRelease != nil ? L("New Update Available") : nil
-            ) {
-                Task { await store.checkForUpdates(userInitiated: true) }
+            menuRow(L("Check for Updates"), icon: "arrow.triangle.2.circlepath") {
+                updates.checkNow()
             }
         case .checking:
             updateStatusRow(icon: "arrow.triangle.2.circlepath", title: L("Checking…")) {
@@ -718,42 +703,9 @@ struct MenuBarView: View {
             // Tappable, because the usual reason is a network that has since
             // come back and the fix is to press it again.
             menuRow(L("Could not check. Try again"), icon: "exclamationmark.triangle") {
-                Task { await store.checkForUpdates(userInitiated: true) }
+                updates.checkNow()
             }
-        case let .available(version, _):
-            downloadRow(version: version)
         }
-    }
-
-    /// The one row in this panel worth a second of attention, so it gets a
-    /// filled accent pill rather than accent-coloured text. The whole row is
-    /// the button; the pill is the affordance, not a separate target.
-    private func downloadRow(version: String) -> some View {
-        Button {
-            StatusBarController.shared?.closePanel()
-            store.downloadUpdate()
-        } label: {
-            HStack(spacing: 9) {
-                Image(systemName: "arrow.down.circle.fill")
-                    .font(.system(size: 12))
-                    .foregroundStyle(Color.muroAccent)
-                    .frame(width: 16)
-                Text(L("Muro %@ is available", version))
-                    .font(.system(size: 12.5, weight: .medium))
-                    .foregroundStyle(Color.muroInk)
-                Spacer()
-                Text(L("Download"))
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(Color.muroOnAccent)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(Capsule().fill(Color.muroAccent))
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 7)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(MenuRowButtonStyle())
     }
 
     /// A row that reports instead of acting. Same shape as `menuRow`, without

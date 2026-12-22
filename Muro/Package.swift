@@ -4,6 +4,11 @@ import PackageDescription
 let package = Package(
     name: "Muro",
     platforms: [.macOS(.v14)],
+    dependencies: [
+        // Muro updates itself with Sparkle (MIT licence, THIRD_PARTY_NOTICES.md).
+        // An exact version, so a new Sparkle never arrives unread.
+        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.11.0"),
+    ],
     targets: [
         .target(
             name: "MuroKit",
@@ -11,7 +16,7 @@ let package = Package(
         ),
         .executableTarget(
             name: "muro-app",
-            dependencies: ["MuroKit"],
+            dependencies: ["MuroKit", .product(name: "Sparkle", package: "Sparkle")],
             path: "Sources/MuroApp"
         ),
         .executableTarget(

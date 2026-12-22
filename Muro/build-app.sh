@@ -20,7 +20,9 @@ APP="$DIR/dist/Muro.app"
 # later change reaches both without a second thought. The wallpaper
 # extension carries the same two architectures, set in its Xcode project.
 echo "==> swift build -c release (universal: arm64 + x86_64)"
-SWIFT_BUILD_FLAGS=(-c release --package-path "$DIR" --arch arm64 --arch x86_64)
+# --disable-keychain: SwiftPM otherwise asks the keychain for github.com
+# credentials while it fetches Sparkle, and macOS puts up a password box.
+SWIFT_BUILD_FLAGS=(-c release --package-path "$DIR" --arch arm64 --arch x86_64 --disable-keychain)
 swift build "${SWIFT_BUILD_FLAGS[@]}"
 
 # Ask SwiftPM where it put the binary rather than assuming `.build/release`.
@@ -66,6 +68,36 @@ if [[ ! -f "$BIN_PATH/muro-saver-picture" ]]; then
     exit 1
 fi
 cp "$BIN_PATH/muro-saver-picture" "$APP/Contents/MacOS/muro-saver-picture"
+
+# Sparkle (MIT, THIRD_PARTY_NOTICES.md), which puts a new version of Muro in
+# place when Update is pressed (6.4, Updater.swift). The framework goes in
+# Contents/Frameworks, where the app looks for it. Its two XPC services are
+# for sandboxed apps only and Muro is not one, so they stay out. It is signed
+# again below, from the inside out, after the files are final.
+FW="$APP/Contents/Frameworks/Sparkle.framework"
+SPARKLE_SRC="$BIN_PATH/Sparkle.framework"
+if [[ ! -d "$SPARKLE_SRC" ]]; then
+    SPARKLE_SRC="$DIR/.build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework"
+fi
+if [[ ! -d "$SPARKLE_SRC" ]]; then
+    echo "ERROR: no Sparkle.framework in $BIN_PATH or the package's artifacts" >&2
+    exit 1
+fi
+mkdir -p "$APP/Contents/Frameworks"
+ditto "$SPARKLE_SRC" "$FW"
+rm -rf "$FW/Versions/B/XPCServices" "$FW/XPCServices"
+# Its headers are for compiling against it, not for running it; Xcode leaves
+# them out of an app the same way.
+rm -rf "$FW/Versions/B/Headers" "$FW/Versions/B/PrivateHeaders" "$FW/Versions/B/Modules" \
+       "$FW/Headers" "$FW/PrivateHeaders" "$FW/Modules"
+if ! otool -l "$APP/Contents/MacOS/Muro" | grep -q "@executable_path/../Frameworks"; then
+    install_name_tool -add_rpath "@executable_path/../Frameworks" "$APP/Contents/MacOS/Muro" 2>&1 \
+        | grep -v "invalidate the code signature" || true
+fi
+if ! otool -L "$APP/Contents/MacOS/Muro" | grep -q "@rpath/Sparkle.framework"; then
+    echo "ERROR: the app does not link Sparkle" >&2
+    exit 1
+fi
 
 # macOS 26+ lock-screen renderer. Build it as a real ExtensionKit target so
 # ExtensionFoundation installs the correct entry point and actor isolation.
@@ -212,6 +244,17 @@ CLOUD_USE="Muro keeps your likes, playlists, automations, settings and your own 
 # install. Each language has the same sentence in its InfoPlist.strings.
 MUSIC_USE="Muro asks Apple Music and Spotify which song is playing so your live wallpaper can take its colors, and its menu bar buttons can play, pause and change the song."
 
+# Updates inside Muro (6.4, Updater.swift). Sparkle reads the list of
+# versions from Muro's own server, beside the catalog, and installs one only
+# when its signature matches this public key. The private half is a file on
+# the owner's Mac (~/.config/muro/sparkle-private-key) and nowhere else; it
+# signs each release's DMG (muro-publish appcast). Muro decides when to look
+# (about once an hour) and downloads nothing before Update is pressed, so
+# Sparkle's own checking and downloading stay off, and nothing about the Mac
+# is sent.
+SPARKLE_FEED="https://cdn.murowallpaper.com/appcast.xml"
+SPARKLE_PUBLIC_KEY="joU9GfLWJhngpWXAzObHtfqLAyfl4NZl6J3wknCbQwo="
+
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -248,6 +291,13 @@ cat > "$APP/Contents/Info.plist" <<PLIST
             <key>CFBundleURLSchemes</key> <array><string>muro</string></array>
         </dict>
     </array>
+    <key>SUFeedURL</key>                      <string>$SPARKLE_FEED</string>
+    <key>SUPublicEDKey</key>                  <string>$SPARKLE_PUBLIC_KEY</string>
+    <key>SUEnableAutomaticChecks</key>        <false/>
+    <key>SUAutomaticallyUpdate</key>          <false/>
+    <key>SUAllowsAutomaticUpdates</key>       <false/>
+    <key>SUEnableSystemProfiling</key>        <false/>
+    <key>SUVerifyUpdateBeforeExtraction</key> <true/>
 </dict>
 </plist>
 PLIST
@@ -272,7 +322,17 @@ codesign --force --sign - \
     --entitlements "$DIR/Sources/MuroWallpaperExtension/MuroWallpaperExtension.entitlements" \
     "$EXT"
 codesign --force --sign - "$APP/Contents/MacOS/muro-saver-picture"
+# Sparkle from the inside out: its installer tool, its helper app, then the
+# framework that holds them.
+codesign --force --sign - "$FW/Versions/B/Autoupdate"
+codesign --force --sign - "$FW/Versions/B/Updater.app"
+codesign --force --sign - "$FW"
 codesign --force --sign - "$APP"
+if ! codesign --verify --deep --strict "$APP" 2>&1; then
+    echo "ERROR: the signed app does not verify" >&2
+    exit 1
+fi
+echo "==> signature verified"
 
 for arg in "$@"; do
     case "$arg" in

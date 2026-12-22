@@ -59,6 +59,50 @@ enum MenuBarIconStyle: String, CaseIterable, Identifiable {
         return image
     }
 
+    // MARK: The update dot (6.4)
+
+    /// Where the blue dot sits while a new version of Muro waits for Update:
+    /// its centre in the glyph's 18 point box, y pointing down. Measured for
+    /// each icon so the dot keeps at least 1.25 points clear of every line
+    /// (diagnostics/updater-2026-12-22/menubar-dots.png). Past 18, the dot
+    /// sits in the room the item gains on its right (`updateDotRoom`).
+    var updateDotCentre: CGPoint {
+        switch self {
+        case .standard, .outline: return CGPoint(x: 18.5, y: 2.5)
+        case .glassMoon: return CGPoint(x: 19, y: 2.25)
+        case .planet: return CGPoint(x: 19.5, y: 1.75)
+        case .peaks: return CGPoint(x: 19.75, y: 2)
+        case .display: return CGPoint(x: 20.75, y: 1.75)
+        }
+    }
+
+    /// How much wider the menu bar item grows on its right while the dot
+    /// shows. A dot this size has no place inside the square item that keeps
+    /// clear of every icon's lines.
+    var updateDotRoom: CGFloat {
+        switch self {
+        case .standard, .outline: return 3.5
+        case .glassMoon: return 4
+        case .planet: return 4.5
+        case .peaks: return 5
+        case .display: return 6
+        }
+    }
+
+    static let updateDotRadius: CGFloat = 3
+
+    /// The icon with room on its right: the same glyph in the same place, in
+    /// a wider template image.
+    func menuBarImage(room: CGFloat) -> NSImage {
+        let glyph = menuBarImage()
+        let image = NSImage(size: NSSize(width: 18 + room, height: 18), flipped: false) { _ in
+            glyph.draw(in: NSRect(x: 0, y: 0, width: 18, height: 18))
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }
+
     /// The glyph as one filled outline in an 18 pt box, y pointing down (the
     /// Figma convention, so the numbers are the design's). Nil for the default.
     private var outline: CGPath? {

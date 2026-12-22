@@ -15,6 +15,8 @@ struct SettingsView: View {
     @ObservedObject private var downloadFolder = DownloadFolderController.shared
     @ObservedObject private var sync = SyncController.shared
     @ObservedObject private var songs = SongMatching.shared
+    @ObservedObject private var updates = UpdateCenter.shared
+    @ObservedObject private var notes = UpdateNotifications.shared
     @State private var customPauseAfter = false
     /// macOS's own screen saver delay, not a Muro setting, so it is read from
     /// Apple's preference rather than stored here and re-read whenever this
@@ -524,11 +526,8 @@ struct SettingsView: View {
                 // for the owner's own testing.
 
                 section(L("ABOUT")) {
-                    row(icon: .softwareUpdate,
-                        title: L("Software Update"),
-                        subtitle: updateSubtitle) {
-                        updateControl
-                    }
+                    softwareUpdateRow
+                    updateNotificationsRow
                     divider
                     row(icon: .community,
                         title: L("Community"),
@@ -738,16 +737,6 @@ struct SettingsView: View {
             Text(L("Version %@", AppStore.appVersion))
                 .font(.system(size: 11))
                 .foregroundStyle(Color.muroSecondary)
-            if let version = store.latestRelease?.version {
-                Button {
-                    openWhatsNew(store)
-                } label: {
-                    Text(L("Muro %@ is available. See what's new.", version))
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Color.muroAccent)
-                }
-                .buttonStyle(.plain)
-            }
             CreditLink(text: L("Designed & developed by %@", Credits.name), size: 10)
                 .padding(.top, 2)
         }
@@ -878,44 +867,140 @@ struct SettingsView: View {
 
     // MARK: - Software update
 
+    /// What `UpdateCenter` is doing and the one button that moves it on. A
+    /// new version comes first; without one, the row answers Check Now
+    /// (Figma, UPDATES INSIDE MURO, 2026-12-22). The same measurements as
+    /// `row`, with room for the download bar under the title.
+    private var softwareUpdateRow: some View {
+        HStack(spacing: 12) {
+            SettingsIconView(icon: .softwareUpdate)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(L("Software Update"))
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Color.muroInk)
+                updateDetail
+            }
+            Spacer()
+            updateControl
+                .fixedSize()
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+    }
+
+    @ViewBuilder private var updateDetail: some View {
+        if case .downloading(_, let received, let total) = updates.status {
+            VStack(alignment: .leading, spacing: 4) {
+                UpdateProgressBar(fraction: UpdateWords.fraction(received, total), height: 5,
+                                  track: Color.muroInk.opacity(0.14))
+                    .frame(width: 230)
+                    .padding(.top, 3)
+                Text(UpdateWords.progress(received, total))
+                    .font(.system(size: 11))
+                    .monospacedDigit()
+                    .foregroundStyle(Color.muroSecondary)
+            }
+        } else {
+            Text(updateSubtitle)
+                .font(.system(size: 11))
+                .foregroundStyle(updates.status.isFailed ? Color.muroWarn : Color.muroSecondary)
+        }
+    }
+
     private var updateSubtitle: String {
-        switch store.updateCheck {
-        case .idle:      return "Muro \(AppStore.appVersion)"
-        case .checking:  return L("Checking GitHub…")
-        case .upToDate:  return L("Muro %@ is the latest version", AppStore.appVersion)
-        case .available(let version, _):
-            return L("Version %@ is available on GitHub", version)
-        case .failed:    return L("Couldn't check. Check your connection.")
+        switch updates.status {
+        case .available(let offer):
+            return L("Muro %@ is available", offer.version)
+        case .downloading(let offer, _, _):
+            return L("Downloading Muro %@", offer.version)
+        case .installing:
+            return L("Installing. Muro opens again by itself.")
+        case .failed:
+            return L("Could not update. Check your internet.")
+        case .none:
+            break
+        }
+        switch updates.checkStatus {
+        case .checking:
+            return L("Checking for updates…")
+        case .failed:
+            return L("Couldn't check. Check your connection.")
+        case .upToDate:
+            return L("Muro %@ is the latest version", AppStore.appVersion)
+        case .idle:
+            return updates.lastCheckFoundNothing
+                ? L("Muro %@ is the latest version", AppStore.appVersion)
+                : "Muro \(AppStore.appVersion)"
         }
     }
 
     @ViewBuilder private var updateControl: some View {
-        switch store.updateCheck {
-        case .checking:
-            ProgressView()
-                .controlSize(.small)
-                .frame(width: 96)
-        case .available:
-            // Muro is not self-updating, so this hands over the DMG itself
-            // when the release has one and the release page when it does not.
-            Button(L("Download ↗")) { store.downloadUpdate() }
-                .buttonStyle(.plain)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Color.muroOnAccent)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 5.5)
-                .background(Capsule().fill(Color.muroAccent))
-        default:
-            Button(L("Check Now")) {
-                Task { await store.checkForUpdates(userInitiated: true) }
+        switch updates.status {
+        case .available(let offer):
+            if offer.manualOnly || !updates.updatesItself {
+                accentPill(L("Download ↗")) { updates.openDownload() }
+            } else {
+                // The size beside the button, not under it: the row keeps the
+                // height of every other row.
+                HStack(spacing: 10) {
+                    if let size = offer.size {
+                        Text(formatSize(size))
+                            .font(.system(size: 11))
+                            .monospacedDigit()
+                            .foregroundStyle(Color.muroSecondary)
+                    }
+                    accentPill(L("Update")) { updates.install() }
+                }
             }
+        case .downloading:
+            settingsPill(L("Cancel")) { updates.cancel() }
+        case .installing:
+            EmptyView()
+        case .failed:
+            HStack(spacing: 8) {
+                accentPill(L("Try Again")) { updates.install() }
+                accentPill(L("Download ↗")) { updates.openDownload() }
+            }
+        case .none:
+            let checking = updates.checkStatus == .checking
+            settingsPill(L("Check Now")) { updates.checkNow() }
+                .disabled(checking)
+                .opacity(checking ? 0.45 : 1)
+        }
+    }
+
+    /// A notification when a new version of Muro is out. Muro asks once, on
+    /// Home; this is the same choice for later. When it is turned off in
+    /// System Settings, only System Settings can turn it back on.
+    private var updateNotificationsRow: some View {
+        subRow(title: L("Update Notifications"),
+               subtitle: notes.permission == .denied
+                   ? L("Turned off in System Settings")
+                   : L("A notification when a new version of Muro is out")) {
+            if notes.permission == .denied {
+                settingsPill(L("System Settings ↗")) { notes.openSystemSettings() }
+            } else {
+                Toggle("", isOn: Binding(
+                    get: { notes.switchIsOn },
+                    set: { notes.setFromSettings($0) }
+                ))
+                .toggleStyle(MuroSwitchStyle())
+                .tint(Color.muroSwitch)
+                .labelsHidden()
+            }
+        }
+        .onAppear { notes.refreshPermission() }
+    }
+
+    /// The accent capsule, for the one thing the row is waiting for.
+    private func accentPill(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(title, action: action)
             .buttonStyle(.plain)
             .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(Color.muroInk)
+            .foregroundStyle(Color.muroOnAccent)
             .padding(.horizontal, 14)
             .padding(.vertical, 5.5)
-            .glassCapsule(fill: 0.09, stroke: 0.15)
-        }
+            .background(Capsule().fill(Color.muroAccent))
     }
 
     /// The only place in Settings that asks for anything.

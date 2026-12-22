@@ -2102,6 +2102,38 @@ final class LockScreenService {
     /// This account's extension, for `LockScreenWatch`.
     static func ownExtensionPID() -> pid_t? { ownExtension()?.pid }
 
+    /// After an update the old version's extension can still be running:
+    /// macOS started it from the Muro that was here before, and it goes on
+    /// drawing the lock screen and the screen saver with the old code until
+    /// something ends it. Update (6.4) replaces Muro while it runs, so the
+    /// first launch of a new build ends it and has macOS start the new one.
+    ///
+    /// Only an extension that started before this Muro did, and only while
+    /// the stores say Muro draws something. On a Mac that restarted, macOS can
+    /// start the extension before Muro opens, and then this restarts it once
+    /// for nothing, which nobody sees: Muro's own windows cover the desktop.
+    func retireStaleExtensionIfNeeded(firstLaunchOfBuild: Bool) async {
+        guard firstLaunchOfBuild else { return }
+        let hasLockScreen = self.hasLockScreen
+        await Task.detached(priority: .utility) {
+            // Muro's own windows up first, over the desktop.
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            guard let pid = Self.ownExtensionPID(),
+                  let extensionStarted = processStartDate(pid),
+                  let muroStarted = processStartDate(getpid()),
+                  extensionStarted < muroStarted,
+                  Self.wallpaperStoresHaveSelection()
+            else { return }
+            updateLog.notice("ending the extension of the earlier version (pid \(pid))")
+            Self.endOwnExtension()
+            for _ in 0..<8 {
+                if Self.ownExtensionPID() != pid { break }
+                try? await Task.sleep(nanoseconds: 250_000_000)
+            }
+            await Self.reviveExtensionIfNeeded(hasLockScreen: hasLockScreen)
+        }.value
+    }
+
     /// Has macOS draw the lock screen again, when its store still says Muro
     /// draws it here.
     static func drawLockScreenAgain() {

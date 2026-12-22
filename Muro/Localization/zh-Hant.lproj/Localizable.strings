@@ -296,7 +296,6 @@
 
 /* Menu bar */
 "No wallpaper applied" = "未套用背景圖片";
-"Muro %@ available" = "Muro %@ 可用";
 "Version %@" = "版本 %@";
 "Play the sound" = "播放聲音";
 "Pause the sound" = "暫停聲音";
@@ -313,7 +312,6 @@
 "Quit Muro" = "結束 Muro";
 "Language" = "語言";
 "Check for Updates" = "檢查更新項目";
-"New Update Available" = "有新的更新項目";
 "Muro is up to date" = "Muro 已是最新版本";
 "Could not check. Try again" = "無法檢查。請再試一次";
 "Muro %@ is available" = "Muro %@ 現已推出";
@@ -454,13 +452,10 @@
 "The %@ in your playlists and automations stay.#=1" = "播放列表和自動化中的那一張會保留。";
 "The %@ in your playlists and automations stay.#other" = "播放列表和自動化中的 %@ 張會保留。";
 "%@ of them are your own videos and cannot be recovered.#other" = "其中 %@ 個是你自己的影片，無法復原。";
-"Muro %@ is available. See what's new." = "Muro %@ 現已推出。查看新功能。";
 "Designed & developed by %@" = "由 %@ 設計與開發";
 "Works with a Pause After time" = "需搭配「定時暫停」使用";
 "Plays %@ again each time the desktop clears" = "每次桌面淨空時，再播放 %@";
-"Checking GitHub…" = "正在檢查 GitHub⋯";
 "Muro %@ is the latest version" = "Muro %@ 是最新版本";
-"Version %@ is available on GitHub" = "GitHub 上有版本 %@";
 "Couldn't check. Check your connection." = "無法檢查。請檢查網路連線。";
 "Download ↗" = "下載 ↗";
 "Check Now" = "立即檢查";
@@ -811,3 +806,32 @@
 "When the screen saver starts" = "螢幕保護程式啟動時";
 "While your Mac is locked" = "Mac 鎖定時";
 "Your Song" = "你的歌";
+
+/* Software update */
+"%@ of %@" = "%@ / %@";
+"%@. Muro puts it in and opens again by itself." = "%@。Muro 會自動安裝並重新打開。";
+"A notification when a new version of Muro is out" = "Muro 推出新版本時通知你";
+"Check your internet" = "請檢查網路連線";
+"Check your internet and try again." = "請檢查網路連線，然後再試一次。";
+"Checking for updates…" = "正在檢查更新項目⋯";
+"Close" = "關閉";
+"Could not update. Check your internet." = "無法更新。請檢查網路連線。";
+"Downloading" = "正在下載";
+"Downloading Muro %@" = "正在下載 Muro %@";
+"Installing" = "正在安裝";
+"Installing Muro %@" = "正在安裝 Muro %@";
+"Installing. Muro opens again by itself." = "正在安裝。Muro 會自動重新打開。";
+"Know when Muro updates" = "得知 Muro 何時更新";
+"Muro %@ is ready. Click to update." = "Muro %@ 已準備就緒。按一下即可更新。";
+"Muro closes for a moment and opens again by itself." = "Muro 會關閉片刻，然後自動重新打開。";
+"Muro opens again by itself" = "Muro 會自動重新打開";
+"Muro updates itself now: press Update and it does the rest." = "Muro 現在會自己更新：按一下「更新」，其餘交給它。";
+"Not Now" = "稍後";
+"System Settings ↗" = "系統設定 ↗";
+"Turn On" = "開啟";
+"Turn on notifications and Muro lets you know when an update lands." = "開啟通知後，有更新時 Muro 會通知你。";
+"Turned off in System Settings" = "已在系統設定中關閉";
+"Update" = "更新";
+"Update Notifications" = "更新通知";
+"Update did not finish" = "更新未完成";
+"Update to Muro %@" = "更新至 Muro %@";

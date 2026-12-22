@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import Combine
 import MuroKit
 
 /// Custom menu bar item + dropdown panel. Replaces MenuBarExtra(.window):
@@ -28,6 +29,12 @@ final class StatusBarController: NSObject {
     /// same click coming back around, and gets ignored.
     private var lastCloseAt: Date = .distantPast
     private let reopenSuppression: TimeInterval = 0.25
+
+    /// The blue dot on the icon while a new version of Muro waits (6.4).
+    private let updateDot = UpdateDotView()
+    private var updateWatch: AnyCancellable?
+    private var dotButtonWatch: NSObjectProtocol?
+    private weak var dotButton: NSStatusBarButton?
 
     init(store: AppStore) {
         self.store = store
@@ -84,6 +91,27 @@ final class StatusBarController: NSObject {
             self, selector: #selector(defaultsChanged),
             name: UserDefaults.didChangeNotification, object: nil
         )
+        // The dot comes and goes with an update, and the panel's card changes
+        // height between its states, so an open panel is fitted again. Only
+        // when the card turns into another one, not on every percent.
+        updateWatch = UpdateCenter.shared.$status
+            .map { status -> Int in
+                switch status {
+                case .none: return 0
+                case .available: return 1
+                case .downloading: return 2
+                case .installing: return 3
+                case .failed: return 4
+                }
+            }
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.syncStatusItemIcon()
+                    self?.refitPanel()
+                }
+            }
     }
 
     // MARK: - The look
@@ -152,15 +180,55 @@ final class StatusBarController: NSObject {
     /// item is a new one (Show Menu Bar Icon off and on again).
     private var shownIconStyle: MenuBarIconStyle?
     private var shownIconImage: NSImage?
+    private var shownDot = false
 
     private func syncStatusItemIcon() {
-        guard let button = statusItem?.button else { return }
+        guard let item = statusItem, let button = item.button else { return }
         let style = MenuBarIconStyle.current
-        if style == shownIconStyle, let shown = shownIconImage, button.image === shown { return }
-        let image = style.menuBarImage()
+        let dot = UpdateCenter.shared.status.wantsAttention
+        if style == shownIconStyle, dot == shownDot, let shown = shownIconImage, button.image === shown { return }
+        // With the dot, the item is wider by the icon's measured room and the
+        // image is too, so the glyph stays exactly where it always is.
+        let image = dot ? style.menuBarImage(room: style.updateDotRoom) : style.menuBarImage()
         button.image = image
+        item.length = dot ? NSStatusBar.system.thickness + style.updateDotRoom : NSStatusItem.squareLength
+        button.toolTip = dot ? L("New update available") : nil
         shownIconStyle = style
         shownIconImage = image
+        shownDot = dot
+        placeUpdateDot()
+    }
+
+    /// Puts the dot on the button, where the measured centre falls on the
+    /// glyph the button draws. Again whenever the button changes size: a new
+    /// length reaches the button a moment after it is set.
+    private func placeUpdateDot() {
+        guard shownDot, let style = shownIconStyle, let button = statusItem?.button else {
+            updateDot.removeFromSuperview()
+            return
+        }
+        if dotButton !== button {
+            if let watch = dotButtonWatch { NotificationCenter.default.removeObserver(watch) }
+            button.postsFrameChangedNotifications = true
+            dotButtonWatch = NotificationCenter.default.addObserver(
+                forName: NSView.frameDidChangeNotification, object: button, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.placeUpdateDot() }
+            }
+            dotButton = button
+        }
+        if updateDot.superview !== button { button.addSubview(updateDot) }
+        let bounds = button.bounds
+        let room = style.updateDotRoom
+        // The image is centred in the button, so the glyph's box starts the
+        // same distance from the left as it does without the room.
+        let image = NSRect(x: (bounds.width - (18 + room)) / 2, y: (bounds.height - 18) / 2,
+                           width: 18 + room, height: 18)
+        let centre = style.updateDotCentre
+        let r = MenuBarIconStyle.updateDotRadius
+        let y = button.isFlipped ? image.minY + centre.y : image.maxY - centre.y
+        let frame = NSRect(x: image.minX + centre.x - r, y: y - r, width: r * 2, height: r * 2)
+        updateDot.frame = button.backingAlignedRect(frame, options: .alignAllEdgesNearest)
     }
 
     private func syncStatusItemVisibility() {
@@ -173,6 +241,7 @@ final class StatusBarController: NSObject {
             statusItem = item
         } else if !show, let item = statusItem {
             closePanel()
+            updateDot.removeFromSuperview()
             NSStatusBar.system.removeStatusItem(item)
             statusItem = nil
         }
@@ -195,7 +264,7 @@ final class StatusBarController: NSObject {
         // is built once and this only orders it back on screen, so `onAppear`
         // fires on the very first open and never again: a check made on Monday
         // was still saying "Muro is up to date" on Friday.
-        store.clearUpdateCheckResult()
+        UpdateCenter.shared.clearCheckResult()
         // Same reason: the recents row is told here to start at the newest,
         // and the header which display the panel is opening on, so it shows
         // that display's page.
@@ -215,6 +284,23 @@ final class StatusBarController: NSObject {
         panel.invalidateShadow()
         button.highlight(true)
         installEventMonitors()
+    }
+
+    /// The card under the live wallpaper changed height while the panel is
+    /// open: the same top edge, the new height.
+    private func refitPanel() {
+        guard panel.isVisible else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.panel.isVisible else { return }
+            let size = self.hostingView.fittingSize
+            var frame = self.panel.frame
+            guard abs(frame.height - size.height) > 0.5 else { return }
+            let top = frame.maxY
+            frame.size.height = size.height
+            frame.origin.y = top - size.height
+            self.panel.setFrame(frame, display: true)
+            self.panel.invalidateShadow()
+        }
     }
 
     func closePanel() {
@@ -439,4 +525,44 @@ final class MenuBarMenuPanel {
     }
 
     var isOpen: Bool { panel != nil }
+}
+
+/// The blue dot on the menu bar icon while a new version of Muro waits for
+/// Update. The accent colour, as macOS gives it, so it follows the Mac's own
+/// accent like every other blue in Muro. It never takes a click.
+private final class UpdateDotView: NSView {
+    private var accentWatch: NSObjectProtocol?
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        // A new accent colour chosen in System Settings.
+        accentWatch = NotificationCenter.default.addObserver(
+            forName: NSColor.systemColorsDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.needsDisplay = true }
+        }
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override var wantsUpdateLayer: Bool { true }
+
+    override func updateLayer() {
+        layer?.backgroundColor = NSColor.controlAccentColor.cgColor
+        layer?.cornerRadius = bounds.width / 2
+    }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        layer?.cornerRadius = newSize.width / 2
+        needsDisplay = true
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }

@@ -41,6 +41,7 @@ enum WhatsNew {
         [
             L("Live wallpapers you import show an Imported tag"),
             L("Sort the Library by newest, name or size"),
+            L("Muro updates itself now: press Update and it does the rest."),
         ]
     }
 
@@ -321,6 +322,7 @@ struct WhatsNewView: View {
     /// The window is a sheet on the gallery, so it goes when the gallery is
     /// put away. The scene stops with it rather than playing to nobody.
     @ObservedObject private var gallery = GalleryVisibility.shared
+    @ObservedObject private var updates = UpdateCenter.shared
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
@@ -382,7 +384,9 @@ struct WhatsNewView: View {
                 .padding(.leading, 8)
                 .padding(.trailing, 6)
 
-            Spacer(minLength: 16)
+            // 8 at the least: French and Portuguese need the room since the
+            // third ALSO NEW line (6.4). Every other language keeps more.
+            Spacer(minLength: 8)
 
             shortList(L("ALSO FIXED"), WhatsNew.fixes) { WhatsNewTick() }
                 .padding(.leading, 8)
@@ -558,19 +562,9 @@ struct WhatsNewView: View {
 
     private var footer: some View {
         HStack(spacing: 10) {
-            // A newer Muro than this one. Rare while these notes are current,
-            // but What's New is where an update is read about and fetched.
-            if let update = store.latestRelease {
-                Button { store.downloadUpdate() } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "arrow.down.circle.fill")
-                        Text(L("Download Muro %@", update.version))
-                    }
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Color.muroAccent)
-                }
-                .buttonStyle(.plain)
-            }
+            // A newer Muro than this one. Rare while these notes are current;
+            // the card on Home and the menu bar say it too.
+            updateLink
             Spacer(minLength: 0)
             GhostPill(title: L("Earlier releases")) {
                 NSWorkspace.shared.open(WhatsNew.releasesURL)
@@ -578,6 +572,40 @@ struct WhatsNewView: View {
             PrimaryPill(title: L("Done")) { dismiss() }
         }
         .frame(height: 38)
+    }
+
+    @ViewBuilder private var updateLink: some View {
+        switch updates.status {
+        case .none:
+            EmptyView()
+        case .available(let offer), .failed(let offer):
+            Button { updates.install() } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "arrow.down.circle.fill")
+                    Text(offer.manualOnly || !updates.updatesItself
+                         ? L("Download Muro %@", offer.version)
+                         : L("Update to Muro %@", offer.version))
+                }
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Color.muroAccent)
+            }
+            .buttonStyle(.plain)
+        case .downloading(let offer, _, _):
+            footerNote(L("Downloading Muro %@", offer.version))
+        case .installing(let offer):
+            footerNote(L("Installing Muro %@", offer.version))
+        }
+    }
+
+    /// Where the update is up to, while it downloads or goes in.
+    private func footerNote(_ text: String) -> some View {
+        HStack(spacing: 7) {
+            ProgressView()
+                .controlSize(.mini)
+            Text(text)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(WhatsNewInk.opacity(0.55))
+        }
     }
 
     /// Escape closes it, as it closes every other sheet. The design has no

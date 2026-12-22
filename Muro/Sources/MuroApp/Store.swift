@@ -341,6 +341,11 @@ final class AppStore: ObservableObject {
     /// of them, this release's notes count as seen.
     @Published var whatsNewOpen = false {
         didSet {
+            if !whatsNewOpen, oldValue {
+                // Closed: the one-time ask about update notifications may
+                // show on Home now (6.4).
+                UpdateNotifications.shared.askSoon()
+            }
             guard whatsNewOpen, !oldValue else { return }
             WhatsNew.markSeen()
             whatsNewPending = false
@@ -372,6 +377,8 @@ final class AppStore: ObservableObject {
         // people who had Muro before, so it does not follow it.
         WhatsNew.markSeen()
         whatsNewPending = false
+        // The one-time ask about update notifications, on Home.
+        UpdateNotifications.shared.askSoon()
     }
 
     /// Opens What's New by itself, once, after an update: called when the
@@ -380,6 +387,18 @@ final class AppStore: ObservableObject {
     func presentWhatsNewIfDue() {
         guard whatsNewPending, !welcomeActive, !whatsNewOpen, pendingDelete == nil else { return }
         whatsNewOpen = true
+    }
+
+    /// The same, for the launch right after Update. The gallery is put on
+    /// screen before What's New is marked as due then, so `RootView`, which
+    /// waits for the gallery to appear, has already heard it and stays quiet
+    /// (test update of 2026-12-22). If the gallery is put away within the
+    /// moment, What's New stays due and opens with it the next time.
+    func presentWhatsNewAfterUpdate() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+            guard !GalleryVisibility.shared.isHiddenNow() else { return }
+            self?.presentWhatsNewIfDue()
+        }
     }
     /// Whether Home's banner is behind the top bar, for the light look's top
     /// bar, which stays white over the playing wallpaper and turns dark once
@@ -604,13 +623,19 @@ final class AppStore: ObservableObject {
         Task { await refreshMostLoved() }
         sendHeartsSoon(after: 5)
         watchGalleryForMostLoved()
-        Task { await checkForUpdatesIfDue() }
         // Cloud sync: off by default, and while it is off it touches no
         // folder. Started once this init is over, since it reads the store.
         DispatchQueue.main.async { SyncController.shared.start() }
         // Reads Apple's wallpaper plists and may run pluginkit and restart
         // WallpaperAgent, so it must never sit on the launch path.
-        let heal = Task { await lockScreen.healIfNeeded() }
+        //
+        // After an update the old version's wallpaper extension can still be
+        // running, so the first launch of a new build ends it and brings up
+        // the new one (`retireStaleExtensionIfNeeded`).
+        let heal = Task {
+            await lockScreen.healIfNeeded()
+            await lockScreen.retireStaleExtensionIfNeeded(firstLaunchOfBuild: UpdateRelaunch.isFirstLaunchOfBuild)
+        }
         // A lock screen or screen saver step due at launch writes the same
         // store, so the first one waits for this. See `placeSteps`.
         placeSteps = Task { await heal.value }
@@ -650,7 +675,6 @@ final class AppStore: ObservableObject {
                 await self?.refreshHostedDayNight()
                 await self?.refreshMostLoved()
                 self?.sendHeartsSoon(after: 1)
-                await self?.checkForUpdatesIfDue()
             }
         }
     }
@@ -1563,10 +1587,7 @@ final class AppStore: ObservableObject {
 
     func isNew(_ item: WallpaperItem) -> Bool { newlyArrivedIDs.contains(item.id) }
 
-    // MARK: - App update check
-
-    /// Release page URL when GitHub has a newer version than this build.
-    @Published var updateAvailable: URL?
+    // MARK: - App version
 
     /// Where the "Support Muro" row in Settings goes.
     static let sponsorURL = URL(string: "https://github.com/sponsors/MrRockySL")!
@@ -1574,104 +1595,8 @@ final class AppStore: ObservableObject {
     static let appVersion =
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
 
-    /// What the Settings "Check for Updates" button is showing right now.
-    /// The launch check stays silent (`.idle`) so nothing flashes on startup;
-    /// only a check the user asked for reports "up to date" or a failure.
-    enum UpdateCheck: Equatable {
-        case idle
-        case checking
-        case upToDate
-        case available(version: String, page: URL)
-        case failed
-    }
-
-    @Published var updateCheck: UpdateCheck = .idle
-
-    /// The newer release GitHub is offering, with its notes and its DMG.
-    /// Nil whenever this build is current. What's New reads it directly.
-    @Published var latestRelease: ReleaseInfo?
-
-    /// The small "New update available" bubble beside the What's New button.
-    /// Shown once per version, not on every launch, because a callout that
-    /// reappears forever stops being news and becomes a nag.
-    @Published var updateCalloutVisible = false
-
-    private static let seenUpdateKey = "seenUpdateVersion"
-
-    func checkForUpdates(userInitiated: Bool = false) async {
-        // GitHub API latest release vs our version. `/releases/latest` ignores
-        // prereleases, so a wallpaper-storage release is never mistaken for an
-        // app update. The automatic launch check stays silent on every failure
-        // (offline, rate-limited, no release yet); only a user-initiated check
-        // surfaces the outcome, because someone who pressed a button deserves
-        // an answer rather than a button that does nothing.
-        if userInitiated { updateCheck = .checking }
-        guard let url = URL(string: "https://api.github.com/repos/MrRockySL/Muro/releases/latest"),
-              let (data, response) = try? await URLSession.shared.data(from: url),
-              (response as? HTTPURLResponse)?.statusCode == 200,
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let release = ReleaseInfo.from(json: json)
-        else {
-            if userInitiated { updateCheck = .failed }
-            return
-        }
-        if AppVersion.isNewer(release.version, than: AppStore.appVersion) {
-            latestRelease = release
-            updateAvailable = release.page
-            if userInitiated {
-                updateCheck = .available(version: release.version, page: release.page)
-            }
-            let seen = UserDefaults.standard.string(forKey: Self.seenUpdateKey)
-            if seen != release.version, !whatsNewOpen { updateCalloutVisible = true }
-        } else {
-            latestRelease = nil
-            updateAvailable = nil
-            updateCalloutVisible = false
-            if userInitiated { updateCheck = .upToDate }
-        }
-    }
-
-    /// Forget the outcome of a finished check, so the next place that shows it
-    /// starts by offering the check rather than reporting an old answer.
-    ///
-    /// "Muro is up to date" and "Could not check" answer a question that was
-    /// asked at some point in the past, and a panel that reopens still showing
-    /// one of them looks like it is reporting something current. "5.0 is
-    /// available" is cleared too: the fact survives in `latestRelease`, which
-    /// is what draws the badge, so the row goes back to offering the check
-    /// with a flag on it rather than skipping the step.
-    func clearUpdateCheckResult() {
-        guard updateCheck != .idle, updateCheck != .checking else { return }
-        updateCheck = .idle
-    }
-
-    /// Muro is a background app people leave running for weeks, so a check
-    /// that only happens at launch is a check that never happens again. Six
-    /// hours is often enough to hear about a release the day it lands and
-    /// rare enough to stay well inside GitHub's unauthenticated rate limit.
-    private var lastUpdateCheck = Date.distantPast
-
-    func checkForUpdatesIfDue() async {
-        guard Date().timeIntervalSince(lastUpdateCheck) > 6 * 3600 else { return }
-        lastUpdateCheck = Date()
-        await checkForUpdates()
-    }
-
-    /// Opening What's New is how someone acknowledges an update, so the
-    /// callout retires there rather than needing its own dismiss.
-    func markUpdateSeen() {
-        updateCalloutVisible = false
-        guard let version = latestRelease?.version else { return }
-        UserDefaults.standard.set(version, forKey: Self.seenUpdateKey)
-    }
-
-    /// Download the new Muro: the release's DMG when it has one, its release
-    /// page otherwise. Never a dead end.
-    func downloadUpdate() {
-        guard let release = latestRelease else { return }
-        NSWorkspace.shared.open(release.downloadURL ?? release.page)
-        markUpdateSeen()
-    }
+    // Looking for a new version of Muro, and putting it in, is
+    // `UpdateCenter` (Updater.swift, 6.4).
 
     // MARK: - Apply
 

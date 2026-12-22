@@ -308,7 +308,6 @@
 
 /* Menu bar */
 "No wallpaper applied" = "Ningún fondo de pantalla aplicado";
-"Muro %@ available" = "Muro %@ disponible";
 "Version %@" = "Versión %@";
 "Play the sound" = "Reproducir el sonido";
 "Pause the sound" = "Pausar el sonido";
@@ -326,7 +325,6 @@
 "Quit Muro" = "Salir de Muro";
 "Language" = "Idioma";
 "Check for Updates" = "Buscar actualizaciones";
-"New Update Available" = "Nueva versión";
 "Muro is up to date" = "Muro está actualizado";
 "Could not check. Try again" = "No se ha podido comprobar. Inténtalo de nuevo";
 "Muro %@ is available" = "Muro %@ disponible";
@@ -469,13 +467,10 @@
 "The %@ in your playlists and automations stay.#other" = "Los %@ que están en tus listas y automatizaciones se quedan.";
 "%@ of them are your own videos and cannot be recovered.#one" = "%@ es un vídeo tuyo y no se podrá recuperar.";
 "%@ of them are your own videos and cannot be recovered.#other" = "%@ son vídeos tuyos y no se podrán recuperar.";
-"Muro %@ is available. See what's new." = "Muro %@ ya está disponible. Descubre las novedades.";
 "Designed & developed by %@" = "Diseñado y desarrollado por %@";
 "Works with a Pause After time" = "Funciona con un tiempo en Pausar tras";
 "Plays %@ again each time the desktop clears" = "Vuelve a reproducirse %@ cada vez que se despeja el escritorio";
-"Checking GitHub…" = "Comprobando GitHub…";
 "Muro %@ is the latest version" = "Muro %@ es la versión más reciente";
-"Version %@ is available on GitHub" = "La versión %@ está disponible en GitHub";
 "Couldn't check. Check your connection." = "No se ha podido comprobar. Revisa tu conexión.";
 "Download ↗" = "Descargar ↗";
 "Check Now" = "Comprobar ahora";
@@ -846,3 +841,32 @@
 "When the screen saver starts" = "Cuando se inicia el salvapantallas";
 "While your Mac is locked" = "Mientras tu Mac está bloqueado";
 "Your Song" = "Tu canción";
+
+/* Software update */
+"%@ of %@" = "%@ de %@";
+"%@. Muro puts it in and opens again by itself." = "%@. Muro lo instala y se vuelve a abrir solo.";
+"A notification when a new version of Muro is out" = "Una notificación cuando sale una nueva versión de Muro";
+"Check your internet" = "Comprueba tu conexión a internet";
+"Check your internet and try again." = "Comprueba tu conexión a internet y vuelve a intentarlo.";
+"Checking for updates…" = "Buscando actualizaciones…";
+"Close" = "Cerrar";
+"Could not update. Check your internet." = "No se pudo actualizar. Comprueba tu conexión a internet.";
+"Downloading" = "Descargando";
+"Downloading Muro %@" = "Descargando Muro %@";
+"Installing" = "Instalando";
+"Installing Muro %@" = "Instalando Muro %@";
+"Installing. Muro opens again by itself." = "Instalando. Muro se vuelve a abrir solo.";
+"Know when Muro updates" = "Entérate cuando Muro se actualice";
+"Muro %@ is ready. Click to update." = "Muro %@ está listo. Haz clic para actualizar.";
+"Muro closes for a moment and opens again by itself." = "Muro se cierra un momento y se vuelve a abrir solo.";
+"Muro opens again by itself" = "Muro se vuelve a abrir solo";
+"Muro updates itself now: press Update and it does the rest." = "Muro se actualiza solo: haz clic en Actualizar y él hace el resto.";
+"Not Now" = "Ahora no";
+"System Settings ↗" = "Ajustes del Sistema ↗";
+"Turn On" = "Activar";
+"Turn on notifications and Muro lets you know when an update lands." = "Activa las notificaciones y Muro te avisará cuando haya una actualización.";
+"Turned off in System Settings" = "Desactivadas en Ajustes del Sistema";
+"Update" = "Actualizar";
+"Update Notifications" = "Notificaciones de actualización";
+"Update did not finish" = "La actualización no terminó";
+"Update to Muro %@" = "Actualizar a Muro %@";

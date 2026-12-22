@@ -296,7 +296,6 @@
 
 /* Menu bar */
 "No wallpaper applied" = "적용된 배경화면 없음";
-"Muro %@ available" = "Muro %@ 사용 가능";
 "Version %@" = "버전 %@";
 "Play the sound" = "사운드 재생";
 "Pause the sound" = "사운드 일시 정지";
@@ -313,7 +312,6 @@
 "Quit Muro" = "Muro 종료";
 "Language" = "언어";
 "Check for Updates" = "업데이트 확인";
-"New Update Available" = "새로운 업데이트 있음";
 "Muro is up to date" = "Muro가 최신 상태입니다";
 "Could not check. Try again" = "확인할 수 없습니다. 다시 시도하십시오";
 "Muro %@ is available" = "Muro %@ 사용 가능";
@@ -454,13 +452,10 @@
 "The %@ in your playlists and automations stay.#=1" = "플레이리스트 및 자동화에 포함된 1개는 유지됩니다.";
 "The %@ in your playlists and automations stay.#other" = "플레이리스트 및 자동화에 포함된 %@개는 유지됩니다.";
 "%@ of them are your own videos and cannot be recovered.#other" = "그중 %@개는 직접 추가한 비디오이며 복구할 수 없습니다.";
-"Muro %@ is available. See what's new." = "Muro %@을(를) 사용할 수 있습니다. 새로운 기능을 확인하십시오.";
 "Designed & developed by %@" = "디자인 및 개발: %@";
 "Works with a Pause After time" = "일시 정지 시간을 설정하면 사용할 수 있습니다";
 "Plays %@ again each time the desktop clears" = "데스크탑이 빌 때마다 %@ 동안 다시 재생합니다";
-"Checking GitHub…" = "GitHub 확인 중…";
 "Muro %@ is the latest version" = "Muro %@이(가) 최신 버전입니다";
-"Version %@ is available on GitHub" = "GitHub에서 버전 %@을(를) 사용할 수 있습니다";
 "Couldn't check. Check your connection." = "확인할 수 없습니다. 연결 상태를 확인하십시오.";
 "Download ↗" = "다운로드 ↗";
 "Check Now" = "지금 확인";
@@ -811,3 +806,32 @@
 "When the screen saver starts" = "화면 보호기가 시작될 때";
 "While your Mac is locked" = "Mac이 잠겨 있는 동안";
 "Your Song" = "나의 노래";
+
+/* Software update */
+"%@ of %@" = "%@ / %@";
+"%@. Muro puts it in and opens again by itself." = "%@. Muro가 설치하고 자동으로 다시 열립니다.";
+"A notification when a new version of Muro is out" = "Muro의 새로운 버전이 나오면 알림을 받습니다";
+"Check your internet" = "인터넷 연결을 확인하세요";
+"Check your internet and try again." = "인터넷 연결을 확인하고 다시 시도하세요.";
+"Checking for updates…" = "업데이트 확인 중…";
+"Close" = "닫기";
+"Could not update. Check your internet." = "업데이트하지 못했습니다. 인터넷 연결을 확인하세요.";
+"Downloading" = "다운로드 중";
+"Downloading Muro %@" = "Muro %@ 다운로드 중";
+"Installing" = "설치 중";
+"Installing Muro %@" = "Muro %@ 설치 중";
+"Installing. Muro opens again by itself." = "설치 중입니다. Muro가 자동으로 다시 열립니다.";
+"Know when Muro updates" = "Muro 업데이트 알림 받기";
+"Muro %@ is ready. Click to update." = "Muro %@ 준비 완료. 클릭하여 업데이트하세요.";
+"Muro closes for a moment and opens again by itself." = "Muro가 잠시 닫혔다가 자동으로 다시 열립니다.";
+"Muro opens again by itself" = "Muro가 자동으로 다시 열립니다";
+"Muro updates itself now: press Update and it does the rest." = "이제 Muro가 스스로 업데이트됩니다. ‘업데이트’만 누르세요.";
+"Not Now" = "나중에";
+"System Settings ↗" = "시스템 설정 ↗";
+"Turn On" = "켜기";
+"Turn on notifications and Muro lets you know when an update lands." = "알림을 켜면 업데이트가 나올 때 Muro가 알려 드립니다.";
+"Turned off in System Settings" = "시스템 설정에서 꺼져 있음";
+"Update" = "업데이트";
+"Update Notifications" = "업데이트 알림";
+"Update did not finish" = "업데이트가 완료되지 않았습니다";
+"Update to Muro %@" = "Muro %@(으)로 업데이트";

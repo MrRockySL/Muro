@@ -23,6 +23,8 @@ final class MuroAppDelegate: NSObject, NSApplicationDelegate {
         watchForSessionEnd()
         // Before launch finishes, or a muro:// link that opens Muro is lost.
         RemoteLinks.install()
+        // The same for a click on an update notification.
+        UpdateNotifications.shared.installDelegate()
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -39,6 +41,9 @@ final class MuroAppDelegate: NSObject, NSApplicationDelegate {
         engine.start()
         AppStore.shared.startSongMatching()
         statusBar = StatusBarController(store: AppStore.shared)
+        // Looking for a new version of Muro, about once an hour (6.4).
+        UpdateNotifications.shared.start()
+        UpdateCenter.shared.start()
         RemoteLinks.launched()
         watchForHideKey()
         watchForCloseKey()
@@ -85,6 +90,11 @@ final class MuroAppDelegate: NSObject, NSApplicationDelegate {
                 AppStore.shared.setAutoPauseLowPower(true)
                 AppStore.shared.setAutoPauseBattery(true)
             }
+        } else if UpdateRelaunch.consume() {
+            // Opened again by Update: back on the gallery, where What's New
+            // shows what changed, as the card on Home said it would.
+            showMainWindow()
+            AppStore.shared.presentWhatsNewAfterUpdate()
         } else {
             // No time limit. Any request for the gallery ends this
             // immediately, and a launch that is slow to put the window up must

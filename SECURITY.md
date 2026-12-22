@@ -33,9 +33,10 @@ uses so that you can make an informed decision before installing it.
 
 The current app does not request microphone, camera, Screen Recording,
 Accessibility, Full Disk Access, or administrator permission. It does not run
-as root. The one permission it can ask for is System Audio Recording, and only
-when you show an interactive wallpaper that moves with sound (see
-**Interactive wallpapers** below).
+as root. It can ask for System Audio Recording, only when you show an
+interactive wallpaper that moves with sound (see **Interactive wallpapers**
+below), and since 6.4 for permission to show notifications, only when you turn
+on update notifications (see **Updates** below).
 
 The main app is signed with no entitlements and is not sandboxed. The embedded
 wallpaper extension's only declared entitlement is the App Sandbox entitlement.
@@ -65,6 +66,9 @@ The main app uses normal user-level access to:
 - Keep your likes, playlists, automations, Library list, some settings and your
   own live wallpapers in a folder you pick in your own cloud, only when you turn
   on **Sync with Your Cloud** (see **Cloud sync** below)
+- Since 6.4, put a newer version of Muro in place of itself when you press
+  **Update**, only where your account can already write (see **Updates**
+  below)
 
 Imported videos stay on your Mac and Muro never uploads them. With **Sync with
 Your Cloud** on, Muro copies them into the cloud folder you picked, and your
@@ -456,6 +460,60 @@ To stop sending hearts, run
 show, and your hearts stop counting toward them. Hearts already sent stay
 counted.
 
+### Updates
+
+Since 6.4, Muro can update itself. It uses Sparkle 2.11.0, an MIT-licensed
+update framework (see [`Muro/THIRD_PARTY_NOTICES.md`](Muro/THIRD_PARTY_NOTICES.md)),
+with Sparkle's own windows, its automatic checks and its automatic downloads
+all turned off. Muro decides when to look and shows every step itself.
+
+- **Looking.** About 20 seconds after Muro opens, then about once an hour, when
+  it comes to the front after 15 minutes or more without a look, and when you
+  press **Check for Updates** or **Check Now**, Muro reads
+  `https://cdn.murowallpaper.com/appcast.xml`, a short list naming the newest
+  version. Sparkle's system profile is off, so nothing about your Mac is sent
+  with it.
+- **Nothing downloads by itself.** A new version shows as a card on Home, in the
+  menu bar panel and in Settings, and as a blue dot on the menu bar icon. It is
+  downloaded only when you press **Update**, and **Cancel** stops it.
+- **Every update is checked.** The disk image comes from that version's GitHub
+  release. Before it is opened, its EdDSA signature is checked against the
+  public key inside your copy of Muro, and an update that does not match is
+  rejected. The private key exists only on the developer's Mac. The new app's
+  own code seal is checked as well.
+- **Putting it in.** Muro quits, Sparkle's helper puts the new Muro in place of
+  the old one, running as your user, and Muro opens again. Muro never asks for
+  an administrator password. When it runs from a disk image, from a folder your
+  account cannot write to, or from a temporary copy macOS made of it, it checks
+  GitHub's Releases API instead and its **Download** button opens the disk
+  image in your browser, as versions before 6.4 did.
+- **The list is not signed, only the updates are.** Changing the list could make
+  Muro say a new version exists, but **Update** installs only an update signed
+  with the developer's key, and **Download** only ever opens Muro's own GitHub
+  releases.
+- **The wallpaper extension.** The first time a new version opens, if the earlier
+  version's wallpaper extension is still running and the wallpaper store names
+  Muro, Muro ends that extension, its own account's and no other, so macOS
+  starts the new one. If macOS has not started it within two seconds, Muro
+  restarts `WallpaperAgent`, the same step it takes at launch when the extension
+  is missing.
+- **Notifications.** Muro asks once, in its own card on Home, whether you want a
+  notification when a new version is out. macOS's own permission box appears
+  only when you press **Turn On** there, or turn on **Update Notifications** in
+  Settings. Muro asks to show alerts only, never sounds or badges, and sends one
+  notification per new version and nothing else.
+
+While an update downloads and installs, Sparkle keeps it in
+`~/Library/Caches/com.mrrockysl.muro/org.sparkle-project.Sparkle`. It writes a
+few settings of its own, such as the time of the last check, into the
+`com.mrrockysl.muro` preferences domain.
+
+Two hidden settings exist for testing updates, both unset by default:
+`updateFeedURL` points Muro at another list, and `updateCheckSeconds` makes it
+look more often, at most every 30 seconds. Like every preference, they can be
+changed by anything that runs as you, and the signature check above still
+applies to whatever such a list names.
+
 ### Network access
 
 With its default catalog, the current app makes unauthenticated HTTPS requests
@@ -464,7 +522,11 @@ to:
 - `cdn.murowallpaper.com`, Muro's own domain in front of Cloudflare R2, for the
   wallpaper catalog, thumbnails, previews, and wallpaper downloads, and since
   6.0 the Apple section's card pictures and its 4K screen saver recordings
-- GitHub's Releases API to check for a newer Muro version
+- Since 6.4, `cdn.murowallpaper.com` also for `appcast.xml`, the list of Muro
+  versions, and GitHub's release downloads for the disk image of a version you
+  install with **Update** (see **Updates**)
+- GitHub's Releases API to check for a newer Muro version, since 6.4 only where
+  Muro cannot update itself
 - Since 6.0, Apple's own servers, only for the Apple section: an aerial's index
   and one frame for its card, and the aerials and still pictures you choose to
   download
@@ -481,17 +543,15 @@ The catalog URL can be changed through macOS preferences. A custom catalog can
 therefore provide wallpaper URLs on different hosts.
 
 The catalog is checked when Muro launches and when it returns to the foreground.
-The update check runs at launch, when Muro returns to the foreground and at
-most once every six hours, and when you press **Check for Updates**. Since 3.0
-it also reads the latest release's notes and asset list so **What's New** can
-show what changed and offer the download.
+The update check is described in **Updates**: about once an hour, and when you
+ask for it. Before 6.4 it ran at launch, when Muro returned to the foreground
+and at most once every six hours, read the latest release's notes for
+**What's New**, and only offered the download: you installed the disk image
+yourself.
 Visible catalog thumbnails load automatically. An available preview downloads
 for an undownloaded item the first time you open it or after its cached copy has
 been removed. The full video downloads only when you choose **Preview** or
-**Download**. Muro does not install updates. When one is available, its
-**Download** button opens the disk image from that GitHub release in your
-browser, or the release page if that release has no disk image. You install it
-yourself.
+**Download**.
 
 Cloudflare, GitHub and, when you use the Apple section, Apple receive normal
 connection information such as your IP address. Muro has no account system,
@@ -514,6 +574,8 @@ Muro stores local data in:
   the details read about each aerial
 - `~/Library/Caches/Muro/Share` for at most one hard link to the wallpaper you
   last shared, emptied at launch
+- Since 6.4, `~/Library/Caches/com.mrrockysl.muro/org.sparkle-project.Sparkle`
+  for an update while it downloads and installs (see **Updates**)
 - The folder you choose with **Download Folder**, if you choose one
 - The `com.mrrockysl.muro` preferences domain for interface and catalog
   settings, and since 6.3 the Most Loved identifier and the hearts still to be
@@ -543,9 +605,13 @@ overwritten each time, and is never uploaded.
 
 ### Dependencies and release contents
 
-The Swift package has no external package dependencies and otherwise uses Apple
-system frameworks. Parts of the wallpaper extension are derived from the
-MIT-licensed Phosphene project and are documented in
+Since 6.4 the Swift package has one external dependency, Sparkle, pinned to
+version 2.11.0 exactly. SwiftPM fetches Sparkle's own release archive and checks
+it against the checksum in Sparkle's package manifest. Muro embeds Sparkle's
+framework without its two XPC services, which only sandboxed apps use, and signs
+it again with Muro's own ad-hoc signature. Everything else is Apple system
+frameworks. Parts of the wallpaper extension are derived from the MIT-licensed
+Phosphene project. Both are documented in
 [`Muro/THIRD_PARTY_NOTICES.md`](Muro/THIRD_PARTY_NOTICES.md).
 
 The source tree includes developer command-line tools for preparing and
@@ -591,6 +657,10 @@ assets expected by `Muro/build-app.sh`.
 - Any app, and any web page you let open Muro, can send `muro://` links. A link
   can only switch to a live wallpaper already in your Library, pause or resume,
   and links are on unless you turn them off.
+- Since 6.4, updates are signed with one EdDSA key kept on the developer's Mac.
+  Anyone holding that key could sign an update every copy of Muro would accept.
+  If the key were lost, Muro could no longer update itself, and the next version
+  would have to be installed from its disk image.
 - Muro trusts the URLs and metadata supplied by the default HTTPS catalog.
   The catalog and wallpaper assets have no separate cryptographic signatures,
   hashes, or host pinning.

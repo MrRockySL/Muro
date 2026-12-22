@@ -313,7 +313,6 @@
 
 /* Menu bar */
 "No wallpaper applied" = "No wallpaper applied";
-"Muro %@ available" = "Muro %@ available";
 "Version %@" = "Version %@";
 "Play the sound" = "Play the sound";
 "Pause the sound" = "Pause the sound";
@@ -331,7 +330,6 @@
 "Quit Muro" = "Quit Muro";
 "Language" = "Language";
 "Check for Updates" = "Check for Updates";
-"New Update Available" = "New Update Available";
 "Muro is up to date" = "Muro is up to date";
 "Could not check. Try again" = "Could not check. Try again";
 "Muro %@ is available" = "Muro %@ is available";
@@ -474,13 +472,10 @@
 "The %@ in your playlists and automations stay.#other" = "The %@ in your playlists and automations stay.";
 "%@ of them are your own videos and cannot be recovered.#one" = "%@ of them is your own video and cannot be recovered.";
 "%@ of them are your own videos and cannot be recovered.#other" = "%@ of them are your own videos and cannot be recovered.";
-"Muro %@ is available. See what's new." = "Muro %@ is available. See what's new.";
 "Designed & developed by %@" = "Designed & developed by %@";
 "Works with a Pause After time" = "Works with a Pause After time";
 "Plays %@ again each time the desktop clears" = "Plays %@ again each time the desktop clears";
-"Checking GitHub…" = "Checking GitHub…";
 "Muro %@ is the latest version" = "Muro %@ is the latest version";
-"Version %@ is available on GitHub" = "Version %@ is available on GitHub";
 "Couldn't check. Check your connection." = "Couldn't check. Check your connection.";
 "Download ↗" = "Download ↗";
 "Check Now" = "Check Now";
@@ -851,3 +846,32 @@
 "When the screen saver starts" = "When the screen saver starts";
 "While your Mac is locked" = "While your Mac is locked";
 "Your Song" = "Your Song";
+
+/* Software update */
+"%@ of %@" = "%@ of %@";
+"%@. Muro puts it in and opens again by itself." = "%@. Muro puts it in and opens again by itself.";
+"A notification when a new version of Muro is out" = "A notification when a new version of Muro is out";
+"Check your internet" = "Check your internet";
+"Check your internet and try again." = "Check your internet and try again.";
+"Checking for updates…" = "Checking for updates…";
+"Close" = "Close";
+"Could not update. Check your internet." = "Could not update. Check your internet.";
+"Downloading" = "Downloading";
+"Downloading Muro %@" = "Downloading Muro %@";
+"Installing" = "Installing";
+"Installing Muro %@" = "Installing Muro %@";
+"Installing. Muro opens again by itself." = "Installing. Muro opens again by itself.";
+"Know when Muro updates" = "Know when Muro updates";
+"Muro %@ is ready. Click to update." = "Muro %@ is ready. Click to update.";
+"Muro closes for a moment and opens again by itself." = "Muro closes for a moment and opens again by itself.";
+"Muro opens again by itself" = "Muro opens again by itself";
+"Muro updates itself now: press Update and it does the rest." = "Muro updates itself now: press Update and it does the rest.";
+"Not Now" = "Not Now";
+"System Settings ↗" = "System Settings ↗";
+"Turn On" = "Turn On";
+"Turn on notifications and Muro lets you know when an update lands." = "Turn on notifications and Muro lets you know when an update lands.";
+"Turned off in System Settings" = "Turned off in System Settings";
+"Update" = "Update";
+"Update Notifications" = "Update Notifications";
+"Update did not finish" = "Update did not finish";
+"Update to Muro %@" = "Update to Muro %@";

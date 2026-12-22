@@ -306,7 +306,6 @@
 
 /* Menu bar */
 "No wallpaper applied" = "Обои не применены";
-"Muro %@ available" = "Доступна версия Muro %@";
 "Version %@" = "Версия %@";
 "Play the sound" = "Включить звук";
 "Pause the sound" = "Приостановить звук";
@@ -326,7 +325,6 @@
 "Quit Muro" = "Завершить Muro";
 "Language" = "Язык";
 "Check for Updates" = "Проверить обновления";
-"New Update Available" = "Новая версия";
 "Muro is up to date" = "У вас последняя версия Muro";
 "Could not check. Try again" = "Не удалось проверить. Повторите попытку";
 "Muro %@ is available" = "Вышла Muro %@";
@@ -467,13 +465,10 @@
 "The %@ in your playlists and automations stay.#=1" = "Обои из ваших плейлистов и автоматизаций останутся.";
 "The %@ in your playlists and automations stay.#other" = "Обои из ваших плейлистов и автоматизаций (%@) останутся.";
 "%@ of them are your own videos and cannot be recovered.#other" = "Ваших собственных видео среди них: %@, их нельзя будет восстановить.";
-"Muro %@ is available. See what's new." = "Доступна версия Muro %@. Узнайте, что нового.";
 "Designed & developed by %@" = "Дизайн и разработка: %@";
 "Works with a Pause After time" = "Работает при заданном времени паузы";
 "Plays %@ again each time the desktop clears" = "Снова играют %@, когда рабочий стол свободен";
-"Checking GitHub…" = "Проверка GitHub…";
 "Muro %@ is the latest version" = "Это последняя версия: Muro %@";
-"Version %@ is available on GitHub" = "Версия %@ доступна на GitHub";
 "Couldn't check. Check your connection." = "Не удалось проверить. Проверьте подключение.";
 "Download ↗" = "Загрузить ↗";
 "Check Now" = "Проверить";
@@ -833,3 +828,32 @@
 "When the screen saver starts" = "Когда включается заставка";
 "While your Mac is locked" = "Пока Mac заблокирован";
 "Your Song" = "Ваша песня";
+
+/* Software update */
+"%@ of %@" = "%@ из %@";
+"%@. Muro puts it in and opens again by itself." = "%@. Muro установит обновление и автоматически откроется снова.";
+"A notification when a new version of Muro is out" = "Уведомление о выходе новой версии Muro";
+"Check your internet" = "Проверьте подключение к интернету";
+"Check your internet and try again." = "Проверьте подключение к интернету и повторите попытку.";
+"Checking for updates…" = "Поиск обновлений…";
+"Close" = "Закрыть";
+"Could not update. Check your internet." = "Не удалось обновить. Проверьте подключение к интернету.";
+"Downloading" = "Загрузка";
+"Downloading Muro %@" = "Загрузка Muro %@";
+"Installing" = "Установка";
+"Installing Muro %@" = "Установка Muro %@";
+"Installing. Muro opens again by itself." = "Установка. Muro автоматически откроется снова.";
+"Know when Muro updates" = "Узнавайте об обновлениях Muro";
+"Muro %@ is ready. Click to update." = "Muro %@ готова. Нажмите, чтобы обновить.";
+"Muro closes for a moment and opens again by itself." = "Muro ненадолго закроется и автоматически откроется снова.";
+"Muro opens again by itself" = "Muro автоматически откроется снова";
+"Muro updates itself now: press Update and it does the rest." = "Muro теперь обновляется автоматически: просто нажмите «Обновить».";
+"Not Now" = "Не сейчас";
+"System Settings ↗" = "Системные настройки ↗";
+"Turn On" = "Включить";
+"Turn on notifications and Muro lets you know when an update lands." = "Включите уведомления, и Muro сообщит, когда выйдет обновление.";
+"Turned off in System Settings" = "Выключены в Системных настройках";
+"Update" = "Обновить";
+"Update Notifications" = "Уведомления об обновлениях";
+"Update did not finish" = "Обновление не завершилось";
+"Update to Muro %@" = "Обновить до Muro %@";
