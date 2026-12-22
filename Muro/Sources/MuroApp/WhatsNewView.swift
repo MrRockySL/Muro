@@ -295,6 +295,23 @@ final class WhatsNewPlayer: ObservableObject {
 
 // MARK: - The window
 
+/// Lets Muro quit while the sheet this sits in is open. macOS refuses to quit
+/// an app with a sheet open and never asks the app. What's New opens by itself
+/// after an update, so left on screen it would stop Quit Muro, a restart of
+/// the Mac and its own Update link (found 2026-12-22). There is nothing in it
+/// to lose.
+private struct QuitsWhileOpen: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { Probe() }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+
+    final class Probe: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            window?.preventsApplicationTerminationWhenModal = false
+        }
+    }
+}
+
 /// What's New: the top bar's sparkle button, the menu bar's and Settings'
 /// update links, and the first gallery after an update open it.
 struct WhatsNewView: View {
@@ -323,6 +340,7 @@ struct WhatsNewView: View {
         .padding(14)
         .frame(width: 890, height: 640, alignment: .topLeading)
         .background(closeOnEscape)
+        .background(QuitsWhileOpen())
         .sheetSurface(cornerRadius: 28)
         .onAppear { player.play(from: .matchTheSong) }
         .onDisappear {
