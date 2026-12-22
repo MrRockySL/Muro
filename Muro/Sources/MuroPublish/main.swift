@@ -147,6 +147,10 @@ if CommandLine.arguments.dropFirst().first == "statics" {
 if CommandLine.arguments.dropFirst().first == "daynight" {
     publishDayNight(Array(CommandLine.arguments.dropFirst(2)))
 }
+// And the list of Muro versions that updates inside Muro read (AppcastPublish.swift).
+if CommandLine.arguments.dropFirst().first == "appcast" {
+    publishAppcast(Array(CommandLine.arguments.dropFirst(2)))
+}
 
 let opts = parseOptions()
 if opts.reorderOnly && opts.replace {
