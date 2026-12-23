@@ -389,6 +389,15 @@ struct SettingsView: View {
                         .toggleStyle(MuroSwitchStyle()).tint(Color.muroSwitch).labelsHidden()
                     }
                     divider
+                    row(icon: .hot, title: L("Auto-pause when the Mac is hot"),
+                        subtitle: L("Resumes automatically once it cools down")) {
+                        Toggle("", isOn: Binding(
+                            get: { store.autoPauseHot },
+                            set: { store.setAutoPauseHot($0) }
+                        ))
+                        .toggleStyle(MuroSwitchStyle()).tint(Color.muroSwitch).labelsHidden()
+                    }
+                    divider
                     row(icon: .covered, title: L("Auto-pause when covered"),
                         subtitle: L("Freeze when a window or full screen app covers it")) {
                         Toggle("", isOn: Binding(

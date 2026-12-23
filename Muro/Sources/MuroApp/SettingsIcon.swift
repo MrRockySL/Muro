@@ -61,6 +61,9 @@ enum SettingsIcon {
     /// What's New in 6.4: three lines, each shorter than the one above, for
     /// Filter Your Library, on the teal of Auto-pause When Covered.
     case filter
+    /// Auto-pause when the Mac is hot: a thermometer, on a hot orange no
+    /// other row uses. Same grid and rules.
+    case hot
 
     /// The tile's colour. Nil for the replay arrow, which has no tile.
     var tint: Color? {
@@ -95,6 +98,7 @@ enum SettingsIcon {
         case .music: return Color(hex: 0xFC3C5F)
         case .pictures: return Color(hex: 0x9B71FF)
         case .filter: return Color(hex: 0x2EC4B6)
+        case .hot: return Color(hex: 0xFF7A45)
         }
     }
 
@@ -131,6 +135,7 @@ enum SettingsIcon {
         case .music: return Color(hex: 0xFE9EAF)
         case .pictures: return Color(hex: 0xCDB8FF)
         case .filter: return Color(hex: 0x96E2DA)
+        case .hot: return Color(hex: 0xFFBDA2)
         }
     }
 
@@ -463,6 +468,26 @@ enum SettingsIcon {
                 p.addLine(to: pt(16.5, 10.25))
             })
             fill(rect(3.5, 7, 2.5, 4, 0.9))
+        case .hot:
+            // A tube 4 wide with a round top, running into a bulb, the circle
+            // at 9,12.5 r3.25, and the mercury standing high inside.
+            let glass = Path { p in
+                p.move(to: pt(7, 9.94))
+                p.addLine(to: pt(7, 3.75))
+                p.addArc(center: pt(9, 3.75), radius: 2,
+                         startAngle: .degrees(180), endAngle: .degrees(360), clockwise: false)
+                p.addLine(to: pt(11, 9.94))
+                p.addArc(center: pt(9, 12.5), radius: 3.25,
+                         startAngle: .degrees(-52), endAngle: .degrees(232), clockwise: false)
+                p.closeSubpath()
+            }
+            fill(glass, soft: true)
+            stroke(glass)
+            fill(circle(9, 12.5, 1.4))
+            stroke(Path { p in
+                p.move(to: pt(9, 12.5))
+                p.addLine(to: pt(9, 6))
+            }, width: 1.25)
         case .covered:
             stroke(Path { p in
                 p.move(to: pt(5.25, 11.25))

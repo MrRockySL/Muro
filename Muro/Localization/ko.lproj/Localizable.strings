@@ -419,6 +419,8 @@
 "Freeze while saving energy" = "에너지 절약 중에는 멈춤";
 "Auto-pause below 20% battery" = "배터리 20% 미만에서 자동 일시 정지";
 "Resumes automatically on power" = "전원에 연결하면 자동으로 다시 재생합니다";
+"Auto-pause when the Mac is hot" = "Mac이 뜨거우면 자동 일시 정지";
+"Resumes automatically once it cools down" = "온도가 내려가면 자동으로 다시 재생합니다";
 "Auto-pause when covered" = "가려지면 자동 일시 정지";
 "Freeze when a window or full screen app covers it" = "윈도우나 전체 화면 앱에 가려지면 멈춤";
 "Play only on desktop" = "데스크탑이 보일 때만 재생";

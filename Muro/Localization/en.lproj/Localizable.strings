@@ -437,6 +437,8 @@
 "Freeze while saving energy" = "Freeze while saving energy";
 "Auto-pause below 20% battery" = "Auto-pause below 20% battery";
 "Resumes automatically on power" = "Resumes automatically on power";
+"Auto-pause when the Mac is hot" = "Auto-pause when the Mac is hot";
+"Resumes automatically once it cools down" = "Resumes automatically once it cools down";
 "Auto-pause when covered" = "Auto-pause when covered";
 "Freeze when a window or full screen app covers it" = "Freeze when a window or full screen app covers it";
 "Play only on desktop" = "Play only on desktop";

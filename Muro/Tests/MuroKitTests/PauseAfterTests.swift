@@ -100,10 +100,30 @@ final class StandardFrameRateTests: XCTestCase {
 
 final class PowerPauseRuleTests: XCTestCase {
     func testEachSettingOnlyCountsWithItsOwnCondition() {
-        XCTAssertTrue(powerPausesPlayback(lowPowerMode: true, lowBattery: false, autoPauseLowPower: true, autoPauseBattery: false))
-        XCTAssertFalse(powerPausesPlayback(lowPowerMode: true, lowBattery: false, autoPauseLowPower: false, autoPauseBattery: true))
-        XCTAssertTrue(powerPausesPlayback(lowPowerMode: false, lowBattery: true, autoPauseLowPower: false, autoPauseBattery: true))
-        XCTAssertFalse(powerPausesPlayback(lowPowerMode: false, lowBattery: true, autoPauseLowPower: true, autoPauseBattery: false))
-        XCTAssertFalse(powerPausesPlayback(lowPowerMode: false, lowBattery: false, autoPauseLowPower: true, autoPauseBattery: true))
+        XCTAssertTrue(powerPausesPlayback(lowPowerMode: true, lowBattery: false, hot: false, autoPauseLowPower: true, autoPauseBattery: false, autoPauseHot: false))
+        XCTAssertFalse(powerPausesPlayback(lowPowerMode: true, lowBattery: false, hot: false, autoPauseLowPower: false, autoPauseBattery: true, autoPauseHot: true))
+        XCTAssertTrue(powerPausesPlayback(lowPowerMode: false, lowBattery: true, hot: false, autoPauseLowPower: false, autoPauseBattery: true, autoPauseHot: false))
+        XCTAssertFalse(powerPausesPlayback(lowPowerMode: false, lowBattery: true, hot: false, autoPauseLowPower: true, autoPauseBattery: false, autoPauseHot: true))
+        XCTAssertTrue(powerPausesPlayback(lowPowerMode: false, lowBattery: false, hot: true, autoPauseLowPower: false, autoPauseBattery: false, autoPauseHot: true))
+        XCTAssertFalse(powerPausesPlayback(lowPowerMode: false, lowBattery: false, hot: true, autoPauseLowPower: true, autoPauseBattery: true, autoPauseHot: false))
+        XCTAssertFalse(powerPausesPlayback(lowPowerMode: false, lowBattery: false, hot: false, autoPauseLowPower: true, autoPauseBattery: true, autoPauseHot: true))
+    }
+
+    func testOnlySeriousAndCriticalCountAsHot() {
+        XCTAssertFalse(macIsHot(.nominal, wasHot: false))
+        XCTAssertFalse(macIsHot(.fair, wasHot: false))
+        XCTAssertTrue(macIsHot(.serious, wasHot: false))
+        XCTAssertTrue(macIsHot(.critical, wasHot: false))
+    }
+
+    /// Going back and forth between fair and serious is one pause, not many.
+    func testAHotMacStaysHotUntilItIsBackToNormal() {
+        var hot = false
+        let seen = [ProcessInfo.ThermalState.fair, .serious, .fair, .serious, .critical, .fair, .nominal, .fair]
+            .map { state -> Bool in
+                hot = macIsHot(state, wasHot: hot)
+                return hot
+            }
+        XCTAssertEqual(seen, [false, true, true, true, true, true, false, false])
     }
 }
