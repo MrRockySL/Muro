@@ -238,7 +238,7 @@
 "%@ selected" = "%@개 선택됨";
 "Clear" = "지우기";
 "Drop videos, pictures, screen savers or interactive wallpapers here, or click to import" = "비디오, 이미지, 화면 보호기 또는 인터랙티브 배경화면을 여기에 놓거나 클릭하여 가져오십시오";
-"MP4, MOV and M4V videos, JPEG, PNG and HEIC pictures, .saver screen savers, and interactive wallpapers (HTML)" = "MP4, MOV 및 M4V 비디오, JPEG, PNG 및 HEIC 이미지, .saver 화면 보호기, 인터랙티브 배경화면(HTML)";
+"MP4, MOV and M4V videos, GIFs, JPEG, PNG and HEIC pictures, .saver screen savers, and interactive wallpapers (HTML)" = "MP4, MOV 및 M4V 비디오, GIF 애니메이션, JPEG, PNG 및 HEIC 이미지, .saver 화면 보호기, 인터랙티브 배경화면(HTML)";
 "%@ added." = "‘%@’이(가) 추가되었습니다.";
 "%@ screen savers added." = "화면 보호기 %@개가 추가되었습니다.";
 "%@ is already added." = "‘%@’은(는) 이미 추가되어 있습니다.";
@@ -487,14 +487,14 @@
 "%@ PLACES#other" = "%@곳";
 "Applied everywhere" = "모든 곳에 적용됨";
 "Applied in %@ places#other" = "%@곳에 적용됨";
-"Muro imports MP4, MOV and M4V videos, JPEG, PNG and HEIC pictures, .saver screen savers and interactive wallpapers (an HTML page, or a folder with one). Nothing was added." = "Muro는 MP4, MOV 및 M4V 비디오, JPEG, PNG 및 HEIC 이미지, .saver 화면 보호기, 인터랙티브 배경화면(HTML 페이지 또는 HTML 페이지가 든 폴더)을 가져올 수 있습니다. 아무것도 추가되지 않았습니다.";
+"Muro imports MP4, MOV and M4V videos, GIFs, JPEG, PNG and HEIC pictures, .saver screen savers and interactive wallpapers (an HTML page, or a folder with one). Nothing was added." = "Muro는 MP4, MOV 및 M4V 비디오, GIF 애니메이션, JPEG, PNG 및 HEIC 이미지, .saver 화면 보호기, 인터랙티브 배경화면(HTML 페이지 또는 HTML 페이지가 든 폴더)을 가져올 수 있습니다. 아무것도 추가되지 않았습니다.";
 "Importing" = "가져오는 중";
 "Importing %@ of %@" = "가져오는 중(%@/%@)";
 "%@ is already in your Library." = "‘%@’은(는) 이미 보관함에 있습니다.";
 "%@ of those videos are already in your Library." = "그중 비디오 %@개는 이미 보관함에 있습니다.";
 "This video could not be imported." = "이 비디오를 가져올 수 없습니다.";
 "%@ of %@ videos could not be imported." = "비디오 %2$@개 중 %1$@개를 가져올 수 없습니다.";
-"%@ files were skipped. Muro imports MP4, MOV and M4V videos.#other" = "파일 %@개를 건너뛰었습니다. Muro는 MP4, MOV 및 M4V 비디오를 가져올 수 있습니다.";
+"%@ files were skipped. Muro imports MP4, MOV and M4V videos and GIFs.#other" = "파일 %@개를 건너뛰었습니다. Muro는 MP4, MOV 및 M4V 비디오와 GIF 애니메이션을 가져올 수 있습니다.";
 "The playlist" = "해당 플레이리스트";
 "Playlist stopped" = "플레이리스트가 중단됨";
 "%@ has no wallpapers left, so it stopped." = "%@에 남은 배경화면이 없어 중단되었습니다.";

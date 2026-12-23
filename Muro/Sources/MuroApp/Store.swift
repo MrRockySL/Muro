@@ -3134,12 +3134,12 @@ final class AppStore: ObservableObject {
         let pictures = urls.filter { !pages.contains($0) && OwnStatics.canImport($0) }
         if !pictures.isEmpty { importPictures(pictures) }
         let urls = urls.filter { !pages.contains($0) && !pictures.contains($0) }
-        let videos = urls.filter { ["mp4", "mov", "m4v"].contains($0.pathExtension.lowercased()) }
+        let videos = urls.filter { ["mp4", "mov", "m4v", "gif"].contains($0.pathExtension.lowercased()) }
         guard !videos.isEmpty else {
             // Dropping a folder or an unsupported file used to do nothing
             // whatsoever, with no hint as to why.
             if !urls.isEmpty {
-                importError = L("Muro imports MP4, MOV and M4V videos, JPEG, PNG and HEIC pictures, .saver screen savers and interactive wallpapers (an HTML page, or a folder with one). Nothing was added.")
+                importError = L("Muro imports MP4, MOV and M4V videos, GIFs, JPEG, PNG and HEIC pictures, .saver screen savers and interactive wallpapers (an HTML page, or a folder with one). Nothing was added.")
             }
             return
         }
@@ -3210,7 +3210,7 @@ final class AppStore: ObservableObject {
                         ([heading] + report).joined(separator: "\n\n")
                 } else if skipped > 0 {
                     AppStore.shared.importError =
-                        LN("%@ files were skipped. Muro imports MP4, MOV and M4V videos.", skipped)
+                        LN("%@ files were skipped. Muro imports MP4, MOV and M4V videos and GIFs.", skipped)
                 }
             }
         }

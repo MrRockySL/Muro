@@ -671,7 +671,7 @@ struct LibraryView: View {
                      ?? L("Drop videos, pictures, screen savers or interactive wallpapers here, or click to import"))
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(Color.muroInk)
-                Text(L("MP4, MOV and M4V videos, JPEG, PNG and HEIC pictures, .saver screen savers, and interactive wallpapers (HTML)"))
+                Text(L("MP4, MOV and M4V videos, GIFs, JPEG, PNG and HEIC pictures, .saver screen savers, and interactive wallpapers (HTML)"))
                     .font(.system(size: 11.5))
                     .foregroundStyle(Color.muroSecondary)
             }

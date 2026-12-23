@@ -254,7 +254,7 @@
 "%@ selected" = "%@ selected";
 "Clear" = "Clear";
 "Drop videos, pictures, screen savers or interactive wallpapers here, or click to import" = "Drop videos, pictures, screen savers or interactive wallpapers here, or click to import";
-"MP4, MOV and M4V videos, JPEG, PNG and HEIC pictures, .saver screen savers, and interactive wallpapers (HTML)" = "MP4, MOV and M4V videos, JPEG, PNG and HEIC pictures, .saver screen savers, and interactive wallpapers (HTML)";
+"MP4, MOV and M4V videos, GIFs, JPEG, PNG and HEIC pictures, .saver screen savers, and interactive wallpapers (HTML)" = "MP4, MOV and M4V videos, GIFs, JPEG, PNG and HEIC pictures, .saver screen savers, and interactive wallpapers (HTML)";
 "%@ added." = "%@ added.";
 "%@ screen savers added." = "%@ screen savers added.";
 "%@ is already added." = "%@ is already added.";
@@ -509,15 +509,15 @@
 "Applied everywhere" = "Applied everywhere";
 "Applied in %@ places#one" = "Applied in %@ place";
 "Applied in %@ places#other" = "Applied in %@ places";
-"Muro imports MP4, MOV and M4V videos, JPEG, PNG and HEIC pictures, .saver screen savers and interactive wallpapers (an HTML page, or a folder with one). Nothing was added." = "Muro imports MP4, MOV and M4V videos, JPEG, PNG and HEIC pictures, .saver screen savers and interactive wallpapers (an HTML page, or a folder with one). Nothing was added.";
+"Muro imports MP4, MOV and M4V videos, GIFs, JPEG, PNG and HEIC pictures, .saver screen savers and interactive wallpapers (an HTML page, or a folder with one). Nothing was added." = "Muro imports MP4, MOV and M4V videos, GIFs, JPEG, PNG and HEIC pictures, .saver screen savers and interactive wallpapers (an HTML page, or a folder with one). Nothing was added.";
 "Importing" = "Importing";
 "Importing %@ of %@" = "Importing %@ of %@";
 "%@ is already in your Library." = "%@ is already in your Library.";
 "%@ of those videos are already in your Library." = "%@ of those videos are already in your Library.";
 "This video could not be imported." = "This video could not be imported.";
 "%@ of %@ videos could not be imported." = "%@ of %@ videos could not be imported.";
-"%@ files were skipped. Muro imports MP4, MOV and M4V videos.#one" = "%@ file was skipped. Muro imports MP4, MOV and M4V videos.";
-"%@ files were skipped. Muro imports MP4, MOV and M4V videos.#other" = "%@ files were skipped. Muro imports MP4, MOV and M4V videos.";
+"%@ files were skipped. Muro imports MP4, MOV and M4V videos and GIFs.#one" = "%@ file was skipped. Muro imports MP4, MOV and M4V videos and GIFs.";
+"%@ files were skipped. Muro imports MP4, MOV and M4V videos and GIFs.#other" = "%@ files were skipped. Muro imports MP4, MOV and M4V videos and GIFs.";
 "The playlist" = "The playlist";
 "Playlist stopped" = "Playlist stopped";
 "%@ has no wallpapers left, so it stopped." = "%@ has no wallpapers left, so it stopped.";

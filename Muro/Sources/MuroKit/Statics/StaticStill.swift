@@ -148,7 +148,8 @@ public enum StaticStill {
         }
     }
 
-    private static func pixelBuffer(
+    /// The picture as a video frame, black where it is see-through.
+    static func pixelBuffer(
         of image: CGImage, width: Int, height: Int, pool: CVPixelBufferPool?
     ) throws -> CVPixelBuffer {
         var made: CVPixelBuffer?
@@ -175,7 +176,9 @@ public enum StaticStill {
             bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
         ) else { throw CocoaError(.fileWriteUnknown) }
         context.interpolationQuality = .high
-        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let whole = CGRect(x: 0, y: 0, width: width, height: height)
+        context.clear(whole)
+        context.draw(image, in: whole)
         return buffer
     }
 }

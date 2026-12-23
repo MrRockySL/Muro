@@ -69,7 +69,9 @@ public func generatePreview(
     let targetW = evenSide(sourceW * scale)
 
     let sourceFPS = Double(track.nominalFrameRate)
-    let outputFPS = sourceFPS > 0 ? min(sourceFPS, 30) : 30
+    // Never under one a second: a GIF can hold a frame for longer than that,
+    // and AVFoundation raises an exception over a rate that rounds to zero.
+    let outputFPS = sourceFPS > 0 ? min(max(sourceFPS, 1), 30) : 30
 
     let fullDuration = CMTimeGetSeconds(track.timeRange.duration)
 

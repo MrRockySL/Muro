@@ -1062,7 +1062,7 @@ private struct WNDropZone: View {
                 Text(title)
                     .font(.system(size: 11.4, weight: .semibold))
                     .foregroundStyle(Color.muroInk)
-                Text(L("MP4, MOV and M4V videos, JPEG, PNG and HEIC pictures, .saver screen savers, and interactive wallpapers (HTML)"))
+                Text(L("MP4, MOV and M4V videos, GIFs, JPEG, PNG and HEIC pictures, .saver screen savers, and interactive wallpapers (HTML)"))
                     .font(.system(size: 9.4))
                     .foregroundStyle(Color.muroSecondary)
             }
