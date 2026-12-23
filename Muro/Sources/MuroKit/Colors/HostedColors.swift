@@ -292,8 +292,8 @@ public enum HostedColors {
     // MARK: - As live wallpapers
 
     /// One colour in the shape of a catalog entry, so it is downloaded,
-    /// listed and set like any live wallpaper: the original's title and
-    /// category, its own files and size.
+    /// listed and set like any live wallpaper: the original's title,
+    /// category and AI mark, its own files and size.
     public static func catalogEntry(
         for variant: Variant, family: Family, original: CatalogEntry, base: URL
     ) -> CatalogEntry {
@@ -309,7 +309,8 @@ public enum HostedColors {
             video: fileURL(base: base, family: family.id, variant: variant, file: variant.master),
             thumbnail: fileURL(base: base, family: family.id, variant: variant, file: variant.thumbnail),
             preview720: fileURL(base: base, family: family.id, variant: variant, file: variant.preview),
-            publishedAt: days.date(from: family.added)
+            publishedAt: days.date(from: family.added),
+            aiGenerated: original.aiGenerated
         )
     }
 

@@ -213,6 +213,11 @@
 "Try another category, or widen the resolution and frame rate." = "Prueba con otra categoría o amplía la resolución y la frecuencia de fotogramas.";
 "No wallpaper called %@. Try another word." = "No hay ningún fondo de pantalla llamado “%@”. Prueba con otra palabra.";
 "Only the wallpapers you have already downloaded are showing." = "Solo se muestran los fondos de pantalla que ya has descargado.";
+"AI" = "IA";
+"AI-generated" = "Generado con IA";
+"Not marked" = "Sin marcar";
+"Not marked as AI" = "Sin marcar como IA";
+"What matches is marked AI-generated. Clear the filters to see it." = "Lo que coincide está marcado como generado con IA. Borra los filtros para verlo.";
 "Checking…" = "Comprobando…";
 "Try Again" = "Reintentar";
 

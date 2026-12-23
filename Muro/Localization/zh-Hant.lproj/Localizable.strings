@@ -202,6 +202,11 @@
 "Try another category, or widen the resolution and frame rate." = "試試其他類別，或放寬解析度和影格速率。";
 "No wallpaper called %@. Try another word." = "沒有名為「%@」的背景圖片。試試其他關鍵字。";
 "Only the wallpapers you have already downloaded are showing." = "只顯示你已下載的背景圖片。";
+"AI" = "AI";
+"AI-generated" = "AI 生成";
+"Not marked" = "未標記";
+"Not marked as AI" = "未標記為 AI";
+"What matches is marked AI-generated. Clear the filters to see it." = "符合條件的背景圖片已標記為 AI 生成。清除篩選條件即可查看。";
 "Checking…" = "正在檢查⋯";
 "Try Again" = "再試一次";
 

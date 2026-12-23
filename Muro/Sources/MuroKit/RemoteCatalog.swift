@@ -30,11 +30,17 @@ public struct CatalogEntry: Codable, Identifiable, Equatable {
     /// the clips come from elsewhere. Nil for nearly every entry, and older
     /// copies of Muro skip the field.
     public var sharedBy: String?
+    /// True for a live wallpaper known to be AI-generated (issue #80): a
+    /// small mark on its card, said on its page, and Explore can leave it
+    /// out. Nil for one nobody has judged, which never means it is not. Older
+    /// copies of Muro skip the field.
+    public var aiGenerated: Bool?
 
     public init(
         id: String, title: String, category: String, width: Int, height: Int,
         fps: Double, duration: Double, sizeBytes: Int64, video: URL, thumbnail: URL,
-        preview720: URL? = nil, publishedAt: Date? = nil, sharedBy: String? = nil
+        preview720: URL? = nil, publishedAt: Date? = nil, sharedBy: String? = nil,
+        aiGenerated: Bool? = nil
     ) {
         self.id = id
         self.title = title
@@ -49,6 +55,7 @@ public struct CatalogEntry: Codable, Identifiable, Equatable {
         self.preview720 = preview720
         self.publishedAt = publishedAt
         self.sharedBy = sharedBy
+        self.aiGenerated = aiGenerated
     }
 
     /// `sharedBy` as it is shown: trimmed, and nil when there is no name.

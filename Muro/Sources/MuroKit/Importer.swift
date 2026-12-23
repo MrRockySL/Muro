@@ -70,6 +70,7 @@ public func importVideo(
     sourceFingerprint: String? = nil,
     keepAudio: Bool = false,
     sharedBy: String? = nil,
+    aiGenerated: Bool? = nil,
     progress: ((Double) -> Void)? = nil
 ) throws -> WallpaperEntry {
     let mastersDir = root.appendingPathComponent("Masters", isDirectory: true)
@@ -123,7 +124,8 @@ public func importVideo(
             sizeBytes: sizeBytes ?? 0,
             sourceFingerprint: sourceFingerprint,
             hasSound: result.hasSound ? true : nil,
-            sharedBy: sharedBy
+            sharedBy: sharedBy,
+            aiGenerated: aiGenerated
         )
         try LibraryWriter.update(root: root) { manifest in
             manifest.wallpapers.append(entry)

@@ -148,6 +148,17 @@ final class HostedColorsTests: XCTestCase {
         )
     }
 
+    /// A colour of a live wallpaper marked AI-generated is marked too.
+    func testAColourKeepsItsOriginalsAIMark() throws {
+        let base = try XCTUnwrap(URL(string: "https://cdn.example.com/"))
+        let fam = family()
+        var original = try catalogEntry(id: familyID)
+        XCTAssertNil(HostedColors.catalogEntry(for: fam.colors[0], family: fam, original: original, base: base).aiGenerated)
+        original.aiGenerated = true
+        XCTAssertEqual(
+            HostedColors.catalogEntry(for: fam.colors[0], family: fam, original: original, base: base).aiGenerated, true)
+    }
+
     /// Only usable families whose original is in the catalog, each colour once.
     func testCatalogEntries() throws {
         let base = try XCTUnwrap(URL(string: "https://cdn.example.com/"))

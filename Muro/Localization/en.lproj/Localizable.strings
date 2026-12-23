@@ -216,6 +216,11 @@
 "Try another category, or widen the resolution and frame rate." = "Try another category, or widen the resolution and frame rate.";
 "No wallpaper called %@. Try another word." = "No wallpaper called %@. Try another word.";
 "Only the wallpapers you have already downloaded are showing." = "Only the wallpapers you have already downloaded are showing.";
+"AI" = "AI";
+"AI-generated" = "AI-generated";
+"Not marked" = "Not marked";
+"Not marked as AI" = "Not marked as AI";
+"What matches is marked AI-generated. Clear the filters to see it." = "What matches is marked AI-generated. Clear the filters to see it.";
 "Checking…" = "Checking…";
 "Try Again" = "Try Again";
 
