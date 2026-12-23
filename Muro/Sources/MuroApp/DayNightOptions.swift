@@ -480,15 +480,19 @@ struct SettingsTimeStepper: View {
         HStack(spacing: 4) {
             ZStack(alignment: .leading) {
                 ForEach(Self.widest, id: \.self) { label($0).hidden() }
-                DayNightTimeField(minute: minute, title: title, commit: type)
+                DayNightTimeField(minute: minute, title: title, commit: type, step: step)
                     .fixedSize()
             }
             VStack(spacing: 0) {
                 nudge("chevron.up", up: true)
                 nudge("chevron.down", up: false)
             }
-            // The field itself is adjustable and can be typed in.
-            .accessibilityHidden(true)
+            // To VoiceOver the two arrows are one stepper with the row's name
+            // and its time, like macOS's own.
+            .accessibilityRepresentation {
+                Stepper(title) { stepFromVoiceOver(true) } onDecrement: { stepFromVoiceOver(false) }
+                    .accessibilityValue(clockLabel(minute))
+            }
         }
         .padding(.leading, 12)
         .padding(.trailing, 5)
@@ -502,6 +506,13 @@ struct SettingsTimeStepper: View {
             .monospacedDigit()
             .lineLimit(1)
             .fixedSize()
+    }
+
+    /// VoiceOver uses the arrows without the click that ends an edit, so what
+    /// was typed is taken first.
+    private func stepFromVoiceOver(_ up: Bool) {
+        DayNightTimePicker.takeTypedTime()
+        step(up)
     }
 
     private func nudge(_ icon: String, up: Bool) -> some View {
@@ -527,10 +538,16 @@ struct SettingsTimeStepper: View {
 /// anywhere else or the window losing focus, so a half-typed time never
 /// switches a wallpaper. Escape puts the time back, and so does a time the
 /// other one already has, with the system's beep.
+///
+/// With VoiceOver it is a time field like macOS's own: it takes the keyboard
+/// when VoiceOver reaches it, it goes up and down by the arrows' half hour,
+/// and a typed time is taken after a short pause too, since VoiceOver reads
+/// on without leaving it (`DayNightTimeCell`, 2026-12-23).
 struct DayNightTimeField: NSViewRepresentable {
     let minute: Int
     let title: String
     var commit: (Int) -> Bool
+    var step: (Bool) -> Void
 
     func makeNSView(context: Context) -> DayNightTimePicker {
         let picker = DayNightTimePicker()
@@ -550,11 +567,12 @@ struct DayNightTimeField: NSViewRepresentable {
 
     func updateNSView(_ picker: DayNightTimePicker, context: Context) {
         picker.commit = commit
+        picker.step = step
         let locale = Localization.shared.formattingLocale
         if picker.locale != locale { picker.locale = locale }
         picker.textColor = NSColor(Color.muroInk)
         picker.setAccessibilityLabel(title)
-        if !picker.isEditing { picker.show(minute) }
+        if !picker.isHalfTyped { picker.show(minute) }
     }
 }
 
@@ -567,11 +585,26 @@ final class DayNightTimePicker: NSDatePicker {
         return calendar
     }()
 
+    override class var cellClass: AnyClass? {
+        get { DayNightTimeCell.self }
+        set {}
+    }
+
     var commit: ((Int) -> Bool)?
+    /// The arrows' half hour, for VoiceOver: true for later.
+    var step: ((Bool) -> Void)?
     private(set) var isEditing = false
+    /// The field being edited, if one is.
+    private static weak var edited: DayNightTimePicker?
     /// The time Settings has, which the field goes back to.
     private var shownMinute = 0
     private var cancelling = false
+    /// VoiceOver, or another of the Mac's helpers, is asking for the focus.
+    private var askedByHelper = false
+    /// The edit going on is VoiceOver's: Return takes the time and stays, and
+    /// so does a short pause.
+    private var isSpoken = false
+    private var pause: Timer?
     private var clickMonitor: Any?
     private var resignObserver: NSObjectProtocol?
 
@@ -586,9 +619,14 @@ final class DayNightTimePicker: NSDatePicker {
         return (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
     }
 
-    /// Only a click on it or the Tab key brings the field into focus, never
-    /// the window opening, which would start an edit nobody asked for.
+    /// Something is typed that Settings does not have yet.
+    var isHalfTyped: Bool { isEditing && typedMinute != shownMinute }
+
+    /// Only a click on it, the Tab key or VoiceOver brings the field into
+    /// focus, never the window opening, which would start an edit nobody
+    /// asked for.
     override var acceptsFirstResponder: Bool {
+        if askedByHelper { return true }
         guard let event = NSApp.currentEvent, event.window === window else { return false }
         return event.type == .leftMouseDown || event.type == .keyDown
     }
@@ -607,9 +645,15 @@ final class DayNightTimePicker: NSDatePicker {
 
     override func keyDown(with event: NSEvent) {
         switch event.keyCode {
+        case 36 where isSpoken, 76 where isSpoken:
+            // Done, and VoiceOver stays where it is.
+            takeTyped()
         case 36, 76:
             // Return or Enter: done.
             window?.makeFirstResponder(nil)
+        case 53 where isSpoken:
+            pause?.invalidate()
+            show(shownMinute)
         case 53:
             // Escape: the old time back.
             cancelling = true
@@ -617,6 +661,7 @@ final class DayNightTimePicker: NSDatePicker {
             cancelling = false
         default:
             super.keyDown(with: event)
+            if isSpoken { takeAfterPause() }
         }
     }
 
@@ -642,6 +687,8 @@ final class DayNightTimePicker: NSDatePicker {
     private func beginEditing() {
         guard !isEditing else { return }
         isEditing = true
+        Self.edited = self
+        isSpoken = askedByHelper || NSWorkspace.shared.isVoiceOverEnabled
         // A click anywhere but the field ends the edit and keeps the time. A
         // click on its own arrows does too, before they move it.
         clickMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
@@ -656,19 +703,123 @@ final class DayNightTimePicker: NSDatePicker {
     private func endEditing(keep: Bool) {
         guard isEditing else { return }
         isEditing = false
+        if Self.edited === self { Self.edited = nil }
+        isSpoken = false
         if let clickMonitor { NSEvent.removeMonitor(clickMonitor) }
         clickMonitor = nil
-        let typed = typedMinute
-        guard keep, typed != shownMinute else {
+        pause?.invalidate()
+        if keep { takeTyped() } else { show(shownMinute) }
+    }
+
+    /// Settings takes what is in the field, or the old time comes back with
+    /// the system's beep.
+    private func takeTyped() {
+        pause?.invalidate()
+        take(typedMinute)
+    }
+
+    private func take(_ minute: Int) {
+        guard minute != shownMinute else {
             show(shownMinute)
             return
         }
-        if commit?(typed) == true {
-            shownMinute = typed
+        if commit?(minute) == true {
+            show(minute)
         } else {
             NSSound.beep()
             show(shownMinute)
         }
+    }
+
+    // MARK: - VoiceOver
+
+    /// Takes the time half typed in either field, if one is, before the
+    /// arrows move on from it.
+    static func takeTypedTime() { edited?.takeTyped() }
+
+    /// VoiceOver reads on without taking the focus along, so a time typed
+    /// with it is also taken once the typing stops. One that cannot be taken
+    /// stays in the field until Return: there may be more to type.
+    private func takeAfterPause() {
+        pause?.invalidate()
+        pause = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.isHalfTyped else { return }
+                let typed = self.typedMinute
+                if self.commit?(typed) == true { self.show(typed) }
+            }
+        }
+    }
+
+    func focusFromHelper(_ focused: Bool) {
+        guard isEnabled, let window else { return }
+        if focused {
+            askedByHelper = true
+            window.makeFirstResponder(self)
+            askedByHelper = false
+        } else if window.firstResponder === self {
+            window.makeFirstResponder(nil)
+        }
+    }
+
+    func stepFromHelper(_ up: Bool) {
+        if isEditing { takeTyped() }
+        step?(up)
+    }
+
+    /// The time in the field on a day in the Mac's own time zone, the one
+    /// VoiceOver reads a time field in. The field itself is in UTC.
+    var timeForHelper: Date? {
+        get {
+            Self.localCalendar.date(from: DateComponents(
+                year: 2001, month: 1, day: 1, hour: typedMinute / 60, minute: typedMinute % 60
+            ))
+        }
+        set {
+            guard let newValue else { return }
+            let parts = Self.localCalendar.dateComponents([.hour, .minute], from: newValue)
+            take((parts.hour ?? 0) * 60 + (parts.minute ?? 0))
+        }
+    }
+
+    private static var localCalendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        return calendar
+    }
+}
+
+/// What VoiceOver and the Mac's other helpers use of the time field. Their
+/// requests come to a control's cell, with no click or key before them.
+final class DayNightTimeCell: NSDatePickerCell {
+    private var picker: DayNightTimePicker? { controlView as? DayNightTimePicker }
+
+    override func isAccessibilitySelectorAllowed(_ selector: Selector) -> Bool {
+        if selector == #selector(setAccessibilityFocused(_:)) { return isEnabled }
+        return super.isAccessibilitySelectorAllowed(selector)
+    }
+
+    override func setAccessibilityFocused(_ focused: Bool) {
+        picker?.focusFromHelper(focused)
+    }
+
+    override func accessibilityValue() -> Any? {
+        picker?.timeForHelper ?? super.accessibilityValue()
+    }
+
+    override func setAccessibilityValue(_ value: Any?) {
+        guard let date = value as? Date else { return }
+        picker?.timeForHelper = date
+    }
+
+    override func accessibilityPerformIncrement() -> Bool {
+        picker?.stepFromHelper(true)
+        return true
+    }
+
+    override func accessibilityPerformDecrement() -> Bool {
+        picker?.stepFromHelper(false)
+        return true
     }
 }
 
