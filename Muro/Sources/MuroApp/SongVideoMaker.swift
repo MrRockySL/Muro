@@ -95,6 +95,8 @@ enum SongVideoMaker {
         let pixels = Double(size.width * size.height) / Double(1920 * 1080)
         let bitRate = Int(min(9_000_000, 5_000_000 * pixels))
         let width = CGFloat(size.width), height = CGFloat(size.height)
+        // Made, failed or skipped, nothing needs the wall's big rows after it.
+        defer { if look == .coverWall { WallStrips.letGo() } }
         return try await make(
             size: size, fps: fps, loopFrames: look.frameCount, window: window, bitRate: bitRate,
             video: video, still: still, pace: pace, isCancelled: isCancelled

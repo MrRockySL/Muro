@@ -1182,6 +1182,12 @@ enum WallStrips {
         images[key] = made
         return made
     }
+
+    /// Lets the rows go. A row drawn for a video is about 17 MB, and every
+    /// new song draws 8 of them: kept until there were 48, six songs held
+    /// close to 1 GB (measured 2026-12-23). A row asked for again is drawn
+    /// again.
+    static func letGo() { images.removeAll() }
 }
 
 /// Rows of covers slide slowly sideways, each row the other way from the one
