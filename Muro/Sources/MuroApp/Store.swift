@@ -3897,13 +3897,17 @@ final class AppStore: ObservableObject {
 
         // 4. Every list that points at it by id. Left alone, these are the
         //    dead references the old removal paths kept leaving behind.
+        //    What was playing is read first: saving a playlist or automation
+        //    with nothing left in it stops it, and it could not be named after.
+        let runningPlaylist = activePlaylistID
+        let runningAutomation = activeAutomationID
         let (prunedPlaylists, emptied) = keepSchedules
             ? (playlists, [String]()) : PlaylistStore.pruned(playlists, removing: ids)
         if prunedPlaylists != playlists {
             playlists = prunedPlaylists
             savePlaylists()
         }
-        if let running = activePlaylistID, emptied.contains(running) {
+        if let running = runningPlaylist, emptied.contains(running) {
             let name = playlists.first { $0.id == running }?.name ?? L("The playlist")
             stopPlaylist()
             deleteNotice = StopNotice(
@@ -3917,7 +3921,7 @@ final class AppStore: ObservableObject {
             automations = prunedAutomations
             saveAutomations()
         }
-        if let running = activeAutomationID, emptiedAutomations.contains(running) {
+        if let running = runningAutomation, emptiedAutomations.contains(running) {
             let name = automations.first { $0.id == running }?.name ?? L("The automation")
             stopAutomation()
             deleteNotice = StopNotice(

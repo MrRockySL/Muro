@@ -174,6 +174,7 @@ final class AutomationScheduler {
 
     /// Called whenever the library's schedules change on disk or in the app.
     func update(automations: [Automation], playlists: [Playlist]) {
+        let step = activeAutomation?.steps[safe: stepIndex]
         self.automations = automations
         self.playlists = playlists
         // A schedule that was edited, emptied or deleted while running must
@@ -183,7 +184,24 @@ final class AutomationScheduler {
         } else if activePlaylistID != nil, activePlaylist?.wallpaperIDs.isEmpty ?? true {
             stopPlaylist()
         } else {
+            if let automation = activeAutomation, automation.mode == .timer {
+                keepPlace(in: automation, on: step)
+            }
             schedule()
+        }
+    }
+
+    /// Deleting a wallpaper takes its steps out of a running automation, so
+    /// the step it is on can move. Counting from the old place skipped a
+    /// step, and past the end there was none to time: the automation stood
+    /// still, still saying Playing, until the Mac next woke from sleep.
+    private func keepPlace(in automation: Automation, on step: Automation.Step?) {
+        if let step, let index = automation.steps.firstIndex(where: { $0.id == step.id }) {
+            stepIndex = index
+        } else if stepIndex >= automation.steps.count {
+            stepIndex = 0
+            stepStartedAt = Date()
+            applyCurrent(of: automation)
         }
     }
 
