@@ -1106,7 +1106,7 @@ final class SyncController: ObservableObject {
                 continue
             }
             downloadAttempts[id] = attempts + 1
-            store.download(item)
+            store.download(item, quietly: true)
             break
         }
         refreshStatus()

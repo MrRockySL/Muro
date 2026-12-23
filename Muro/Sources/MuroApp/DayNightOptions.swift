@@ -218,7 +218,7 @@ extension AppStore {
 
     /// Download on either of a pair fetches both, one after the other, under
     /// one progress shown on both pages. `then` runs once both are here.
-    func downloadDayNight(_ item: WallpaperItem, then done: (() -> Void)? = nil) {
+    func downloadDayNight(_ item: WallpaperItem, quietly: Bool = false, then done: (() -> Void)? = nil) {
         let members = dayNightMembers(of: item)
         let pending = members.filter { $0.local == nil && $0.remote != nil }
         guard !pending.isEmpty else {
@@ -253,7 +253,7 @@ extension AppStore {
                 for id in ids { downloads[id] = nil }
                 reloadFromDisk()
                 recomputeSize()
-                if done != nil { applyError = error.localizedDescription }
+                if !quietly { applyError = error.localizedDescription }
                 return
             }
             for id in ids { downloads[id] = nil }

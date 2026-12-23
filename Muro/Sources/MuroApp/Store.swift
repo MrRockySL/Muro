@@ -1463,7 +1463,7 @@ final class AppStore: ObservableObject {
 
     /// Downloads one of them when the person asks: Download or Preview. Its
     /// progress shows like a live wallpaper's, then it is in the Library.
-    private func downloadHostedInteractive(_ id: String) {
+    private func downloadHostedInteractive(_ id: String, quietly: Bool) {
         guard downloads[id] == nil,
               let listURL = hostedInteractiveListURL,
               let entry = hostedInteractive.wallpapers.first(where: { $0.id == id })
@@ -1482,6 +1482,7 @@ final class AppStore: ObservableObject {
                         }
                     }
                 } catch {
+                    if !quietly { applyError = error.localizedDescription }
                     return false
                 }
                 // In the Library before the next sync can run, so it stays.
@@ -3051,10 +3052,12 @@ final class AppStore: ObservableObject {
 
     // MARK: - Download (remote catalog → local library)
 
-    func download(_ item: WallpaperItem) {
+    /// `quietly` is for a download nobody pressed a button for: one that
+    /// fails says nothing.
+    func download(_ item: WallpaperItem, quietly: Bool = false) {
         // Either of a day and night pair fetches both.
         if item.isDayNight {
-            downloadDayNight(item)
+            downloadDayNight(item, quietly: quietly)
             return
         }
         // Muro's own interactive wallpapers come from their own list on the
@@ -3063,7 +3066,7 @@ final class AppStore: ObservableObject {
             if item.local != nil {
                 addInteractiveToLibrary(item)
             } else {
-                downloadHostedInteractive(item.id)
+                downloadHostedInteractive(item.id, quietly: quietly)
             }
             return
         }
@@ -3107,7 +3110,10 @@ final class AppStore: ObservableObject {
                     AppStore.shared.recomputeSize()
                 }
             } catch {
-                await MainActor.run { AppStore.shared.downloads[id] = nil }
+                await MainActor.run {
+                    AppStore.shared.downloads[id] = nil
+                    if !quietly { AppStore.shared.applyError = error.localizedDescription }
+                }
             }
         }
     }
@@ -4975,7 +4981,7 @@ extension AppStore {
         let to = HostedDayNight.id(pair: pair, part: part)
         guard let item = item(id: to) else { return nil }
         guard item.local != nil else {
-            downloadDayNight(item)
+            downloadDayNight(item, quietly: true)
             return nil
         }
         return missingVideo(item) == nil ? to : nil
