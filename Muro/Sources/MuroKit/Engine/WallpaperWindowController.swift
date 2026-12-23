@@ -609,6 +609,11 @@ public final class WallpaperWindowController {
     private func hold(_ reason: String) {
         let wasEmpty = holds.isEmpty
         holds.insert(reason)
+        // Nothing moves while it is held, so Pause After stops counting too.
+        // Left running, it ended during a pause and Play then found the
+        // wallpaper already at rest. `release` starts it again.
+        settleTimer?.invalidate()
+        settleTimer = nil
         if wasEmpty {
             allPlayers.forEach { $0.pause() }
             applySongClock()
