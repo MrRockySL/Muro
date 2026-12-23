@@ -218,8 +218,8 @@ struct MenuBarView: View {
                         .fill(playing ? Color.muroGreen : Color.muroSecondaryOnMedia)
                         .frame(width: 5, height: 5)
                     Text(playing
-                         ? L("PLAYING IN %@", song.track.player.name.uppercased())
-                         : L("PAUSED IN %@", song.track.player.name.uppercased()))
+                         ? L("PLAYING IN %@", song.track.playedIn.uppercased())
+                         : L("PAUSED IN %@", song.track.playedIn.uppercased()))
                         .font(.system(size: 8.5, weight: .semibold))
                         .tracking(0.8)
                         .foregroundStyle(.white.opacity(0.75))
@@ -317,13 +317,14 @@ struct MenuBarView: View {
     }
 
     /// While a song's colors are on screen, the same five buttons in the same
-    /// places control the music app: back, play or pause, and next. Reapply
-    /// and shuffle have nothing to do then.
+    /// places control the music app or the site: back, play or pause, and
+    /// next. Reapply and shuffle have nothing to do then, and neither have
+    /// back and next for a single video on a page.
     private var songTransport: some View {
         let playing = songs.playerState == .playing
         return HStack(spacing: 10) {
             transportButton("arrow.clockwise", enabled: false) {}
-            transportButton("backward.end.fill", enabled: true) {
+            transportButton("backward.end.fill", enabled: songs.canSkip) {
                 songs.control(.previous)
             }
             .accessibilityLabel(L("Previous song"))
@@ -338,7 +339,7 @@ struct MenuBarView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(playing ? L("Pause the music") : L("Play the music"))
-            transportButton("forward.end.fill", enabled: true) {
+            transportButton("forward.end.fill", enabled: songs.canSkip) {
                 songs.control(.next)
             }
             .accessibilityLabel(L("Next song"))

@@ -427,15 +427,17 @@ private struct WNPlaceRow: View {
     }
 }
 
-/// A music app's row under the places.
+/// A row under the places: what Match the Song listens to.
 private struct WNPlayerRow: View {
-    let player: MusicPlayer
+    let title: String
+    let subtitle: String
+    let on: Bool
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             WNIcon(icon: .replay).at(15.3, 4.4)
-            WNRowWords(title: player.name, subtitle: L("Songs played in %@", player.name)).at(55.5, 3.8)
-            WNSwitch(on: true).at(415, 7.3)
+            WNRowWords(title: title, subtitle: subtitle).at(55.5, 3.8)
+            WNSwitch(on: on).at(415, 7.3)
         }
         .frame(width: 482, height: 45.2, alignment: .topLeading)
     }
@@ -477,8 +479,10 @@ private struct WNMusicSettings: View {
                     WNPlaceRow(place: .lockScreen, look: .lyrics).at(0, 116)
                     WNPlaceRow(place: .screenSaver, look: .colors).at(0, 179.1)
                     WNDivider().at(55.5, 242.2)
-                    WNPlayerRow(player: .appleMusic).at(0, 250.4)
-                    WNPlayerRow(player: .spotify).at(0, 295.6)
+                    WNPlayerRow(title: L("Music Apps"), subtitle: L("Apple Music, Spotify and YouTube Music"), on: true)
+                        .at(0, 250.4)
+                    WNPlayerRow(title: L("Browsers"), subtitle: L("Songs on YouTube and other websites"), on: false)
+                        .at(0, 295.6)
                 }
                 .opacity(on ? 1 : 0)
             }

@@ -1,45 +1,52 @@
 import Foundation
 
-/// The music apps Match the Song listens to.
+/// Where Match the Song hears songs.
 ///
-/// Both tell the whole Mac about every song change and every play and pause,
-/// in a notification any app can hear without asking anything. That is all
-/// Match the Song needs to follow the music. Asking them what they are
-/// playing right now, and the menu bar's back, play and next buttons, go
-/// through AppleScript instead, which macOS asks the person about once.
+/// Apple Music and Spotify tell the whole Mac about every song change and
+/// every play and pause, in a notification any app can hear without asking
+/// anything. That is all Match the Song needs to follow the music. Asking
+/// them what they are playing right now, and the menu bar's back, play and
+/// next buttons, go through AppleScript instead, which macOS asks the person
+/// about once.
+///
+/// A browser, where YouTube Music plays on a Mac, does neither. What it plays
+/// is heard, and its buttons pressed, through `NowPlayingHelper`, which needs
+/// no permission. No script ever goes to a browser.
 public enum MusicPlayer: String, CaseIterable, Codable, Sendable {
     case appleMusic
     case spotify
+    case browser
 
-    public var bundleID: String {
+    /// The two that are apps of their own.
+    public static let apps: [MusicPlayer] = [.appleMusic, .spotify]
+
+    /// Nil for a browser, which can be any of them
+    /// (`SongTrack.appID` says which).
+    public var bundleID: String? {
         switch self {
         case .appleMusic: return "com.apple.Music"
         case .spotify: return "com.spotify.client"
+        case .browser: return nil
         }
     }
 
     /// What each app posts to every app on the Mac when a song starts, stops
     /// or changes.
-    public var notification: Notification.Name {
+    public var notification: Notification.Name? {
         switch self {
         case .appleMusic: return Notification.Name("com.apple.Music.playerInfo")
         case .spotify: return Notification.Name("com.spotify.client.PlaybackStateChanged")
+        case .browser: return nil
         }
     }
 
-    /// The app's own name, the same in every language.
+    /// The app's own name, the same in every language. For a browser see
+    /// `SongTrack.playedIn`.
     public var name: String {
         switch self {
         case .appleMusic: return "Apple Music"
         case .spotify: return "Spotify"
-        }
-    }
-
-    /// The name AppleScript knows the app by.
-    public var scriptName: String {
-        switch self {
-        case .appleMusic: return "Music"
-        case .spotify: return "Spotify"
+        case .browser: return "Browser"
         }
     }
 }
@@ -72,12 +79,18 @@ public struct SongTrack: Equatable, Codable, Sendable {
     public var spotifyID: String?
     /// The iTunes Store link Apple Music gives for a song from the store.
     public var storeURL: String?
-    /// A cover link the app handed over itself.
+    /// A cover link the app handed over itself, or for a browser's song the
+    /// one Apple's search gave for it (`SongJudge`).
     public var artworkURL: String?
+    /// The browser a song plays in, as macOS names it for its buttons, and
+    /// by the name the person knows ("Safari", "YouTube Music").
+    public var appID: String?
+    public var appName: String?
 
     public init(
         player: MusicPlayer, identity: String, name: String, artist: String, album: String,
-        spotifyID: String? = nil, storeURL: String? = nil, artworkURL: String? = nil
+        spotifyID: String? = nil, storeURL: String? = nil, artworkURL: String? = nil,
+        appID: String? = nil, appName: String? = nil
     ) {
         self.player = player
         self.identity = identity
@@ -87,10 +100,15 @@ public struct SongTrack: Equatable, Codable, Sendable {
         self.spotifyID = spotifyID
         self.storeURL = storeURL
         self.artworkURL = artworkURL
+        self.appID = appID
+        self.appName = appName
     }
 
-    /// The key a song is remembered under, across both apps.
+    /// The key a song is remembered under, across them all.
     public var cacheIdentity: String { player.rawValue + "|" + identity }
+
+    /// Where it plays, by name.
+    public var playedIn: String { appName ?? player.name }
 }
 
 /// What a music app said: whether it plays, and what.
@@ -107,16 +125,20 @@ public struct PlayerReport: Equatable, Sendable {
     public var position: Double?
     /// The song's length in seconds, for finding its words.
     public var duration: Double?
+    /// How fast it plays, where a site lets the person change that: 1 unless
+    /// said.
+    public var rate: Double?
 
     public init(
         state: PlayerState, track: SongTrack?, isAd: Bool = false,
-        position: Double? = nil, duration: Double? = nil
+        position: Double? = nil, duration: Double? = nil, rate: Double? = nil
     ) {
         self.state = state
         self.track = track
         self.isAd = isAd
         self.position = position
         self.duration = duration
+        self.rate = rate
     }
 }
 
@@ -205,6 +227,9 @@ public enum PlayerReports {
                 ),
                 position: position, duration: duration
             )
+        case .browser:
+            // No script is ever run for one.
+            return nil
         }
     }
 

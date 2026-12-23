@@ -737,7 +737,10 @@
 "MUSIC" = "音楽";
 "Match the Song" = "曲に合わせる";
 "Needs macOS 15 or later" = "macOS 15 以降が必要です";
-"Songs played in %@" = "%@ で再生する曲";
+"Music Apps" = "ミュージックアプリ";
+"Apple Music, Spotify and YouTube Music" = "Apple Music、Spotify、YouTube Music";
+"Browsers" = "ブラウザ";
+"Songs on YouTube and other websites" = "YouTube やほかのウェブサイトの曲";
 "PLAYING IN %@" = "%@ で再生中";
 "PAUSED IN %@" = "%@ で一時停止中";
 "Previous song" = "前の曲";
@@ -774,8 +777,8 @@
 "On the Desktop" = "デスクトップで使用中";
 "On the Lock Screen" = "ロック画面で使用中";
 "On the Screen Saver" = "スクリーンセーバで使用中";
-"Play a song in Apple Music or Spotify" = "Apple Music か Spotify で曲を再生すると";
-"Play one in Apple Music or Spotify" = "Apple Music か Spotify で曲を再生してください";
+"Play a song you love" = "好きな曲を再生すると";
+"Play one and it shows here" = "曲を再生するとここに表示されます";
 "Preview the Lock Screen" = "ロック画面をプレビュー";
 "Preview the Screen Saver" = "スクリーンセーバをプレビュー";
 "Record@@songlook" = "レコード";

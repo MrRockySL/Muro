@@ -91,15 +91,19 @@ public struct SongClock: Codable, Equatable, Sendable {
     public var position: Double
     public var at: Date
     public var playing: Bool
+    /// How fast it plays, when that is not its own speed: a video in a
+    /// browser can play faster or slower. Nil is its own speed.
+    public var rate: Double?
 
-    public init(position: Double, at: Date, playing: Bool) {
+    public init(position: Double, at: Date, playing: Bool, rate: Double? = nil) {
         self.position = position
         self.at = at
         self.playing = playing
+        self.rate = rate.flatMap { $0 > 0 && $0 != 1 ? $0 : nil }
     }
 
     public func position(at date: Date) -> Double {
-        playing ? position + max(0, date.timeIntervalSince(at)) : position
+        playing ? position + max(0, date.timeIntervalSince(at)) * (rate ?? 1) : position
     }
 }
 
@@ -314,7 +318,7 @@ public final class SongLyricsLayer {
         }
         let now = Date()
         let drift = abs(old.position(at: now) - clock.position(at: now))
-        guard old.playing != clock.playing || drift > 0.35 else { return }
+        guard old.playing != clock.playing || old.rate != clock.rate || drift > 0.35 else { return }
         self.clock = clock
         refresh(animated: false)
     }
@@ -413,7 +417,7 @@ public final class SongLyricsLayer {
                   animated: animated && line == current + 1, metrics: next)
             current = line
             guard clock.playing, let following = words.lines.first(where: { $0.start > position }) else { return }
-            wake(after: following.start - position)
+            wake(after: (following.start - position) / (clock.rate ?? 1))
         }
     }
 

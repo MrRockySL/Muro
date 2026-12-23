@@ -759,7 +759,10 @@
 "MUSIC" = "МУЗЫКА";
 "Match the Song" = "Под цвет песни";
 "Needs macOS 15 or later" = "Нужна macOS 15 или новее";
-"Songs played in %@" = "Песни, которые играют в %@";
+"Music Apps" = "Музыкальные приложения";
+"Apple Music, Spotify and YouTube Music" = "Apple Music, Spotify и YouTube Music";
+"Browsers" = "Браузеры";
+"Songs on YouTube and other websites" = "Песни на YouTube и других сайтах";
 "PLAYING IN %@" = "ИГРАЕТ В %@";
 "PAUSED IN %@" = "НА ПАУЗЕ В %@";
 "Previous song" = "Предыдущая песня";
@@ -796,8 +799,8 @@
 "On the Desktop" = "На рабочем столе";
 "On the Lock Screen" = "На экране блокировки";
 "On the Screen Saver" = "В заставке";
-"Play a song in Apple Music or Spotify" = "Включите песню в Apple Music или Spotify";
-"Play one in Apple Music or Spotify" = "Включите песню в Apple Music или Spotify";
+"Play a song you love" = "Включите любимую песню";
+"Play one and it shows here" = "Включите песню, и она появится здесь";
 "Preview the Lock Screen" = "Посмотреть экран блокировки";
 "Preview the Screen Saver" = "Посмотреть заставку";
 "Record@@songlook" = "Пластинка";

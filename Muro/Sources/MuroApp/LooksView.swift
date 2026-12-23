@@ -199,7 +199,7 @@ private struct LooksView: View {
     /// "Artist, Spotify", or what to do for the sample song.
     private func songLine(_ art: SongArt) -> String {
         guard let track = songs.artTrack else { return art.artist }
-        return track.artist.isEmpty ? track.player.name : track.artist + ", " + track.player.name
+        return track.artist.isEmpty ? track.playedIn : track.artist + ", " + track.playedIn
     }
 
     private func placePill(_ place: SongPlace) -> some View {

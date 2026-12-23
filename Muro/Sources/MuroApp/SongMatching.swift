@@ -2,19 +2,24 @@ import AppKit
 import MuroKit
 import os
 
-/// Match the Song (6.4): while Apple Music or Spotify plays, the desktop, the
-/// lock screen and the screen saver each show the song in a look of their own
-/// (owner, 2026-12-17): its colours, its cover, a record turning, its words
-/// lighting up as they are sung, and eleven more. It changes with the song.
+/// Match the Song (6.4): while Apple Music, Spotify or YouTube Music plays,
+/// the desktop, the lock screen and the screen saver each show the song in a
+/// look of their own (owner, 2026-12-17): its colours, its cover, a record
+/// turning, its words lighting up as they are sung, and eleven more. It
+/// changes with the song.
 ///
 /// It works the way Wallper's Media Sync does, which the owner asked for
-/// exactly (2026-12-17): off until it is turned on in Settings; Apple Music
-/// and Spotify each with a switch of their own; the app playing wins, and
-/// with two playing, the one that started last; a pause keeps the song on
-/// screen; the person's own live wallpaper comes back when Match the Song is
-/// turned off or the music app quits, not when a song stops; the menu bar's
-/// back and next change the song; and whatever the person picks by hand
-/// while a song shows wins.
+/// exactly (2026-12-17): off until it is turned on in Settings; the app
+/// playing wins, and with two playing, the one that started last; a pause
+/// keeps the song on screen; the person's own live wallpaper comes back when
+/// Match the Song is turned off or the music app quits, not when a song
+/// stops; the menu bar's back and next change the song; and whatever the
+/// person picks by hand while a song shows wins.
+///
+/// What it listens to has two switches (owner, 2026-12-23): one for Apple
+/// Music, Spotify and YouTube Music together, on, and one for every other
+/// site in a browser, off, since most people never use that one. From a
+/// browser only songs count, never an ordinary video (`BrowserMusic`).
 ///
 /// Each place has its own switch and its own look, in any mix. All three off
 /// is Match the Song off; turning it on with none on turns the desktop on.
@@ -40,8 +45,8 @@ final class SongMatching: ObservableObject {
         /// who had it on keeps the song there.
         static let lockScreen = "songMatch.lockScreen"
         static let screenSaver = "songMatch.place.screenSaver"
-        static let appleMusic = "songMatch.appleMusic"
-        static let spotify = "songMatch.spotify"
+        static let musicApps = "songMatch.musicApps"
+        static let browsers = "songMatch.browsers"
         /// How fast this Mac makes a song's video (`SongMakingSpeed`).
         static let makingSpeed = "songMatch.makingSpeed"
 
@@ -128,17 +133,24 @@ final class SongMatching: ObservableObject {
     @Published private(set) var isOn: Bool
     @Published private(set) var placeOn: [SongPlace: Bool]
     @Published private(set) var looks: [SongPlace: SongLook]
-    /// The apps it follows.
-    @Published private(set) var listensTo: Set<MusicPlayer>
+    /// It follows Apple Music, Spotify and YouTube Music.
+    @Published private(set) var followsMusicApps: Bool
+    /// It follows songs on every other site in a browser.
+    @Published private(set) var followsBrowsers: Bool
     /// The song on screen, or nil for the person's own live wallpaper.
     @Published private(set) var showing: Showing?
     /// Whether the app of the song on screen plays it, for the menu bar's
     /// play and pause button.
     @Published private(set) var playerState: PlayerState?
+    /// Whether the song on screen has a next and a previous one: a single
+    /// video on a page has not.
+    @Published private(set) var canSkip = true
     /// The words of `wordsTrack`, while a look with words is chosen
     /// somewhere or the Looks panel is open.
     @Published private(set) var words: SongWords?
     private(set) var wordsTrack: String?
+    /// The song's length when they were looked for.
+    private var wordsSeconds: Double?
     /// How far into `clockTrack` it is.
     @Published private(set) var clock: SongClock?
     private(set) var clockTrack: String?
@@ -182,6 +194,7 @@ final class SongMatching: ObservableObject {
     private let covers = SongCoverStore()
     private let lyrics = SongLyricsCache()
     private var listener: Listener?
+    private let browser = BrowserMusic()
     /// Bumped for every song asked for. The videos of a song skipped while
     /// they were being made are dropped.
     private var generation = 0
@@ -198,7 +211,7 @@ final class SongMatching: ObservableObject {
 
     private init() {
         defaults.register(defaults: [
-            Key.enabled: false, Key.desktop: true, Key.lockScreen: true, Key.appleMusic: true, Key.spotify: true,
+            Key.enabled: false, Key.desktop: true, Key.lockScreen: true, Key.musicApps: true, Key.browsers: false,
         ])
         // The screen saver was on the lock screen's switch before.
         if defaults.object(forKey: Key.screenSaver) == nil {
@@ -213,13 +226,14 @@ final class SongMatching: ObservableObject {
         }
         placeOn = on
         looks = picked
-        var players: Set<MusicPlayer> = []
-        if defaults.bool(forKey: Key.appleMusic) { players.insert(.appleMusic) }
-        if defaults.bool(forKey: Key.spotify) { players.insert(.spotify) }
-        listensTo = players
-        follower = SongFollower(allowed: players)
+        let musicApps = defaults.bool(forKey: Key.musicApps), browsers = defaults.bool(forKey: Key.browsers)
+        followsMusicApps = musicApps
+        followsBrowsers = browsers
+        follower = SongFollower(allowed: Self.players(musicApps: musicApps, browsers: browsers))
         speed = defaults.data(forKey: Key.makingSpeed)
             .flatMap { try? JSONDecoder().decode(SongMakingSpeed.self, from: $0) } ?? .assumed
+        browser.onReport = { [weak self] report, initial in self?.heard(report, from: .browser, initial: initial) }
+        browser.onGone = { [weak self] in self?.quit(.browser) }
     }
 
     /// Once, at launch, after `AppStore` has set `onChange`. Asks the apps
@@ -232,6 +246,7 @@ final class SongMatching: ObservableObject {
         guard isOn else { return }
         listen()
         askWhatIsPlaying(mayAsk: false)
+        browser.listen(musicApps: followsMusicApps, browsers: followsBrowsers, fresh: true)
     }
 
     /// Before Muro quits: nothing more is made.
@@ -240,6 +255,8 @@ final class SongMatching: ObservableObject {
         finding?.cancel()
         positionTimer?.invalidate()
         listener = nil
+        browser.onGone = nil
+        browser.stop()
     }
 
     // MARK: - Settings
@@ -259,8 +276,10 @@ final class SongMatching: ObservableObject {
             if !SongPlace.allCases.contains(where: { placeOn[$0] == true }) { setPlaceFlag(.desktop, true) }
             listen()
             askWhatIsPlaying(mayAsk: true)
+            browser.listen(musicApps: followsMusicApps, browsers: followsBrowsers, fresh: true)
         } else {
             listener = nil
+            browser.stop()
             follower.reset()
             songChanged()
         }
@@ -311,19 +330,32 @@ final class SongMatching: ObservableObject {
         }
     }
 
-    func setListening(to player: MusicPlayer, _ on: Bool) {
-        var players = listensTo
-        if on { players.insert(player) } else { players.remove(player) }
-        guard players != listensTo else { return }
-        listensTo = players
-        defaults.set(on, forKey: player == .appleMusic ? Key.appleMusic : Key.spotify)
-        if follower.allow(players) { songChanged() }
-        if on, isOn { ask(player, mayAsk: true) }
+    /// Apple Music, Spotify and YouTube Music, on one switch.
+    func setFollowsMusicApps(_ on: Bool) {
+        guard on != followsMusicApps else { return }
+        followsMusicApps = on
+        defaults.set(on, forKey: Key.musicApps)
+        listenAgain()
+        if on, isOn { askWhatIsPlaying(mayAsk: true) }
     }
 
-    /// Spotify is offered only where it is installed.
-    static func isInstalled(_ player: MusicPlayer) -> Bool {
-        NSWorkspace.shared.urlForApplication(withBundleIdentifier: player.bundleID) != nil
+    /// Songs on every other site in a browser.
+    func setFollowsBrowsers(_ on: Bool) {
+        guard on != followsBrowsers else { return }
+        followsBrowsers = on
+        defaults.set(on, forKey: Key.browsers)
+        listenAgain()
+    }
+
+    private func listenAgain() {
+        if follower.allow(Self.players(musicApps: followsMusicApps, browsers: followsBrowsers)) { songChanged() }
+        if isOn { browser.listen(musicApps: followsMusicApps, browsers: followsBrowsers) }
+    }
+
+    private static func players(musicApps: Bool, browsers: Bool) -> Set<MusicPlayer> {
+        var players: Set<MusicPlayer> = musicApps ? Set(MusicPlayer.apps) : []
+        if musicApps || browsers { players.insert(.browser) }
+        return players
     }
 
     /// The places a song goes on now.
@@ -344,7 +376,12 @@ final class SongMatching: ObservableObject {
     /// screen. A "no" from the person, now or before, is said in an alert
     /// that tells them where to change it.
     func control(_ control: SongScripts.Control) {
-        guard let player = showing?.track.player else { return }
+        guard let track = showing?.track else { return }
+        let player = track.player
+        if player == .browser {
+            browser.press(control, for: track, playing: playerState == .playing)
+            return
+        }
         Task {
             let result = await SongScripts.run(SongScripts.controlScript(player, control))
             if case .failure(.notAllowed) = result {
@@ -364,30 +401,39 @@ final class SongMatching: ObservableObject {
         }
     }
 
-    private func heard(_ report: PlayerReport, from player: MusicPlayer) {
+    private func heard(_ report: PlayerReport, from player: MusicPlayer, initial: Bool = false) {
         guard isOn else { return }
-        let changed = follower.report(report, from: player, at: Date())
+        let changed = follower.report(report, from: player, at: Date(), initial: initial)
         if changed { playerState = follower.showingState }
         noteTime(report, from: player)
+        noteSkips()
         if changed {
             songChanged()
         } else {
             playerState = follower.showingState
             keepPositionInStep()
+            // An advert before it, or a page still loading, had another
+            // length.
+            if player == .browser, let track = follower.showing, track.player == .browser { findWords(for: track) }
         }
+    }
+
+    private func noteSkips() {
+        let can = follower.showing?.player != .browser || browser.skips
+        if can != canSkip { canSkip = can }
     }
 
     private func quit(_ player: MusicPlayer) {
         guard isOn else { return }
         if follower.quit(player) { songChanged() } else { playerState = follower.showingState }
+        noteSkips()
     }
 
     /// What the apps play right now, for a Match the Song just turned on:
     /// their notifications only say what changes.
     private func askWhatIsPlaying(mayAsk: Bool) {
-        for player in MusicPlayer.allCases where listensTo.contains(player) {
-            ask(player, mayAsk: mayAsk)
-        }
+        guard followsMusicApps else { return }
+        for player in MusicPlayer.apps { ask(player, mayAsk: mayAsk) }
     }
 
     private func ask(_ player: MusicPlayer, mayAsk: Bool) {
@@ -397,21 +443,15 @@ final class SongMatching: ObservableObject {
         Task {
             guard case .success(let output) = await SongScripts.run(SongScripts.stateScript(player)),
                   let report = PlayerReports.fromScript(output, player: player),
-                  isOn, listensTo.contains(player)
+                  isOn, followsMusicApps
             else { return }
-            let changed = follower.report(report, from: player, at: Date(), initial: true)
-            noteTime(report, from: player)
-            if changed {
-                songChanged()
-            } else {
-                playerState = follower.showingState
-                keepPositionInStep()
-            }
+            heard(report, from: player, initial: true)
         }
     }
 
     private func isRunning(_ player: MusicPlayer) -> Bool {
-        !NSRunningApplication.runningApplications(withBundleIdentifier: player.bundleID).isEmpty
+        guard let app = player.bundleID else { return false }
+        return !NSRunningApplication.runningApplications(withBundleIdentifier: app).isEmpty
     }
 
     // MARK: - How far into the song
@@ -427,10 +467,10 @@ final class SongMatching: ObservableObject {
         let now = Date()
         let playing = report.state == .playing
         if let position = report.position {
-            clocks[identity] = SongClock(position: position, at: now, playing: playing)
+            clocks[identity] = SongClock(position: position, at: now, playing: playing, rate: report.rate)
         } else if let old = clocks[identity] {
             if old.playing != playing {
-                clocks[identity] = SongClock(position: old.position(at: now), at: now, playing: playing)
+                clocks[identity] = SongClock(position: old.position(at: now), at: now, playing: playing, rate: old.rate)
             }
         } else {
             clocks[identity] = SongClock(position: 0, at: now, playing: playing)
@@ -450,7 +490,7 @@ final class SongMatching: ObservableObject {
     private func publishClock() {
         let identity = follower.showing?.cacheIdentity
         let new = identity.flatMap { clocks[$0] }
-        if identity == clockTrack, let new, let clock, clock.playing == new.playing,
+        if identity == clockTrack, let new, let clock, clock.playing == new.playing, clock.rate == new.rate,
            abs(clock.position(at: new.at) - new.position) < 0.25 { return }
         if identity == clockTrack, new == nil, clock == nil { return }
         clock = new
@@ -471,9 +511,10 @@ final class SongMatching: ObservableObject {
 
     /// While a look shows the words of a song playing, the app is asked how
     /// far into it it is every five seconds, so a seek in it is followed. Not
-    /// otherwise: no look needs it.
+    /// otherwise: no look needs it. A browser says so itself when it moves.
     private func keepPositionInStep() {
         let wanted = (wordsWanted || panelOpen) && follower.showingState == .playing && showing != nil
+            && follower.showing?.player != .browser
         if !wanted {
             positionTimer?.invalidate()
             positionTimer = nil
@@ -498,24 +539,30 @@ final class SongMatching: ObservableObject {
     private func findWords(for track: SongTrack) {
         let identity = track.cacheIdentity
         guard wordsWanted || panelOpen else { return }
-        guard wordsTrack != identity || words == nil else { return }
+        let seconds = durations[identity]
+        // A browser's words are for one length of the song.
+        let isBrowser = track.player == .browser
+        let isAnotherLength = isBrowser && abs((seconds ?? 0) - (wordsSeconds ?? 0)) > 3
+        guard wordsTrack != identity || isAnotherLength || words == nil else { return }
         finding?.cancel()
         wordsTrack = identity
-        if let kept = lyrics.words(for: identity) {
+        wordsSeconds = seconds
+        let key = isBrowser ? identity + "|\(Int((seconds ?? 0).rounded()))" : identity
+        if let kept = lyrics.words(for: key) {
             words = kept
             onWords?()
             return
         }
         words = .finding
         onWords?()
-        let seconds = durations[identity]
         let agent = SongLyrics.userAgent(version: AppStore.appVersion)
         finding = Task { [weak self] in
             let found = await SongLyrics.find(
-                title: track.name, artist: track.artist, album: track.album, duration: seconds, agent: agent
+                title: track.name, artist: track.artist, album: track.album, duration: seconds, agent: agent,
+                sameLength: isBrowser
             )
             guard let self, !Task.isCancelled, self.wordsTrack == identity else { return }
-            if let found { self.lyrics.save(found, for: identity) }
+            if let found { self.lyrics.save(found, for: key) }
             self.words = found ?? .missing
             self.onWords?()
         }
@@ -574,7 +621,7 @@ final class SongMatching: ObservableObject {
     }
 
     @available(macOS 15, *)
-    private func plan(_ place: SongPlace, track: SongTrack, colourKey: String, hasCover: Bool, size: SongLookSize) -> Plan {
+    private func plan(_ place: SongPlace, song: String, colourKey: String, hasCover: Bool, size: SongLookSize) -> Plan {
         // A look that draws the cover needs it: without one (no connection,
         // or a song no store knows), the song's colours.
         let look = hasCover ? look(place) : .colors
@@ -586,7 +633,7 @@ final class SongMatching: ObservableObject {
             return Plan(look: .colors, variant: .full, key: "\(colourKey)-\(version)",
                         size: SongLookSize(width: SongMotion.width, height: SongMotion.height))
         }
-        let name = [track.cacheIdentity, look.rawValue, variant.rawValue, "\(size.width)x\(size.height)", "\(version)"]
+        let name = [song, look.rawValue, variant.rawValue, "\(size.width)x\(size.height)", "\(version)"]
             .joined(separator: "|")
         return Plan(look: look, variant: variant, key: "look-" + SongCovers.fileName(name), size: size)
     }
@@ -619,10 +666,17 @@ final class SongMatching: ObservableObject {
         let needsCover = places.contains { look($0) != .colors } || panelOpen
         var colours = cache.colours(forSong: identity)
         var cover = needsCover ? covers.cover(for: identity) : nil
+        // The browser's own small picture, for a song Apple's search does
+        // not know. It is not kept: the next time the song plays its cover
+        // may be found.
+        var isSmall = false
         if colours == nil || (needsCover && cover == nil) {
             if let fetched = await SongCovers.cover(for: track) {
                 cover = fetched
                 covers.keep(fetched, for: identity)
+            } else if track.player == .browser, let own = await browser.cover(of: track) {
+                cover = own
+                isSmall = true
             }
             guard token == generation else { return }
         }
@@ -645,16 +699,17 @@ final class SongMatching: ObservableObject {
             artVersion += 1
         }
         let sizes = Self.lookSizes()
+        let song = isSmall ? identity + "|small" : identity
         var plans: [SongPlace: Plan] = [:]
         for place in places {
-            plans[place] = plan(place, track: track, colourKey: colourKey, hasCover: art != nil, size: sizes[0])
+            plans[place] = plan(place, song: song, colourKey: colourKey, hasCover: art != nil, size: sizes[0])
         }
         // A look of the cover is made again for each other screen shape on
         // the desktop. The colours fill any shape as they are.
         var shapePlans: [SongLookSize: Plan] = [:]
         if let main = plans[.desktop], main.look != .colors {
             for other in sizes.dropFirst() {
-                shapePlans[other] = plan(.desktop, track: track, colourKey: colourKey, hasCover: true, size: other)
+                shapePlans[other] = plan(.desktop, song: song, colourKey: colourKey, hasCover: true, size: other)
             }
         }
         if plans.values.contains(where: { $0.look == .coverWall }) || panelOpen { loadWall() }
@@ -820,7 +875,9 @@ final class SongMatching: ObservableObject {
         var cover = covers.cover(for: identity)
         if cover == nil {
             cover = await SongCovers.cover(for: track)
-            if let cover { covers.keep(cover, for: identity) }
+            if let cover { covers.keep(cover, for: identity) } else if track.player == .browser {
+                cover = await browser.cover(of: track)
+            }
         }
         // Asked again for a newer song meanwhile: that one wins.
         if let newer = follower.showing, newer.cacheIdentity != identity { return }
@@ -884,21 +941,15 @@ final class SongMatching: ObservableObject {
             self.quit = quit
             super.init()
             let center = DistributedNotificationCenter.default()
-            center.addObserver(
-                self, selector: #selector(spotify(_:)),
-                name: MusicPlayer.spotify.notification, object: nil,
-                suspensionBehavior: .deliverImmediately
-            )
-            center.addObserver(
-                self, selector: #selector(appleMusic(_:)),
-                name: MusicPlayer.appleMusic.notification, object: nil,
-                suspensionBehavior: .deliverImmediately
-            )
+            for (player, selector) in [(MusicPlayer.spotify, #selector(spotify(_:))), (.appleMusic, #selector(appleMusic(_:)))] {
+                guard let name = player.notification else { continue }
+                center.addObserver(self, selector: selector, name: name, object: nil, suspensionBehavior: .deliverImmediately)
+            }
             workspaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
                 forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main
             ) { [weak self] note in
                 guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-                      let player = MusicPlayer.allCases.first(where: { $0.bundleID == app.bundleIdentifier })
+                      let player = MusicPlayer.apps.first(where: { $0.bundleID == app.bundleIdentifier })
                 else { return }
                 MainActor.assumeIsolated { self?.quit(player) }
             }

@@ -55,8 +55,12 @@ public enum SongLyrics {
     /// The song's words, or why there are none. Nil when LRCLIB could not be
     /// reached at all, which is not the same as no words: it is asked again
     /// next time.
+    ///
+    /// `sameLength` takes only words made for a recording as long as this
+    /// one. A song's video can have an intro the song has not, and its words
+    /// would light up at the wrong time.
     public static func find(
-        title: String, artist: String, album: String, duration: Double?, agent: String
+        title: String, artist: String, album: String, duration: Double?, agent: String, sameLength: Bool = false
     ) async -> SongWords? {
         var candidates: [[String: Any]] = []
         var reached = false
@@ -71,7 +75,12 @@ public enum SongLyrics {
         }
         if !candidates.isEmpty { reached = true }
         guard reached else { return nil }
-        return best(of: candidates, album: album, duration: duration)
+        return best(of: sameLength ? candidates.filter { isAsLong($0, as: duration) } : candidates, album: album, duration: duration)
+    }
+
+    static func isAsLong(_ entry: [String: Any], as duration: Double?) -> Bool {
+        guard let duration, let length = number(entry["duration"]) else { return false }
+        return abs(length - duration) <= 3
     }
 
     /// Word timing first, then the right album, then the right length.

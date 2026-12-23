@@ -737,7 +737,10 @@
 "MUSIC" = "음악";
 "Match the Song" = "노래에 맞추기";
 "Needs macOS 15 or later" = "macOS 15 이상이 필요합니다";
-"Songs played in %@" = "%@에서 재생하는 노래";
+"Music Apps" = "음악 앱";
+"Apple Music, Spotify and YouTube Music" = "Apple Music, Spotify, YouTube Music";
+"Browsers" = "브라우저";
+"Songs on YouTube and other websites" = "YouTube 및 다른 웹사이트의 노래";
 "PLAYING IN %@" = "%@에서 재생 중";
 "PAUSED IN %@" = "%@에서 일시 정지됨";
 "Previous song" = "이전 노래";
@@ -774,8 +777,8 @@
 "On the Desktop" = "데스크탑에서 사용 중";
 "On the Lock Screen" = "잠금 화면에서 사용 중";
 "On the Screen Saver" = "화면 보호기에서 사용 중";
-"Play a song in Apple Music or Spotify" = "Apple Music이나 Spotify에서 노래를 재생하면";
-"Play one in Apple Music or Spotify" = "Apple Music이나 Spotify에서 노래를 재생하십시오";
+"Play a song you love" = "좋아하는 노래를 재생하면";
+"Play one and it shows here" = "노래를 재생하면 여기에 표시됩니다";
 "Preview the Lock Screen" = "잠금 화면 미리보기";
 "Preview the Screen Saver" = "화면 보호기 미리보기";
 "Record@@songlook" = "레코드";

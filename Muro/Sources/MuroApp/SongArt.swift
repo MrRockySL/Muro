@@ -62,7 +62,7 @@ extension SongArt {
         return SongArt(
             identity: identity,
             title: title ?? L("Your Song"),
-            artist: artist ?? L("Play one in Apple Music or Spotify"),
+            artist: artist ?? L("Play one and it shows here"),
             cover: cover,
             colours: sampleColours
         )
@@ -117,7 +117,7 @@ extension SongWords {
     /// twelve.
     static var sample: SongWords {
         let lines = [
-            L("Play a song in Apple Music or Spotify"),
+            L("Play a song you love"),
             L("and its words show here,"),
             L("lighting up word by word."),
         ]

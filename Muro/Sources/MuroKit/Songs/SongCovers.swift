@@ -135,6 +135,10 @@ public enum SongCovers {
     /// itself is used first.
     public static func cover(for track: SongTrack) async -> CGImage? {
         if let link = track.artworkURL.flatMap(secure), let image = await image(at: link) { return image }
+        // A browser's song was looked up already, and only the same song's
+        // cover counts (`SongJudge`). The looser searches below could bring
+        // another's.
+        if track.player == .browser { return nil }
         if let id = track.spotifyID, let lookup = spotifyLookupURL(for: id),
            let answer = await data(at: lookup), let link = artworkURL(spotifyAnswer: answer),
            let image = await image(at: link) {
@@ -184,6 +188,31 @@ public enum SongCovers {
               (response as? HTTPURLResponse)?.statusCode == 200
         else { return nil }
         return data
+    }
+
+    /// The small picture a browser has for what it plays, as a cover: its
+    /// middle, square, since YouTube's pictures are wide and put a song's
+    /// cover in the middle, and made bigger with clean edges.
+    public static func cover(fromBrowser data: Data, side: Int = 600) async -> CGImage? {
+        guard let picture = image(from: data) else { return nil }
+        let short = min(picture.width, picture.height)
+        guard short > 0, let middle = picture.cropping(to: CGRect(
+            x: (picture.width - short) / 2, y: (picture.height - short) / 2, width: short, height: short
+        )) else { return nil }
+        guard short < side else { return middle }
+        if #available(macOS 26, *), let sharp = await SongCoverEnlarger.enlarged(middle, side: side) { return sharp }
+        return resized(middle, to: side) ?? middle
+    }
+
+    static func resized(_ image: CGImage, to side: Int) -> CGImage? {
+        guard let context = CGContext(
+            data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+        ) else { return nil }
+        context.interpolationQuality = .high
+        context.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
+        return context.makeImage()
     }
 
     public static func image(at url: URL) async -> CGImage? {

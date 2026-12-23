@@ -99,6 +99,27 @@ if ! otool -L "$APP/Contents/MacOS/Muro" | grep -q "@rpath/Sparkle.framework"; t
     exit 1
 fi
 
+# What Match the Song hears a browser's songs with (6.4): a small library that
+# macOS's own /usr/bin/perl loads, since macOS tells only its own programs what
+# plays (NowPlaying/MuroNowPlaying.m, NowPlayingHelper.swift). perl runs as
+# arm64e on Apple Silicon, and as arm64e.x1 on the newest macOS, so the library
+# has those too. A slice an older macOS does not know is passed over.
+echo "==> building the now playing helper"
+HELPER="$APP/Contents/Frameworks/MuroNowPlaying.dylib"
+HELPER_ARCHS=(x86_64 arm64 arm64e arm64e.x1)
+HELPER_FLAGS=()
+for arch in $HELPER_ARCHS; do HELPER_FLAGS+=(-arch "$arch"); done
+xcrun clang -fobjc-arc -Os -Wall -Wextra -Werror -Wno-unused-parameter -dynamiclib \
+    -mmacosx-version-min=14.0 "${HELPER_FLAGS[@]}" \
+    -framework Foundation -install_name "@rpath/MuroNowPlaying.dylib" \
+    -o "$HELPER" "$DIR/NowPlaying/MuroNowPlaying.m"
+for arch in $HELPER_ARCHS; do
+    if ! lipo "$HELPER" -verify_arch "$arch"; then
+        echo "ERROR: the now playing helper has no $arch" >&2
+        exit 1
+    fi
+done
+
 # macOS 26+ lock-screen renderer. Build it as a real ExtensionKit target so
 # ExtensionFoundation installs the correct entry point and actor isolation.
 # The private wallpaper framework is loaded only at runtime.
@@ -322,6 +343,7 @@ codesign --force --sign - \
     --entitlements "$DIR/Sources/MuroWallpaperExtension/MuroWallpaperExtension.entitlements" \
     "$EXT"
 codesign --force --sign - "$APP/Contents/MacOS/muro-saver-picture"
+codesign --force --sign - "$APP/Contents/Frameworks/MuroNowPlaying.dylib"
 # Sparkle from the inside out: its installer tool, its helper app, then the
 # framework that holds them.
 codesign --force --sign - "$FW/Versions/B/Autoupdate"

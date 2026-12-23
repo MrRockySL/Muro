@@ -36,7 +36,9 @@ Accessibility, Full Disk Access, or administrator permission. It does not run
 as root. It can ask for System Audio Recording, only when you show an
 interactive wallpaper that moves with sound (see **Interactive wallpapers**
 below), and since 6.4 for permission to show notifications, only when you turn
-on update notifications (see **Updates** below).
+on update notifications (see **Updates** below), and to control Apple Music and
+Spotify, only after you turn on **Match the Song** (see **Match the Song**
+below).
 
 The main app is signed with no entitlements and is not sandboxed. The embedded
 wallpaper extension's only declared entitlement is the App Sandbox entitlement.
@@ -66,6 +68,8 @@ The main app uses normal user-level access to:
 - Keep your likes, playlists, automations, Library list, some settings and your
   own live wallpapers in a folder you pick in your own cloud, only when you turn
   on **Sync with Your Cloud** (see **Cloud sync** below)
+- Since 6.4, read which song is playing, only while **Match the Song** is on
+  (see **Match the Song** below)
 - Since 6.4, put a newer version of Muro in place of itself when you press
   **Update**, only where your account can already write (see **Updates**
   below)
@@ -460,6 +464,49 @@ To stop sending hearts, run
 show, and your hearts stop counting toward them. Hearts already sent stay
 counted.
 
+### Match the Song
+
+Since 6.4, live wallpapers can follow the song you are playing. **Match the
+Song** is off until you turn it on in Settings, and while it is off none of
+what follows happens. What it listens to has two switches: **Music Apps**, on,
+for Apple Music, Spotify and YouTube Music, and **Browsers**, off, for songs on
+any other website.
+
+- **Apple Music and Spotify.** Muro reads the notices both apps send to the
+  whole Mac when a song starts, pauses or stops. When one of them is open, macOS
+  asks you once whether Muro may control it. If you allow it, Muro asks the app
+  which song is playing and how far into it it is, and the buttons in Muro's
+  menu bar panel play, pause and change the song. If you do not, the notices
+  alone are used.
+- **YouTube Music and browsers.** Since macOS 15.4, macOS says what a browser is
+  playing only to Apple's own programs. So Muro starts macOS's own
+  `/usr/bin/perl`, which loads a small library from inside Muro
+  (`Contents/Frameworks/MuroNowPlaying.dylib`, whose source is
+  `Muro/NowPlaying/MuroNowPlaying.m`). Through a private macOS framework,
+  MediaRemote, it reads the one Now Playing item Control Center shows as well:
+  its title, artist, album, length, position and picture, and which app it comes
+  from. It never reads web pages, addresses, tabs or history. It runs only while
+  Match the Song is on, one of its two switches is on and a browser is open, it
+  ends when Muro does, it asks for no permission, and it keeps nothing and uses
+  no network itself. A button you press in Muro's menu bar panel goes through it
+  too, and only while that browser is the one playing.
+- **What leaves your Mac.** To find a song and its cover, Muro asks Apple's
+  public music search, `itunes.apple.com`, with the song's title and artist, and
+  for a song in Spotify it asks `open.spotify.com` with the song's Spotify
+  identifier. The covers come from the picture servers those answers name. While
+  a look that shows the words is chosen, Muro asks `lrclib.net` for them with
+  the title, artist, album and length. No account and no identifier goes with
+  any of these.
+- **Videos that are not songs.** With **Browsers** off, only what comes from
+  YouTube Music, or from another website that names an album, is looked up, and
+  every other title stays on your Mac. With **Browsers** on, Muro cannot know
+  whether a video is a song without asking, so the title and channel of a video
+  between 30 seconds and 15 minutes long go to Apple's music search when it
+  plays. The answers are kept in memory only, until Muro quits.
+
+Colours, covers, words and the videos Muro makes of them are kept in
+`~/Library/Caches/Muro/Songs`, the newest ones only.
+
 ### Updates
 
 Since 6.4, Muro can update itself. It uses Sparkle 2.11.0, an MIT-licensed
@@ -532,6 +579,9 @@ to:
   download
 - Since 6.3, `likes.murowallpaper.com`, Muro's own server, for the hearts
   described in **Most Loved**, whose counts come from `cdn.murowallpaper.com`
+- Since 6.4, only while **Match the Song** is on, `itunes.apple.com` and
+  `open.spotify.com` for the song's name and cover, the picture servers they
+  name, and `lrclib.net` for its words (see **Match the Song**)
 
 Before 4.0 those requests went to a shared `pub-<id>.r2.dev` address. That
 hostname is common to every Cloudflare R2 bucket, so networks that block it
@@ -556,7 +606,8 @@ been removed. The full video downloads only when you choose **Preview** or
 Cloudflare, GitHub and, when you use the Apple section, Apple receive normal
 connection information such as your IP address. Muro has no account system,
 advertising, analytics, telemetry, or third-party crash-reporting service.
-Apart from the hearts described in **Most Loved**, it sends no separate payload
+Apart from the hearts described in **Most Loved** and the questions described in
+**Match the Song**, it sends no separate payload
 and does not intentionally upload imported video contents, preferences, or
 diagnostic logs.
 
@@ -576,6 +627,8 @@ Muro stores local data in:
   last shared, emptied at launch
 - Since 6.4, `~/Library/Caches/com.mrrockysl.muro/org.sparkle-project.Sparkle`
   for an update while it downloads and installs (see **Updates**)
+- Since 6.4, `~/Library/Caches/Muro/Songs` for what Match the Song makes and
+  finds (see **Match the Song**)
 - The folder you choose with **Download Folder**, if you choose one
 - The `com.mrrockysl.muro` preferences domain for interface and catalog
   settings, and since 6.3 the Most Loved identifier and the hearts still to be

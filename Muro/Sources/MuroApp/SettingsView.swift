@@ -302,7 +302,9 @@ struct SettingsView: View {
                 // Match the Song (6.4), Wallper's Media Sync in Muro: off
                 // until turned on here. Then the desktop, the lock screen and
                 // the screen saver each have their own switch and their own
-                // look, and each music app has its own switch.
+                // look. What it listens to has two (owner, 2026-12-23): the
+                // three music apps together, and the browser, which most
+                // people never use.
                 section(L("MUSIC")) {
                     row(icon: .music, title: L("Match the Song"),
                         subtitle: SongMatching.isSupported
@@ -323,23 +325,19 @@ struct SettingsView: View {
                         }
                         divider
                             .padding(.bottom, 8)
-                        subRow(title: MusicPlayer.appleMusic.name,
-                               subtitle: L("Songs played in %@", MusicPlayer.appleMusic.name)) {
+                        subRow(title: L("Music Apps"), subtitle: L("Apple Music, Spotify and YouTube Music")) {
                             Toggle("", isOn: Binding(
-                                get: { songs.listensTo.contains(.appleMusic) },
-                                set: { songs.setListening(to: .appleMusic, $0) }
+                                get: { songs.followsMusicApps },
+                                set: { songs.setFollowsMusicApps($0) }
                             ))
                             .toggleStyle(MuroSwitchStyle()).tint(Color.muroSwitch).labelsHidden()
                         }
-                        if SongMatching.isInstalled(.spotify) {
-                            subRow(title: MusicPlayer.spotify.name,
-                                   subtitle: L("Songs played in %@", MusicPlayer.spotify.name)) {
-                                Toggle("", isOn: Binding(
-                                    get: { songs.listensTo.contains(.spotify) },
-                                    set: { songs.setListening(to: .spotify, $0) }
-                                ))
-                                .toggleStyle(MuroSwitchStyle()).tint(Color.muroSwitch).labelsHidden()
-                            }
+                        subRow(title: L("Browsers"), subtitle: L("Songs on YouTube and other websites")) {
+                            Toggle("", isOn: Binding(
+                                get: { songs.followsBrowsers },
+                                set: { songs.setFollowsBrowsers($0) }
+                            ))
+                            .toggleStyle(MuroSwitchStyle()).tint(Color.muroSwitch).labelsHidden()
                         }
                     }
                 }

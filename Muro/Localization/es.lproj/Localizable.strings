@@ -772,7 +772,10 @@
 "MUSIC" = "MÚSICA";
 "Match the Song" = "A juego con la canción";
 "Needs macOS 15 or later" = "Requiere macOS 15 o posterior";
-"Songs played in %@" = "Canciones que suenan en %@";
+"Music Apps" = "Apps de música";
+"Apple Music, Spotify and YouTube Music" = "Apple Music, Spotify y YouTube Music";
+"Browsers" = "Navegadores";
+"Songs on YouTube and other websites" = "Canciones en YouTube y otros sitios web";
 "PLAYING IN %@" = "SONANDO EN %@";
 "PAUSED IN %@" = "EN PAUSA EN %@";
 "Previous song" = "Canción anterior";
@@ -809,8 +812,8 @@
 "On the Desktop" = "En el escritorio";
 "On the Lock Screen" = "En la pantalla de bloqueo";
 "On the Screen Saver" = "En el salvapantallas";
-"Play a song in Apple Music or Spotify" = "Pon una canción en Apple Music o Spotify";
-"Play one in Apple Music or Spotify" = "Pon una en Apple Music o Spotify";
+"Play a song you love" = "Pon una canción que te encante";
+"Play one and it shows here" = "Pon una y aparecerá aquí";
 "Preview the Lock Screen" = "Ver la pantalla de bloqueo";
 "Preview the Screen Saver" = "Ver el salvapantallas";
 "Record@@songlook" = "Disco";

@@ -67,10 +67,13 @@ public enum SongScripts {
             end if
             return ""
             """
+        case .browser:
+            return "return \"\""
         }
     }
 
     public static func controlScript(_ player: MusicPlayer, _ control: Control) -> String {
+        guard let app = player.bundleID else { return "return \"\"" }
         let command: String
         switch (player, control) {
         case (_, .playPause): command = "playpause"
@@ -78,11 +81,11 @@ public enum SongScripts {
         // Apple Music's own back button: to the start of the song, or to the
         // song before when it has only just begun.
         case (.appleMusic, .previous): command = "back track"
-        case (.spotify, .previous): command = "previous track"
+        case (_, .previous): command = "previous track"
         }
         return """
-        if application id "\(player.bundleID)" is running then
-            tell application id "\(player.bundleID)" to \(command)
+        if application id "\(app)" is running then
+            tell application id "\(app)" to \(command)
         end if
         return ""
         """
@@ -187,7 +190,8 @@ public enum SongScripts {
     /// once the person has said yes. Asking is left to the first button
     /// press, or the moment Match the Song is turned on.
     public static func isAllowed(_ player: MusicPlayer) -> Bool {
-        let target = NSAppleEventDescriptor(bundleIdentifier: player.bundleID)
+        guard let app = player.bundleID else { return false }
+        let target = NSAppleEventDescriptor(bundleIdentifier: app)
         guard let address = target.aeDesc else { return false }
         let status = AEDeterminePermissionToAutomateTarget(
             address, AEEventClass(typeWildCard), AEEventID(typeWildCard), false
@@ -216,7 +220,8 @@ public enum SongPosition {
     }
 
     static func askNow(_ player: MusicPlayer) -> Double? {
-        let target = NSAppleEventDescriptor(bundleIdentifier: player.bundleID)
+        guard let app = player.bundleID else { return nil }
+        let target = NSAppleEventDescriptor(bundleIdentifier: app)
         let event = NSAppleEventDescriptor(
             eventClass: AEEventClass(kAECoreSuite), eventID: AEEventID(kAEGetData),
             targetDescriptor: target, returnID: AEReturnID(kAutoGenerateReturnID),

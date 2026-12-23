@@ -737,7 +737,10 @@
 "MUSIC" = "音樂";
 "Match the Song" = "配合歌曲";
 "Needs macOS 15 or later" = "需要 macOS 15 或以上版本";
-"Songs played in %@" = "在 %@ 中播放的歌曲";
+"Music Apps" = "音樂 App";
+"Apple Music, Spotify and YouTube Music" = "Apple Music、Spotify 和 YouTube Music";
+"Browsers" = "瀏覽器";
+"Songs on YouTube and other websites" = "YouTube 和其他網站上的歌曲";
 "PLAYING IN %@" = "正在 %@ 中播放";
 "PAUSED IN %@" = "已在 %@ 中暫停";
 "Previous song" = "上一首";
@@ -774,8 +777,8 @@
 "On the Desktop" = "已用於桌面";
 "On the Lock Screen" = "已用於鎖定畫面";
 "On the Screen Saver" = "已用於螢幕保護程式";
-"Play a song in Apple Music or Spotify" = "在 Apple Music 或 Spotify 播放一首歌";
-"Play one in Apple Music or Spotify" = "請在 Apple Music 或 Spotify 播放一首歌";
+"Play a song you love" = "播放一首你喜歡的歌";
+"Play one and it shows here" = "播放一首歌，它就會顯示在這裡";
 "Preview the Lock Screen" = "預覽鎖定畫面";
 "Preview the Screen Saver" = "預覽螢幕保護程式";
 "Record@@songlook" = "唱片";

@@ -780,7 +780,10 @@
 "MUSIC" = "MÚSICA";
 "Match the Song" = "Combinar com a Música";
 "Needs macOS 15 or later" = "Requer o macOS 15 ou posterior";
-"Songs played in %@" = "Músicas tocadas no %@";
+"Music Apps" = "Apps de Música";
+"Apple Music, Spotify and YouTube Music" = "Apple Music, Spotify e YouTube Music";
+"Browsers" = "Navegadores";
+"Songs on YouTube and other websites" = "Músicas no YouTube e em outros sites";
 "PLAYING IN %@" = "TOCANDO NO %@";
 "PAUSED IN %@" = "EM PAUSA NO %@";
 "Previous song" = "Música anterior";
@@ -817,8 +820,8 @@
 "On the Desktop" = "Na Mesa";
 "On the Lock Screen" = "Na Tela Bloqueada";
 "On the Screen Saver" = "No Protetor de Tela";
-"Play a song in Apple Music or Spotify" = "Toque uma música no Apple Music ou no Spotify";
-"Play one in Apple Music or Spotify" = "Toque uma no Apple Music ou no Spotify";
+"Play a song you love" = "Toque uma música que você ama";
+"Play one and it shows here" = "Toque uma e ela aparece aqui";
 "Preview the Lock Screen" = "Ver a Tela Bloqueada";
 "Preview the Screen Saver" = "Ver o Protetor de Tela";
 "Record@@songlook" = "Disco";

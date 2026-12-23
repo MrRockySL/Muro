@@ -777,7 +777,10 @@
 "MUSIC" = "MUSIC";
 "Match the Song" = "Match the Song";
 "Needs macOS 15 or later" = "Needs macOS 15 or later";
-"Songs played in %@" = "Songs played in %@";
+"Music Apps" = "Music Apps";
+"Apple Music, Spotify and YouTube Music" = "Apple Music, Spotify and YouTube Music";
+"Browsers" = "Browsers";
+"Songs on YouTube and other websites" = "Songs on YouTube and other websites";
 "PLAYING IN %@" = "PLAYING IN %@";
 "PAUSED IN %@" = "PAUSED IN %@";
 "Previous song" = "Previous song";
@@ -814,8 +817,8 @@
 "On the Desktop" = "On the Desktop";
 "On the Lock Screen" = "On the Lock Screen";
 "On the Screen Saver" = "On the Screen Saver";
-"Play a song in Apple Music or Spotify" = "Play a song in Apple Music or Spotify";
-"Play one in Apple Music or Spotify" = "Play one in Apple Music or Spotify";
+"Play a song you love" = "Play a song you love";
+"Play one and it shows here" = "Play one and it shows here";
 "Preview the Lock Screen" = "Preview the Lock Screen";
 "Preview the Screen Saver" = "Preview the Screen Saver";
 "Record@@songlook" = "Record";
