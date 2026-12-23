@@ -4,8 +4,8 @@
 
 | Version | Supported |
 | ------- | --------- |
-| 6.3.x   | Yes |
-| < 6.3   | Please update |
+| 6.4.x   | Yes |
+| < 6.4   | Please update |
 
 Only the latest release receives security fixes. Updates are published on the
 [Releases](https://github.com/MrRockySL/Muro/releases) page.
@@ -413,10 +413,11 @@ screen and the screen saver, and every other setting stay on each Mac.
 
 Live wallpapers from Explore, Muro's own interactive wallpapers and static
 wallpapers never go into the folder: each Mac downloads them from
-`cdn.murowallpaper.com`. Videos and interactive wallpapers you added yourself
-exist nowhere else, so their files are copied into `Muro Sync/Live Wallpapers`
-and `Muro Sync/Interactive`, and every Mac checks each copy against the size and
-SHA-256 listed in the Mac file before using it. An interactive wallpaper that
+`cdn.murowallpaper.com`. Videos, interactive wallpapers and, since 6.4, pictures
+you added yourself exist nowhere else, so their files are copied into
+`Muro Sync/Live Wallpapers`, `Muro Sync/Interactive` and `Muro Sync/Pictures`,
+and every Mac checks each copy against the size and SHA-256 listed in the Mac
+file before using it. An interactive wallpaper that
 arrives this way runs under the same rules as one you import.
 
 The folder must be your own. Every Mac that picks it gets the same likes,
@@ -507,6 +508,17 @@ any other website.
 
 Colours, covers, words and the videos Muro makes of them are kept in
 `~/Library/Caches/Muro/Songs`, the newest ones only.
+
+### Screen Time
+
+Since macOS 27.2, Screen Time counts video an app shows on the screen as time
+spent in that app, so a live wallpaper counted as hours in Muro that nobody spent
+there. Since 6.4, Muro and its wallpaper extension keep their own playback out of
+that report: inside their own processes, the two private calls that make it
+(`_startVideoUsage` and `_stopVideoUsage` of `USVideoUsage`) do nothing. Muro
+reads and changes no Screen Time setting or record, no other app is affected, and
+Muro is still counted like any app while its window is in front. On a macOS
+without those calls, nothing is changed.
 
 ### Updates
 
@@ -679,7 +691,7 @@ You can inspect and compile the tagged source:
 ```bash
 git clone https://github.com/MrRockySL/Muro.git
 cd Muro
-git checkout v6.3
+git checkout v6.4
 swift build -c release --package-path Muro
 ```
 
