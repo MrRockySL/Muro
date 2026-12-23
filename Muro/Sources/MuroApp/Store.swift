@@ -42,6 +42,11 @@ struct WallpaperItem: Identifiable, Equatable {
         let kept = local?.sharedBy?.trimmingCharacters(in: .whitespacesAndNewlines)
         return kept?.isEmpty == false ? kept : nil
     }
+    /// Whether the search field finds it: by its title, its category, in
+    /// English or as the person reads it, or who shared it.
+    func matches(_ search: SearchWords) -> Bool {
+        search.matches([title, category, categoryTitle(category), sharedBy])
+    }
     /// An interactive wallpaper (issue #59): a page that moves with the
     /// pointer and the Mac's sound, where a live wallpaper is a video. It
     /// plays on the desktop only, and has no size, frame rate or length.

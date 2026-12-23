@@ -82,9 +82,9 @@ final class AppleAerialModel: ObservableObject {
     /// Apple's screen savers, as Muro's own recordings
     /// (`AppleScreenSaverVideos`), for the Screen Savers page.
     func screenSavers(matching search: String) -> [AppleAerial] {
-        (aerials ?? []).filter { saver in
-            saver.category == AppleScreenSaverVideos.category
-                && (search.isEmpty || saver.name.localizedCaseInsensitiveContains(search))
+        let words = SearchWords(search)
+        return (aerials ?? []).filter { saver in
+            saver.category == AppleScreenSaverVideos.category && words.matches([saver.name])
         }
     }
 
@@ -98,14 +98,10 @@ final class AppleAerialModel: ObservableObject {
     }
 
     func aerials(in category: String, matching search: String) -> [AppleAerial] {
-        aerialsOnly.filter { aerial in
+        let words = SearchWords(search)
+        return aerialsOnly.filter { aerial in
             if category != "All", aerial.category != category { return false }
-            if !search.isEmpty,
-               !aerial.name.localizedCaseInsensitiveContains(search),
-               !aerial.category.localizedCaseInsensitiveContains(search) {
-                return false
-            }
-            return true
+            return words.matches([aerial.name, aerial.category, categoryTitle(aerial.category)])
         }
     }
 

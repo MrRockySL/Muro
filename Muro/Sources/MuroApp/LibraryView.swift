@@ -79,11 +79,10 @@ struct LibraryView: View {
         GridItem(.flexible(), spacing: 24)
     ]
 
-    private func matchesSearch(_ item: WallpaperItem) -> Bool {
-        store.searchText.isEmpty
-            || item.title.localizedCaseInsensitiveContains(store.searchText)
-            || item.category.localizedCaseInsensitiveContains(store.searchText)
-            || categoryTitle(item.category).localizedCaseInsensitiveContains(store.searchText)
+    /// The search is read once for a whole list, not for each wallpaper.
+    private var matchesSearch: (WallpaperItem) -> Bool {
+        let search = SearchWords(store.searchText)
+        return { $0.matches(search) }
     }
 
     /// A day and night pair is one card, its day one (owner, 2026-12-16).
@@ -836,7 +835,7 @@ struct LibraryView: View {
     /// Mac, at the end, under their own label. Nothing at all while sync is
     /// off or every one is here.
     @ViewBuilder private var otherMacsGroup: some View {
-        let query = store.searchText
+        let search = SearchWords(store.searchText)
         // A day and night pair is one card here too, its day one: its
         // Download brings both.
         let ids = Set(sync.otherMacsLibrary.map(\.id))
@@ -845,9 +844,8 @@ struct LibraryView: View {
                let partner = HostedDayNight.partner(of: entry.id), ids.contains(partner) {
                 return false
             }
-            guard !query.isEmpty else { return true }
-            let title = entry.own?.title ?? store.item(id: entry.id)?.title ?? ""
-            return title.localizedCaseInsensitiveContains(query)
+            if entry.own == nil, let item = store.item(id: entry.id) { return item.matches(search) }
+            return search.matches([entry.own?.title])
         }
         if sync.isOn, !entries.isEmpty {
             VStack(alignment: .leading, spacing: 14) {

@@ -50,6 +50,7 @@ struct ExploreView: View {
     /// The category tabs and the two filters narrow this order rather than
     /// replacing it, so a fresh batch is at the top of Cars as well as of All.
     private var filtered: [WallpaperItem] {
+        let search = SearchWords(store.searchText)
         let found = store.exploreItems.filter { item in
             if category == HostedColors.section {
                 // Not a category: the live wallpapers that have colours,
@@ -76,13 +77,7 @@ struct ExploreView: View {
             if narrowed, item.isStatic { return false }
             if resolution != "All", item.resolutionLabel != resolution { return false }
             if fps != "All", "\(standardFrameRate(item.fps))" != fps { return false }
-            if !store.searchText.isEmpty,
-               !item.title.localizedCaseInsensitiveContains(store.searchText),
-               !item.category.localizedCaseInsensitiveContains(store.searchText),
-               !categoryTitle(item.category).localizedCaseInsensitiveContains(store.searchText) {
-                return false
-            }
-            return true
+            return item.matches(search)
         }
         // Most Loved: the most hearts first, in every section. The order
         // changes only when the counts are read again, never under the
