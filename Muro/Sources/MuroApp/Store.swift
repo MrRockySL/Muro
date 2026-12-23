@@ -4754,14 +4754,20 @@ private final class MasterDownload: NSObject, URLSessionDownloadDelegate, @unche
     private var settled = false
     private var failure: Error?
 
+    /// What an earlier try left, to carry on from.
+    private let part: PartialDownload?
+    /// What this one leaves when it is cut, set before `run` throws.
+    private(set) var left: PartialDownload?
+
     /// Progress is published to the main actor, and a 60 MB file produces
     /// roughly a thousand callbacks. Publishing every one would redraw the
     /// grid a hundred times a second for a bar a hundred pixels wide, so a
     /// step of 1% is the most anyone can see anyway.
     private var lastReported = -1.0
 
-    init(destination: URL, onProgress: @escaping (Double) -> Void) {
+    init(destination: URL, part: PartialDownload?, onProgress: @escaping (Double) -> Void) {
         self.destination = destination
+        self.part = part
         self.onProgress = onProgress
     }
 
@@ -4775,7 +4781,9 @@ private final class MasterDownload: NSObject, URLSessionDownloadDelegate, @unche
             lock.lock()
             self.continuation = continuation
             lock.unlock()
-            session.downloadTask(with: url).resume()
+            let task = part.map { session.downloadTask(withResumeData: $0.resumeData) }
+                ?? session.downloadTask(with: url)
+            task.resume()
         }
     }
 
@@ -4819,6 +4827,11 @@ private final class MasterDownload: NSObject, URLSessionDownloadDelegate, @unche
             failure = URLError(.badServerResponse)
             return
         }
+        if let http = downloadTask.response as? HTTPURLResponse,
+           !DownloadResume.fits(http, after: part) {
+            failure = URLError(.badServerResponse)
+            return
+        }
         do {
             try? manager.removeItem(at: destination)
             try manager.moveItem(at: location, to: destination)
@@ -4829,6 +4842,10 @@ private final class MasterDownload: NSObject, URLSessionDownloadDelegate, @unche
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         if let error {
+            left = (error as? URLError)?.downloadTaskResumeData.map {
+                // Cut before the server answered: still the earlier part.
+                PartialDownload(resumeData: $0, version: DownloadResume.version(of: task.response) ?? part?.version)
+            }
             settle(.failure(error))
         } else if let failure {
             settle(.failure(failure))
@@ -4838,11 +4855,18 @@ private final class MasterDownload: NSObject, URLSessionDownloadDelegate, @unche
     }
 }
 
+/// What downloads that were cut have left, by address, until Muro quits.
+private let cutDownloads = OSAllocatedUnfairLock<[URL: PartialDownload]>(initialState: [:])
+
 /// Puts the master at `destination`: a copy for the bundled wallpaper's
 /// `file://` URL, a real download with progress for anything else.
 /// Internal rather than private so Apple's aerials download the same way
 /// Muro's own wallpapers do, with the same progress reporting and the same
 /// handling of a half-written file.
+///
+/// A download that is cut carries on from where it stopped: by itself a few
+/// times, for a connection that comes straight back, and after that when the
+/// person asks for the same file again.
 func fetchMaster(
     from source: URL,
     to destination: URL,
@@ -4859,7 +4883,21 @@ func fetchMaster(
         return
     }
 
-    try await MasterDownload(destination: destination, onProgress: progress).run(url: source)
+    var retries = 0
+    while true {
+        let part = cutDownloads.withLock { $0.removeValue(forKey: source) }
+        let download = MasterDownload(destination: destination, part: part, onProgress: progress)
+        do {
+            return try await download.run(url: source)
+        } catch {
+            cutDownloads.withLock { $0[source] = download.left }
+            guard let pause = DownloadResume.pause(
+                afterRetries: retries, error: error, resumed: part != nil, left: download.left)
+            else { throw error }
+            retries += 1
+            try await Task.sleep(for: pause)
+        }
+    }
 }
 
 /// Small reader that also works for the bundled wallpaper's `file://` URLs.
