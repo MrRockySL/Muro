@@ -69,6 +69,41 @@ if [[ ! -f "$BIN_PATH/muro-saver-picture" ]]; then
 fi
 cp "$BIN_PATH/muro-saver-picture" "$APP/Contents/MacOS/muro-saver-picture"
 
+# Muro's actions in the Shortcuts app (ShortcutsActions.swift). macOS reads
+# them from a list inside the app, never from the code, and Xcode writes that
+# list for its own apps but `swift build` does not. This is the same tool Xcode
+# runs, on what the compiler noted about each slice. Without the list Muro
+# works and its actions are simply not there, so each one is checked for.
+echo "==> listing the Shortcuts actions"
+ACTIONS_WORK="$DIR/.build/shortcuts-actions"
+ACTIONS="$APP/Contents/Resources/Metadata.appintents/extract.actionsdata"
+rm -rf "$ACTIONS_WORK"
+mkdir -p "$ACTIONS_WORK"
+find "$DIR/Sources/MuroApp" -name '*.swift' > "$ACTIONS_WORK/sources"
+ACTIONS_FLAGS=()
+for arch in arm64 x86_64; do
+    find "${BIN_PATH%/Products/*}/Intermediates.noindex/Muro.build/Release" \
+        -path "*/muro-app*/$arch/*.swiftconstvalues" > "$ACTIONS_WORK/$arch" || true
+    if [[ ! -s "$ACTIONS_WORK/$arch" ]]; then
+        echo "ERROR: swift build left no .swiftconstvalues for $arch, so there are no Shortcuts actions" >&2
+        exit 1
+    fi
+    ACTIONS_FLAGS+=(--target-triple "$arch-apple-macos14.0" --swift-const-vals-list "$ACTIONS_WORK/$arch")
+done
+xcrun appintentsmetadataprocessor --force \
+    --output "$APP/Contents/Resources" --module-name muro_app \
+    --source-file-list "$ACTIONS_WORK/sources" "${ACTIONS_FLAGS[@]}" \
+    --platform-family macOS --deployment-target 14.0 \
+    --sdk-root "$(xcrun --sdk macosx --show-sdk-path)" \
+    --toolchain-dir "$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain" \
+    --xcode-version "$(xcodebuild -version | awk '/^Build version/ {print $3}')"
+for action in SetWallpaperAction PauseAction ResumeAction; do
+    if ! plutil -extract "actions.$action.identifier" raw "$ACTIONS" > /dev/null; then
+        echo "ERROR: the app has no Shortcuts action $action" >&2
+        exit 1
+    fi
+done
+
 # Sparkle (MIT, THIRD_PARTY_NOTICES.md), which puts a new version of Muro in
 # place when Update is pressed (6.4, Updater.swift). The framework goes in
 # Contents/Frameworks, where the app looks for it. Its two XPC services are

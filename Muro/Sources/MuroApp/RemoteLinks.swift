@@ -30,8 +30,39 @@ enum RemoteLinks {
 
     /// Sixteen is far more than a script or a Shortcut sends at once, and
     /// few enough that a page cannot keep Muro busy for long.
-    private static let queue = MuroLinkQueue<URL>(limit: 16) { url in
-        await carryOut(url)
+    private static let queue = MuroLinkQueue<Errand>(limit: 16) { errand in
+        let done = await carryOut(errand.url)
+        errand.sender?.resume(returning: done)
+    }
+
+    /// What waits in the line: a link, or an action from Shortcuts, which is
+    /// a link whose sender waits to hear whether it was done.
+    private struct Errand: Equatable {
+        let url: URL
+        var sender: CheckedContinuation<Bool, Never>?
+
+        /// Only two links can be the same one. An action never is: each has a
+        /// sender waiting for its own answer.
+        static func == (a: Errand, b: Errand) -> Bool {
+            a.sender == nil && b.sender == nil && a.url == b.url
+        }
+    }
+
+    /// Carries out an action from Shortcuts (`ShortcutsActions.swift`): in the
+    /// same line as the links, under the same rules, and with `linksOff` it
+    /// does nothing either. False when it could not be done, with the reason
+    /// in the log.
+    static func run(_ link: MuroLink) async -> Bool {
+        guard !off else {
+            log.info("ignored an action from Shortcuts: links are turned off")
+            return false
+        }
+        return await withCheckedContinuation { sender in
+            if queue.add(Errand(url: link.url, sender: sender)) != .taken {
+                log.error("ignored an action from Shortcuts: too many links are waiting")
+                sender.resume(returning: false)
+            }
+        }
     }
 
     /// Called from `applicationWillFinishLaunching`. A link that opens Muro
@@ -113,7 +144,7 @@ enum RemoteLinks {
             log.error("ignored \(text, privacy: .public): not a link")
             return
         }
-        switch queue.add(url) {
+        switch queue.add(Errand(url: url)) {
         case .taken:
             break
         case .alreadyWaiting:
@@ -123,8 +154,9 @@ enum RemoteLinks {
         }
     }
 
-    /// Carries one link out, and returns when it is done.
-    private static func carryOut(_ url: URL) async {
+    /// Carries one link out, and returns when it is done. False when it was
+    /// ignored or could not be finished.
+    private static func carryOut(_ url: URL) async -> Bool {
         let link = url.absoluteString
         let store = AppStore.shared
         // Read now, not when the link came: a display can be unplugged while
@@ -133,6 +165,7 @@ enum RemoteLinks {
         switch MuroLink.read(url, connectedDisplays: connected) {
         case .failure(let refusal):
             log.error("ignored \(link, privacy: .public): \(String(describing: refusal), privacy: .public)")
+            return false
         case .success(.pause):
             store.setPaused(true)
         case .success(.resume):
@@ -140,7 +173,7 @@ enum RemoteLinks {
         case .success(.set(let id, let display, let surface)):
             guard let item = store.item(id: id) else {
                 log.error("ignored \(link, privacy: .public): no live wallpaper with that id")
-                return
+                return false
             }
             // Apple's still pictures, the wallpapers macOS draws and screen
             // savers are shown by macOS, not played by Muro. Setting one
@@ -148,11 +181,11 @@ enum RemoteLinks {
             // picture may have to be fetched from Apple first.
             guard !AppleAerials.isMacOSOnly(item.id) else {
                 log.error("ignored \(link, privacy: .public): macOS shows this one itself, a link cannot set it")
-                return
+                return false
             }
             guard item.isDownloaded else {
                 log.error("ignored \(link, privacy: .public): not in the Library")
-                return
+                return false
             }
             let problems = await store.setWallpaper(
                 fromLink: item,
@@ -162,7 +195,9 @@ enum RemoteLinks {
             for problem in problems {
                 log.error("could not finish \(link, privacy: .public): \(problem, privacy: .public)")
             }
+            return problems.isEmpty
         }
+        return true
     }
 
     private static func applySurface(_ surface: MuroLink.Surface) -> ApplySurface {

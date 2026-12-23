@@ -111,4 +111,20 @@ final class MuroLinkTests: XCTestCase {
         let id = String(repeating: "a", count: MuroLink.longestLink - longest.utf8.count)
         XCTAssertEqual(read(longest + id), .success(.set(id: id, display: nil, surface: nil)))
     }
+
+    // MARK: Actions in Shortcuts, which are carried out as links
+
+    func testALinkMadeFromWhatIsAskedReadsBackTheSame() {
+        let asked: [MuroLink] = [
+            .pause,
+            .resume,
+            .set(id: "abc", display: nil, surface: nil),
+            .set(id: "abc", display: external, surface: .lockscreen),
+            .set(id: "a b&display=x+y#é", display: nil, surface: .all),
+        ]
+        for link in asked {
+            XCTAssertEqual(MuroLink.read(link.url, connectedDisplays: connected), .success(link))
+        }
+        XCTAssertEqual(MuroLink.pause.url.absoluteString, "muro://pause")
+    }
 }

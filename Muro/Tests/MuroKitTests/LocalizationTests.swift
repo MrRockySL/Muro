@@ -261,10 +261,11 @@ final class LocalizationTests: XCTestCase {
     }
 
     /// Every `L("…")` and `LN("…")` in Muro's code, with its context when it
-    /// has one.
+    /// has one, and every `LocalizedStringResource("…")`, which macOS looks up
+    /// in the same files for Shortcuts.
     private static func keysInCode() throws -> [(key: String, counted: Bool)] {
         var found: [String: Bool] = [:]
-        let call = try NSRegularExpression(pattern: "(?<![A-Za-z0-9_])(LN?)\\(\"((?:[^\"\\\\]|\\\\.)*)\"")
+        let call = try NSRegularExpression(pattern: "(?<![A-Za-z0-9_])(LN?|LocalizedStringResource)\\(\"((?:[^\"\\\\]|\\\\.)*)\"")
         let context = try NSRegularExpression(pattern: "ctx:\\s*\"([^\"]+)\"")
         let files = FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil)!
         for case let file as URL in files where file.pathExtension == "swift" {
