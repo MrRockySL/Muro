@@ -753,6 +753,11 @@
 "%@ screen savers#one" = "%@ Bildschirmschoner";
 "%@ screen savers#other" = "%@ Bildschirmschoner";
 
+/* Hiding a wallpaper from Explore and Home, 2026-12-23 */
+"Hidden@@category" = "Ausgeblendet";
+"Hide" = "Ausblenden";
+"Show Again" = "Wieder einblenden";
+
 /* Day and night live wallpapers, 2026-12-16 */
 "Day and Night@@category" = "Tag und Nacht";
 "DAY & NIGHT" = "TAG & NACHT";

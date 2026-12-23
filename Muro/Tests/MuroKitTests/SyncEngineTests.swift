@@ -22,11 +22,11 @@ final class SyncEngineTests: XCTestCase {
         /// one of these when another Mac does (`AppStore.protectedWallpaperIDs`).
         var using: Set<String> = []
 
-        init(_ id: String, likes: Set<String> = [], playlists: [Playlist] = [],
+        init(_ id: String, likes: Set<String> = [], hidden: Set<String> = [], playlists: [Playlist] = [],
              settings: [String: SyncValue] = ["appearance": .string("system")],
              library: [String: SyncValue] = [:]) {
             self.id = id
-            snapshot = SyncSnapshot(likes: likes, playlists: playlists, automations: [],
+            snapshot = SyncSnapshot(likes: likes, hidden: hidden, playlists: playlists, automations: [],
                                     settings: settings, library: library)
         }
 
@@ -46,6 +46,8 @@ final class SyncEngineTests: XCTestCase {
         mutating func apply(_ changes: SyncChanges) -> Set<String> {
             snapshot.likes?.formUnion(changes.likesToAdd)
             snapshot.likes?.subtract(changes.likesToRemove)
+            snapshot.hidden?.formUnion(changes.hiddenToAdd)
+            snapshot.hidden?.subtract(changes.hiddenToRemove)
             if var playlists = snapshot.playlists {
                 playlists.removeAll { changes.playlistsToDelete.contains($0.id) }
                 for playlist in changes.playlistsToSave {
@@ -184,6 +186,25 @@ final class SyncEngineTests: XCTestCase {
         let result = sync(&b, at: at(7))
         XCTAssertEqual(result.changes.likesToRemove, ["w1"])
         XCTAssertEqual(b.snapshot.likes, ["w2"])
+    }
+
+    func testHiddenOnOneMacIsHiddenOnTheOtherAndShownAgainThere() {
+        var a = FakeMac("aaa"), b = FakeMac("bbb", hidden: ["w2"])
+        sync(&a, at: at(0)); sync(&b, at: at(1)); sync(&a, at: at(2))
+        XCTAssertEqual(a.snapshot.hidden, ["w2"])
+        a.snapshot.hidden?.insert("w1")
+        sync(&a, at: at(10))
+        let hidden = sync(&b, at: at(11))
+        XCTAssertEqual(hidden.changes.hiddenToAdd, ["w1"])
+        XCTAssertEqual(b.snapshot.hidden, ["w1", "w2"])
+        XCTAssertEqual(b.snapshot.likes, [])
+        // Shown again, written down like any delete.
+        b.snapshot.hidden?.remove("w1")
+        b.state?.deletions["hidden:w1"] = at(15)
+        sync(&b, at: at(16))
+        let shown = sync(&a, at: at(17))
+        XCTAssertEqual(shown.changes.hiddenToRemove, ["w1"])
+        XCTAssertEqual(a.snapshot.hidden, ["w2"])
     }
 
     func testSomethingMissingWithoutADeleteIsPutBackNotDeleted() {

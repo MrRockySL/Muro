@@ -719,6 +719,11 @@
 "%@ from Apple#other" = "Apple 제공 %@개";
 "%@ screen savers#other" = "화면 보호기 %@개";
 
+/* Hiding a wallpaper from Explore and Home, 2026-12-23 */
+"Hidden@@category" = "가린 항목";
+"Hide" = "가리기";
+"Show Again" = "다시 표시";
+
 /* Day and night live wallpapers, 2026-12-16 */
 "Day and Night@@category" = "낮과 밤";
 "DAY & NIGHT" = "낮과 밤";

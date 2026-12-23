@@ -407,7 +407,8 @@ struct HomeView: View {
                         WallpaperCard(
                             item: item,
                             rank: ranked ? start + offset + 1 : nil,
-                            alwaysShowsHearts: ranked
+                            alwaysShowsHearts: ranked,
+                            canHide: true
                         )
                     }
                     // Keeps a short last page's cards the same width as a full
@@ -424,6 +425,8 @@ struct HomeView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        // Hiding the last card of the last page leaves no such page.
+        .onChange(of: count) { _, count in page.wrappedValue = min(page.wrappedValue, count - 1) }
     }
 
     /// The same glass bubble as the top bar's controls. Home had the last two

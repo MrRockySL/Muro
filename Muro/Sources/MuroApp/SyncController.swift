@@ -822,6 +822,7 @@ final class SyncController: ObservableObject {
         }
         return SyncSnapshot(
             likes: store.likedIDs,
+            hidden: store.hiddenIDs,
             playlists: PlaylistStore.isReadable(root: root) ? store.playlists : nil,
             automations: AutomationStore.isReadable(root: root) ? store.automations : nil,
             settings: settings,
@@ -940,6 +941,7 @@ final class SyncController: ObservableObject {
     private func apply(_ changes: SyncChanges) -> Set<String> {
         guard !changes.isEmpty else { return [] }
         store.applySyncedLikes(add: changes.likesToAdd, remove: changes.likesToRemove)
+        store.applySyncedHidden(add: changes.hiddenToAdd, remove: changes.hiddenToRemove)
         store.applySyncedPlaylists(save: changes.playlistsToSave, delete: changes.playlistsToDelete)
         store.applySyncedAutomations(save: changes.automationsToSave, delete: changes.automationsToDelete)
         for name in changes.settings.keys.sorted() {

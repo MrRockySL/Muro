@@ -4,6 +4,8 @@ import Foundation
 public struct SyncChanges: Equatable {
     public var likesToAdd: Set<String> = []
     public var likesToRemove: Set<String> = []
+    public var hiddenToAdd: Set<String> = []
+    public var hiddenToRemove: Set<String> = []
     /// New playlists and changed ones, in a fixed order.
     public var playlistsToSave: [Playlist] = []
     public var playlistsToDelete: Set<String> = []
@@ -27,7 +29,8 @@ public struct SyncChanges: Equatable {
     public init() {}
 
     public var isEmpty: Bool {
-        likesToAdd.isEmpty && likesToRemove.isEmpty && playlistsToSave.isEmpty
+        likesToAdd.isEmpty && likesToRemove.isEmpty
+            && hiddenToAdd.isEmpty && hiddenToRemove.isEmpty && playlistsToSave.isEmpty
             && playlistsToDelete.isEmpty && automationsToSave.isEmpty && automationsToDelete.isEmpty
             && settings.isEmpty && libraryToGet.isEmpty && libraryToUpdate.isEmpty && libraryToDelete.isEmpty
     }
@@ -173,6 +176,7 @@ public enum SyncEngine {
                 guard here != nil else { continue }
                 switch kind {
                 case .like: changes.likesToRemove.insert(id)
+                case .hidden: changes.hiddenToRemove.insert(id)
                 case .playlist: changes.playlistsToDelete.insert(id)
                 case .automation: changes.automationsToDelete.insert(id)
                 case .library:
@@ -189,6 +193,8 @@ public enum SyncEngine {
             switch kind {
             case .like:
                 changes.likesToAdd.insert(id)
+            case .hidden:
+                changes.hiddenToAdd.insert(id)
             case .playlist:
                 guard let playlist = try? value.decoded(as: Playlist.self) else { continue }
                 changes.playlistsToSave.append(playlist)

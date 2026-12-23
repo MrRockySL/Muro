@@ -760,6 +760,11 @@
 "%@ screen savers#one" = "%@ économiseur d’écran";
 "%@ screen savers#other" = "%@ économiseurs d’écran";
 
+/* Hiding a wallpaper from Explore and Home, 2026-12-23 */
+"Hidden@@category" = "Masqués";
+"Hide" = "Masquer";
+"Show Again" = "Afficher à nouveau";
+
 /* Day and night live wallpapers, 2026-12-16 */
 "Day and Night@@category" = "Jour et nuit";
 "DAY & NIGHT" = "JOUR ET NUIT";
