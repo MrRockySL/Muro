@@ -75,16 +75,20 @@ public enum MostLoved {
     // MARK: - Which wallpapers count
 
     private static let uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+    // Any pair Muro can show (`HostedDayNight.isSafePairID`).
+    private static let pair = "[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?"
     // The server's own rule, word for word, so nothing is sent that it
     // would refuse.
     private static let countable = try! NSRegularExpression(
-        pattern: "^(?:(?:static-|color-[a-z0-9]{1,24}-)?\(uuid)|interactive-[a-z0-9][a-z0-9-]{0,63})$"
+        pattern: "^(?:(?:static-|color-[a-z0-9]{1,24}-)?\(uuid)|interactive-[a-z0-9][a-z0-9-]{0,63}|daynight-day-\(pair))$"
     )
 
     /// Whether an id has the shape of one the server counts: a live
     /// wallpaper of the catalog, one of its colours, a static or an
-    /// interactive wallpaper. Whether it really is one of Muro's own is for
-    /// the app to say: the person's own videos have the same shape.
+    /// interactive wallpaper, or a day and night pair, which has one heart
+    /// under its day one (`HostedDayNight.heartID`). Whether it really is one
+    /// of Muro's own is for the app to say: the person's own videos have the
+    /// same shape.
     public static func isCountable(_ id: String) -> Bool {
         countable.firstMatch(in: id, range: NSRange(id.startIndex..., in: id)) != nil
     }

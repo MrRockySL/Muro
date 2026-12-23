@@ -160,6 +160,14 @@ public enum HostedDayNight {
         return Self.id(pair: pair, part: part.other)
     }
 
+    /// The id a heart on this one is kept and counted under. A pair is one
+    /// card, so it has one heart, its day one's, whichever of the two is on
+    /// the page (2026-12-23). Any other id is its own.
+    public static func heartID(for id: String) -> String {
+        guard let pair = parse(id)?.pair else { return id }
+        return Self.id(pair: pair, part: .day)
+    }
+
     // MARK: - What the list may say
 
     public static func isSafePairID(_ id: String) -> Bool {

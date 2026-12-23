@@ -50,6 +50,31 @@ final class MostLovedTests: XCTestCase {
         XCTAssertFalse(MostLoved.isID("static-\(a)"))
     }
 
+    /// A pair is one card with one heart, so everyone's hearts on it are
+    /// under one id, whichever of the two they were given on.
+    func testADayAndNightPairCountsOnceUnderItsDayOne() {
+        let day = HostedDayNight.id(pair: a, part: .day)
+        let night = HostedDayNight.id(pair: a, part: .night)
+        XCTAssertTrue(MostLoved.isCountable(day))
+        XCTAssertFalse(MostLoved.isCountable(night), "the server refuses it, and everything sent with it")
+        XCTAssertTrue(MostLoved.isCountable(HostedDayNight.heartID(for: night)))
+        XCTAssertFalse(MostLoved.isCountable("daynight-\(a)"))
+        XCTAssertFalse(MostLoved.isCountable("daynight-day-"))
+        XCTAssertFalse(MostLoved.isCountable("daynight-day-../\(a)"))
+    }
+
+    /// Whatever pair Muro can show, its heart counts: the two rules must not
+    /// drift apart, or a pair's hearts would stay on one Mac again.
+    func testEveryPairMuroCanShowCounts() {
+        for pair in [a, "x", "tokyo-skyline", "0abf7a1a-200c-44f3-94af-409b7150dbcd", String(repeating: "x", count: 64),
+                     "-x", "x-", "X", "a_b", "a b", "é", "", String(repeating: "x", count: 65)] {
+            XCTAssertEqual(
+                MostLoved.isCountable(HostedDayNight.id(pair: pair, part: .day)),
+                HostedDayNight.isSafePairID(pair), pair
+            )
+        }
+    }
+
     // MARK: - Order
 
     func testMostHeartsFirstAndEqualOnesKeepTheirOrder() {

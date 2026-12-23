@@ -54,12 +54,12 @@ extension AppStore {
     // MARK: - Which hearts count
 
     /// Whether a heart on this id counts in Most Loved: Muro's own live
-    /// wallpapers, their colours, statics and Muro's interactive wallpapers.
-    /// Never the person's own videos, pictures or interactive wallpapers, or
-    /// Apple's.
+    /// wallpapers, their colours, day and night pairs (once, under the day
+    /// one), statics and Muro's interactive wallpapers. Never the person's
+    /// own videos, pictures or interactive wallpapers, or Apple's.
     func countsHearts(_ id: String) -> Bool {
         guard MostLoved.isCountable(id), !AppleAerials.isAppleID(id), !OwnStatics.isOwnID(id) else { return false }
-        if HostedStatics.isStatic(id) || HostedColors.isColor(id) { return true }
+        if HostedStatics.isStatic(id) || HostedColors.isColor(id) || HostedDayNight.isDayNight(id) { return true }
         if id.hasPrefix("interactive-") { return InteractiveWallpapers.isBuiltIn(id) }
         // A bare id is a catalog live wallpaper, or one of the person's own
         // videos or interactive wallpapers, which are in the library with
@@ -73,8 +73,9 @@ extension AppStore {
     /// Hearts on a wallpaper from everyone, as this Muro shows them; nil for
     /// one that is not counted, or before any list has been read.
     func heartCount(for item: WallpaperItem) -> Int? {
-        guard let list = mostLovedList, countsHearts(item.id) else { return nil }
-        return heartLedger.count(item.id, liked: item.liked, in: list)
+        let id = HostedDayNight.heartID(for: item.id)
+        guard let list = mostLovedList, countsHearts(id) else { return nil }
+        return heartLedger.count(id, liked: item.liked, in: list)
     }
 
     // MARK: - Home's row and Explore's order
@@ -82,7 +83,8 @@ extension AppStore {
     /// Home's Most Loved row: the twenty live wallpapers with the most
     /// hearts, in the list's order. Live wallpapers only, like Muro's Pick:
     /// colours, statics and interactive wallpapers stay in their own
-    /// sections (owner, 2026-12-01).
+    /// sections (owner, 2026-12-01). A day and night pair is one card, its
+    /// day one.
     var mostLovedItems: [WallpaperItem] {
         if let cachedMostLovedItems { return cachedMostLovedItems }
         guard let list = mostLovedList else { return [] }

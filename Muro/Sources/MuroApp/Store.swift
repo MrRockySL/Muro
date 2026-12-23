@@ -790,7 +790,8 @@ final class AppStore: ObservableObject {
         let liked = likedIDs
         for entry in manifest.wallpapers where seen.insert(entry.id).inserted {
             out.append(WallpaperItem(
-                local: entry, remote: remoteByID[entry.id], liked: liked.contains(entry.id)
+                local: entry, remote: remoteByID[entry.id],
+                liked: liked.contains(HostedDayNight.heartID(for: entry.id))
             ))
         }
         // Muro's own interactive wallpapers that are downloaded here.
@@ -839,9 +840,12 @@ final class AppStore: ObservableObject {
             out.append(WallpaperItem(local: nil, remote: remote, liked: liked.contains(remote.id)))
         }
         // The day and night ones not downloaded yet. Explore lists the day
-        // one of each; its page leads to the night one.
+        // one of each; its page leads to the night one. The pair has one
+        // heart, so both show it.
         for remote in dayNightEntries where seen.insert(remote.id).inserted {
-            out.append(WallpaperItem(local: nil, remote: remote, liked: liked.contains(remote.id)))
+            out.append(WallpaperItem(
+                local: nil, remote: remote, liked: liked.contains(HostedDayNight.heartID(for: remote.id))
+            ))
         }
         for remote in catalog where !seen.contains(remote.id) {
             out.append(WallpaperItem(
@@ -2947,15 +2951,18 @@ final class AppStore: ObservableObject {
 
     func toggleLike(_ item: WallpaperItem) {
         objectWillChange.send()
-        if likedIDs.contains(item.id) {
-            likedIDs.remove(item.id)
-            SyncController.shared.noteDeleted(.like, [item.id])
+        // A day and night pair has one heart, on its card and on both of its
+        // pages.
+        let id = HostedDayNight.heartID(for: item.id)
+        if likedIDs.contains(id) {
+            likedIDs.remove(id)
+            SyncController.shared.noteDeleted(.like, [id])
         } else {
-            likedIDs.insert(item.id)
+            likedIDs.insert(id)
         }
         defaults.set(Array(likedIDs), forKey: "likedIDs")
         invalidateItemCache()
-        noteHearts([item.id])
+        noteHearts([id])
     }
 
     /// Hearts from the person's other Macs (cloud sync).

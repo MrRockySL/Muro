@@ -450,14 +450,15 @@ Muro's own server on Cloudflare Workers:
   after you do. The first time 6.3 opens, the hearts you gave before are sent
   once, so they count too.
 
-Only Muro's own wallpapers are sent: catalog live wallpapers and their colours,
-static wallpapers and Muro's own interactive wallpapers. The identifiers of
-your own videos, your own interactive wallpapers and Apple's wallpapers are
-never sent. The server stores one heart per identifier and wallpaper, with the
-time it arrived, and keeps no IP address. Every five minutes it writes the
-counts to `cdn.murowallpaper.com/likes.json`, which lists only wallpapers in
-Muro's own lists, and that file is what every Muro reads. Hearts that could not
-be sent yet wait in Muro's preferences until the server takes them.
+Only Muro's own wallpapers are sent: catalog live wallpapers, their colours and
+their day and night pairs, static wallpapers and Muro's own interactive
+wallpapers. The identifiers of your own videos, your own interactive wallpapers
+and Apple's wallpapers are never sent. The server stores one heart per
+identifier and wallpaper, with the time it arrived, and keeps no IP address.
+Every five minutes it writes the counts to `cdn.murowallpaper.com/likes.json`,
+which lists only wallpapers in Muro's own lists, and that file is what every
+Muro reads. Hearts that could not be sent yet wait in Muro's preferences until
+the server takes them.
 
 To stop sending hearts, run
 `defaults write com.mrrockysl.muro sendHearts -bool false`. The numbers still
