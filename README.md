@@ -43,6 +43,7 @@ wallpaper and every feature is unlocked.
 ## Features
 
 - 🌙 **Live video wallpapers.** Looping, seamless, on every display at once.
+- 🎵 **Match the Song.** Play a song in Apple Music, Spotify or YouTube Music, and Muro turns it into a live wallpaper with its colors, cover and words. Pick from 15 looks, and give the desktop, the lock screen and the screen saver a look each. Off until you turn it on in Settings. Requires macOS 15 or newer. More on that below.
 - 🪄 **Interactive wallpapers.** A new kind of wallpaper that follows your pointer and moves with your Mac's sound. New ones arrive in Explore without an update, and you can import your own. Desktop only, and they use more CPU and RAM than a live wallpaper.
 - 🔒 **Lock screen live wallpapers.** Play a wallpaper on your lock screen too, not just the desktop. Set it to the desktop, the lock screen, or both, on every display. Set the lock screen only, and the desktop keeps your own picture. Requires macOS 26 or newer.
 - 🖥️ **Screen saver.** Muro can be your screen saver as well, playing video rather than a still picture, and you set how long your Mac waits before it starts. Requires macOS 26 or newer.
@@ -55,19 +56,21 @@ wallpaper and every feature is unlocked.
 - 🔄 **New wallpapers arrive on their own.** The library updates without updating the app. More on that below.
 - ❤️ **Most Loved.** Every live wallpaper shows how many hearts it has from everyone. Home has a Most Loved row, and any section in Explore can be sorted by Most Loved. Only a random ID is sent with your hearts.
 - 🎨 **Live wallpapers in more colors.** 10 live wallpapers come in 3 more colors. Pick one on the live wallpaper's page, a different one for each place and display if you like, and find them all in Explore's Colors section.
-- 🏞️ **Static wallpapers.** Still pictures for your desktop, lock screen and screen saver, in Explore's Static section. Nothing plays, so they use almost no CPU, and they work in playlists and automations too.
+- 🌅 **Day and night versions.** Some live wallpapers have a day and a night version of the same scene, and Muro changes between them by itself, at the times you choose.
+- 🏞️ **Static wallpapers.** Still pictures for your desktop, lock screen and screen saver. Pick one in Explore's Static section, or add your own. Nothing plays, so they use almost no CPU, and they work in playlists and automations too.
 - 📃 **Playlists.** Rotate through a set on the clock, shuffled or in order: every hour means right on the hour, every 30 minutes means :00 and :30. The desktop, the lock screen and the screen saver can each play their own.
 - ⏱️ **Automations.** Give every wallpaper its own time. Ten seconds each, or a full day schedule where each wallpaper has its own hours.
 - ⏸️ **Pause after a set time.** Let a wallpaper play for a while after it changes or after you unlock, then hold still. Set it in seconds, minutes or hours, for everything or for one wallpaper, and turn on Replay on Clear Desktop to get that time again whenever your desktop is clear.
 - 🗑️ **Delete what you do not want.** Remove wallpapers one at a time or several at once, imported videos included.
-- 📥 **Import your own.** Drop in any video and it gets transcoded once to HEVC and added to your library. Screen savers too: add `.saver` files like XScreenSaver and set them from Muro. And interactive wallpapers: an HTML page, or a folder with one.
+- 📥 **Import your own.** Drop in any video and it gets transcoded once to HEVC and added to your library. Pictures too: JPEG, PNG, HEIC, TIFF or WebP. Screen savers: add `.saver` files like XScreenSaver and set them from Muro. And interactive wallpapers: an HTML page, or a folder with one.
+- 🗂️ **Filter and sort your Library.** Show one kind at a time, like Day and Night, Static or Imported, and sort by newest, name or size. The videos, pictures and interactive wallpapers you add carry an Imported tag.
 - 🔊 **Sound for your own videos.** Turn on Live Wallpaper Sound in Settings, and videos you add from then on play with their sound. The one you set last is the one you hear.
 - 🎛️ **Menu bar controls.** Play, pause, skip and switch live wallpapers without opening the app. Every display has a page of its own with its own sound button, and your ten most recent live wallpapers are a swipe away.
 - 🔗 **Links from other apps.** A Shortcut, a script or another app can switch to a live wallpaper in your Library, pause it or resume it with a `muro://` link. More on that below.
-- ☁️ **Sync with Your Cloud.** Your Library, liked live wallpapers, playlists, automations, your own videos and settings like Appearance and Language follow you to all your Macs, through a folder in iCloud Drive, Google Drive, OneDrive, Dropbox or any cloud you use. Off until you turn it on in Settings. More on that below.
+- ☁️ **Sync with Your Cloud.** Your Library, liked live wallpapers, playlists, automations, your own videos and pictures, and settings like Appearance and Language follow you to all your Macs, through a folder in iCloud Drive, Google Drive, OneDrive, Dropbox or any cloud you use. Off until you turn it on in Settings. More on that below.
 - 🌐 **Eleven languages.** English, Simplified and Traditional Chinese, Japanese, Korean, Spanish, French, German, Italian, Brazilian Portuguese and Russian. Muro follows your Mac's language, or you can pick another in Settings or the menu bar.
 - 🌗 **Light, Dark or System.** Muro matches macOS in Light or Dark, with Liquid Glass on macOS 26, or follows your Mac with System.
-- ✨ **Tells you when there is a new Muro.** What's New shows what changed in the release and downloads it for you.
+- ⬇️ **Updates itself.** When a new Muro is out, press Update, and Muro installs it and opens again by itself. What's New then shows you what changed.
 - 💾 **Space control.** See what each wallpaper costs on disk, remove downloads you're done with, or keep them all on another drive.
 - 🆓 **Free and source available.** Anyone can use it and read the code.
 
@@ -125,7 +128,7 @@ language and a short film. Then open Explore, pick a wallpaper, hit Apply. Done.
 
 ## Set it and forget it
 
-Muro can change your wallpaper for you, two different ways.
+Muro can change your wallpaper for you, three different ways.
 
 **On a timer.** Pick a set of wallpapers, give each one a length, and Muro
 cycles through them. Ten seconds each, or an hour each, whatever suits. Every
@@ -135,6 +138,11 @@ change is a crossfade, never a black flash.
 the morning, something else after dark. The day is drawn as a 24 hour timeline
 you drag, so you can see the whole thing at a glance rather than typing times
 into boxes.
+
+**By day and night.** Some live wallpapers come in two versions of the same
+scene, one for the day and one for the night. Find them in Explore under **Day
+and Night**. Muro changes between them by itself, on the desktop, the lock screen
+and the screen saver. You choose the two times in Settings.
 
 The desktop, the lock screen and the screen saver can each play their own
 playlist or automation. Start or stop them from the Library or the menu bar,
@@ -202,6 +210,33 @@ screen as well.
 
 ---
 
+## Your live wallpaper follows the song
+
+Turn on **Match the Song** in Settings, play a song, and Muro turns it into a
+live wallpaper with its colors, its cover and its words.
+
+**15 looks.** A spinning record, a shiny CD, a turntable, a glowing moon made
+from the cover, rows of the covers you played lately, and more. With Lyrics and
+Verse, the song's real words light up word by word as they are sung, even on
+your lock screen. The desktop, the lock screen and the screen saver each have
+their own switch and their own look.
+
+**What it follows.** Apple Music, Spotify and YouTube Music. Turn on **Browsers**
+too, and it follows songs on YouTube and other websites. A video that is not a
+song changes nothing.
+
+When you turn it off or quit your music app, what you had before comes back.
+
+To find a song's cover and words, Muro looks it up online by its title and
+artist. No account and no ID goes with that. With Browsers on, the titles of
+videos are looked up too, to find out which ones are songs. Everything Match the
+Song reads and sends is listed in [SECURITY.md](SECURITY.md#match-the-song).
+
+It needs macOS 15 or newer, and macOS 26 or newer on the lock screen and the
+screen saver.
+
+---
+
 ## Wallpapers that react to you
 
 A live wallpaper is a video. An interactive wallpaper is a small page that draws
@@ -249,7 +284,8 @@ the apply card, and set it. The desktop keeps the picture you already have, and
 the lock screen plays the live wallpaper.
 
 You can change that picture in System Settings or Finder any time, and the lock
-screen stays live.
+screen stays live. Or add the picture to your Library and set it from Muro, like
+any other wallpaper.
 
 Good to know: this is for a display where Muro plays no live wallpaper on the
 desktop. If Muro also plays there, a picture you set in System Settings takes
@@ -302,24 +338,28 @@ pick a folder in iCloud Drive, Google Drive, OneDrive, Dropbox or any other clou
 you use. Every Mac that picks the same folder gets the same Library, liked live
 wallpapers, playlists, automations, and settings like Appearance and Language.
 
-Your own videos and interactive wallpapers go into that folder too, so they
-reach your other Macs. Nothing from Explore does: each Mac downloads that from
-Muro itself, and can keep all your live wallpapers or only the ones it plays.
+Your own videos, pictures and interactive wallpapers go into that folder too, so
+they reach your other Macs. Nothing from Explore does: each Mac downloads that
+from Muro itself, and can keep all your live wallpapers or only the ones it
+plays.
 
 Each Mac keeps its own desktop, lock screen and screen saver. Muro sends nothing
 over the network for this. Your cloud app carries the files.
 
 ---
 
-## Muro tells you when there is a new version
+## Muro updates itself
 
-When a new Muro is released, the What's New button in the top bar picks it up on
-its own. You get a dot on the button and a small note saying an update is
-available.
+When a new Muro is out, a card shows up at the top of Home, in the menu bar and
+in Settings, with a blue dot on the menu bar icon. Press **Update**, and Muro
+downloads the new version, installs it and opens again by itself. Nothing
+downloads until you press it.
 
-Open it and you see what actually changed in that release, read straight from
-the release itself, with a button that downloads the new version for you. The
-notes for the version you are already running sit underneath.
+After an update, What's New opens once and shows you what changed. Want to know
+the moment a new version is out? Turn on **Update Notifications** in Settings.
+
+Coming from 6.3 or older? Download this one by hand, one last time. From 6.4 on,
+Muro does it for you.
 
 ---
 
