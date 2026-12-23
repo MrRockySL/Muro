@@ -613,7 +613,7 @@ private struct WNVinylLook: View {
             WNPicture(name: "cover")
                 .frame(width: 79.8, height: 79.8)
                 .clipShape(Circle())
-                .rotationEffect(.degrees(turned ? -170 : 0))
+                .rotationEffect(.degrees(turned ? 170 : 0))
                 .at(306 - 39.9, 168.3 - 39.9)
             Circle()
                 .fill(Color(hex: 0x141414))

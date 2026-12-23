@@ -323,6 +323,8 @@ struct WhatsNewView: View {
     /// put away. The scene stops with it rather than playing to nobody.
     @ObservedObject private var gallery = GalleryVisibility.shared
     @ObservedObject private var updates = UpdateCenter.shared
+    /// Whether any of the window can be seen, for its scenes to move.
+    @State private var isSeen = true
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
@@ -351,6 +353,16 @@ struct WhatsNewView: View {
         }
         .onChange(of: gallery.isHidden) { _, hidden in
             if hidden { player.stop() } else { player.play() }
+        }
+        // Opened by itself after an update, it can stay open behind other
+        // windows. Its scenes stop there, as the Looks panel does, and the
+        // one showing starts again once any of the window is seen.
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didChangeOcclusionStateNotification)) { note in
+            guard let window = note.object as? NSWindow, window.sheetParent?.title == MuroWindow.gallery else { return }
+            let seen = window.isVisible && window.occlusionState.contains(.visible)
+            guard seen != isSeen else { return }
+            isSeen = seen
+            if seen, !gallery.isHidden { player.play() } else { player.stop() }
         }
     }
 
