@@ -41,7 +41,7 @@ struct AppleNoticeCard: View {
                 .contentShape(Rectangle())
                 .onTapGesture {}
             card
-                .scaleEffect(appeared ? 1 : 0.95)
+                .scaleEffect(appeared || Appearance.shared.reducesMotion ? 1 : 0.95)
                 .opacity(appeared ? 1 : 0)
         }
         .onAppear {

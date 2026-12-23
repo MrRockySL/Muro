@@ -509,7 +509,7 @@ struct MenuBarView: View {
         }
         .buttonStyle(.plain)
         .padding(.horizontal, 4)
-        .transition(.scale(scale: 0.82).combined(with: .opacity))
+        .transition(.muroMoving(.scale(scale: 0.82).combined(with: .opacity)))
     }
 
     // MARK: - Playlists & Automations
@@ -784,7 +784,7 @@ final class RowScroller: ObservableObject {
         }
         let clip = scrollView.contentView
         let target = NSPoint(x: min(max(x, 0), maximum), y: clip.bounds.origin.y)
-        if animated {
+        if animated, !Appearance.shared.reducesMotion {
             NSAnimationContext.runAnimationGroup { context in
                 context.duration = 0.3
                 context.allowsImplicitAnimation = true

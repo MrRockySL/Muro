@@ -279,7 +279,7 @@ struct TopBar: View {
         }
         .padding(5)
         .modifier(NavTrack())
-        .animation(.easeOut(duration: 0.22), value: store.tab)
+        .animation(Appearance.shared.reducesMotion ? nil : .easeOut(duration: 0.22), value: store.tab)
     }
 
     /// Search, What's New, import and settings.
@@ -1303,9 +1303,11 @@ struct WallpaperCard: View {
     /// control lands before the card has finished settling under it.
     private static let controlPop = Animation.spring(response: 0.22, dampingFraction: 0.72)
 
-    private static let popIn: AnyTransition = .scale(scale: 0.82)
-        .combined(with: .opacity)
-        .combined(with: .offset(y: 4))
+    private static var popIn: AnyTransition {
+        .muroMoving(.scale(scale: 0.82)
+            .combined(with: .opacity)
+            .combined(with: .offset(y: 4)))
+    }
 
     private var isSelected: Bool { selection?.wrappedValue.contains(item.id) ?? false }
     private var selecting: Bool { selection != nil }

@@ -827,7 +827,10 @@ struct ChooseDisplayPopover: View {
     }
     /// One animation for the whole popover, so the tab pill, the crossfade and
     /// a card turning green all move together instead of at three speeds.
-    static let ease = Animation.spring(response: 0.34, dampingFraction: 0.86)
+    /// None with Reduce Motion: they all change at once.
+    static var ease: Animation? {
+        Appearance.shared.reducesMotion ? nil : .spring(response: 0.34, dampingFraction: 0.86)
+    }
 
     @EnvironmentObject var store: AppStore
     /// The wallpaper the panel opened for.
