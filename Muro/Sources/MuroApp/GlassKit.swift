@@ -209,8 +209,25 @@ struct NotificationDot: View {
             .overlay(Circle().strokeBorder(Color.black.opacity(0.55), lineWidth: size * 0.16))
             .background { glow }
             .scaleEffect(breathing ? 1.06 : 1)
-            .animation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true), value: breathing)
-            .onAppear { breathing = true }
+            .animation(breathing ? .easeInOut(duration: 1.6).repeatForever(autoreverses: true) : .linear(duration: 0), value: breathing)
+            // Only while the gallery can be seen. The dot waits there until the
+            // update is installed, and its breath draws the whole window again
+            // on every display refresh, closed or covered too. It is stopped
+            // with an animation of no length, because one that repeats forever
+            // keeps going when it is only replaced by none.
+            //
+            // Asked when the dot appears as well: an update found while the
+            // gallery is already hidden adds it with no change to hear about.
+            .onAppear { breathing = isSeen(mainWindow) }
+            .onReceive(NotificationCenter.default.publisher(for: NSWindow.didChangeOcclusionStateNotification)) { note in
+                guard let window = note.object as? NSWindow, window.title == MuroWindow.gallery else { return }
+                breathing = isSeen(window)
+            }
+    }
+
+    private func isSeen(_ window: NSWindow?) -> Bool {
+        guard let window else { return false }
+        return window.isVisible && window.occlusionState.contains(.visible)
     }
 
     /// The same glow the dot always had, as its own layer instead of a
