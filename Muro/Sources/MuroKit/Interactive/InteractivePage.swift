@@ -58,6 +58,13 @@ public final class InteractivePage: NSObject, WKNavigationDelegate, WKUIDelegate
         configuration.websiteDataStore = .nonPersistent()
         configuration.suppressesIncrementalRendering = true
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
+        // A page may use the files beside it: its data, its modules, and its
+        // pictures in a canvas or WebGL. WebKit takes every file for a site of
+        // its own and refuses all of these. What the page can read stays its
+        // own folder, which is all `load` gives it.
+        if configuration.preferences.responds(to: Selector(("_setAllowFileAccessFromFileURLs:"))) {
+            configuration.preferences.setValue(true, forKey: "allowFileAccessFromFileURLs")
+        }
         configuration.userContentController.addUserScript(WKUserScript(
             source: InteractiveBridge.script, injectionTime: .atDocumentStart, forMainFrameOnly: true
         ))
