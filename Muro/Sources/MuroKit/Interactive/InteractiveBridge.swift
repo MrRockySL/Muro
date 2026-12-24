@@ -27,7 +27,8 @@ import Foundation
 /// also given to it as the ordinary `mousemove`, `mousedown`, `mouseup` and
 /// `click` events, at the place the pointer is. A page written for Wallpaper
 /// Engine or Lively gets its sound through the listener it already has
-/// (`wallpaperRegisterAudioListener`, `livelyAudioListener`).
+/// (`wallpaperRegisterAudioListener`, `livelyAudioListener`), and one for
+/// Wallpaper Engine its settings and its pauses (`wallpaperPropertyListener`).
 ///
 /// While Muro has the page paused, `requestAnimationFrame` holds its callbacks
 /// instead of running them, CSS animations stop and videos pause, so a page
@@ -106,6 +107,16 @@ public enum InteractiveBridge {
           if (engineListener) { try { engineListener(both); } catch (e) {} }
           if (lively) { try { lively(both); } catch (e) {} }
         }
+      };
+
+      var tellEngine = function (name, value) {
+        var listener = window.wallpaperPropertyListener;
+        if (!listener || typeof listener[name] !== 'function') return;
+        try { listener[name](value); } catch (e) {}
+      };
+      muro.__settings = function (settings, common) {
+        tellEngine('applyGeneralProperties', common);
+        tellEngine('applyUserProperties', settings);
       };
 
       // The pointer, as Muro's own event and as the events a browser gives.
@@ -197,6 +208,7 @@ public enum InteractiveBridge {
           }
           stopped = [];
         }
+        tellEngine('setPaused', paused);
         send(paused ? 'pause' : 'resume', {});
       };
     })();
