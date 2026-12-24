@@ -193,6 +193,8 @@ public final class InteractiveWindowController {
         observers.append(distributed.addObserver(
             forName: Notification.Name("com.apple.screenIsUnlocked"), object: nil, queue: .main
         ) { [weak self] _ in self?.release("screen-lock") })
+        // After the observers, so an unlock from here on is never missed.
+        if ScreenLock.isLocked { hold("screen-lock") }
     }
 
     private func occlusionChanged() {

@@ -543,6 +543,8 @@ public final class WallpaperWindowController {
             self?.release("screen-lock")
             self?.armSettleTimer()
         })
+        // After the observers, so an unlock from here on is never missed.
+        if ScreenLock.isLocked { hold("screen-lock") }
     }
 
     // MARK: - Match the Song's words
