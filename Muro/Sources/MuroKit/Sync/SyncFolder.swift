@@ -60,9 +60,9 @@ public enum SyncFolder {
     /// `library` is Muro's own folder, which the sync folder may not be in,
     /// and the other way round: Muro clears files out of its own folder. The
     /// same goes for the Download Folder, which `Masters` links to when the
-    /// person has moved it: `LibraryWriter.sweepOrphans` deletes whatever in
-    /// it no wallpaper refers to, and a Muro Sync folder inside it would go
-    /// with the next sweep, from the cloud and every Mac.
+    /// person has moved it: `LibraryWriter.sweepOrphans` in an older Muro
+    /// deletes whatever in it no wallpaper refers to, and a Muro Sync folder
+    /// inside it would go with the next sweep, from the cloud and every Mac.
     public static func prepare(picked: URL, library: URL) throws -> URL {
         let manager = FileManager.default
         guard isFolder(picked) else { throw FolderError.notAFolder }

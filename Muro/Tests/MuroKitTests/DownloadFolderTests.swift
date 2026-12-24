@@ -257,6 +257,31 @@ final class DownloadFolderTests: XCTestCase {
         XCTAssertEqual(names(in: folder), ["a.mov"])
     }
 
+    /// Two Macs can keep their wallpapers in the same place, a shared drive or
+    /// a cloud folder, and each has a library.json of its own. Clear on one
+    /// swept the other's videos as leftovers, its own imports included.
+    func testClearKeepsTheVideosOfAnotherLibrary() throws {
+        let other = base.appendingPathComponent("Other Library", isDirectory: true)
+        let shared = try place("Shared")
+        for (library, id) in [(root!, "import-a"), (other, "import-b")] {
+            try addVideos(["\(id).mov"], to: DownloadFolder.mastersURL(root: library))
+            var manifest = LibraryManifest()
+            manifest.wallpapers = [WallpaperEntry(
+                id: id, title: id, category: "Imported", file: "Masters/\(id).mov",
+                thumbnail: "Thumbnails/\(id).jpg", width: 3840, height: 2160, fps: 60,
+                duration: 10, sizeBytes: 100
+            )]
+            try manifest.save(root: library)
+            try DownloadFolder.move(root: library, into: shared)
+        }
+        let folder = shared.appendingPathComponent(DownloadFolder.folderName, isDirectory: true)
+
+        // No grace, so both videos are old enough to be swept.
+        try LibraryWriter.sweepOrphans(root: other, grace: -60)
+
+        XCTAssertEqual(names(in: folder), ["import-a.mov", "import-b.mov"])
+    }
+
     func testPlaceNames() {
         XCTAssertEqual(DownloadFolder.placeName(URL(fileURLWithPath: "/Volumes/ALL/Muro Wallpapers")), "ALL")
         XCTAssertEqual(DownloadFolder.placeName(URL(fileURLWithPath: "/Users/someone/Movies/Muro Wallpapers")), "Movies")

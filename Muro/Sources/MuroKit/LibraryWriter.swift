@@ -108,6 +108,13 @@ public enum LibraryWriter {
     /// so anything touched within `grace` is spared and only files old enough
     /// to have outlived any plausible transcode are swept.
     ///
+    /// The videos are swept only in the library's own `Masters`. A Download
+    /// Folder the person chose can be one another Mac keeps its videos in
+    /// too, on a shared drive or in a cloud folder. This library.json does not
+    /// list those, so they look just like leftovers, and Clear deleted them,
+    /// the other Mac's own imports included. Nothing there tells the two
+    /// apart, so a real leftover stays as well.
+    ///
     /// Runs inside `update` so it reads the manifest under the same lock every
     /// other writer takes, and cannot race a row being appended.
     @discardableResult
@@ -126,7 +133,8 @@ public enum LibraryWriter {
         _ = try update(root: root) { manifest in
             let referenced = Set(manifest.wallpapers.flatMap(\.relativeFiles))
             let cutoff = Date().addingTimeInterval(-grace)
-            for folder in ["Masters", "Thumbnails", "Previews"] {
+            let ownMasters = DownloadFolder.location(root: root) == .builtIn
+            for folder in (ownMasters ? ["Masters"] : []) + ["Thumbnails", "Previews"] {
                 let directory = root.appendingPathComponent(folder, isDirectory: true)
                 guard let names = try? manager.contentsOfDirectory(atPath: directory.path)
                 else { continue }

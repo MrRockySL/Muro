@@ -14,11 +14,10 @@ import Foundation
 /// thumbnails and previews stay in the library on this Mac, so a drive that is
 /// not connected costs its wallpapers until it is back, never the settings.
 ///
-/// A folder Muro did not make is never used. `LibraryWriter.sweepOrphans`
-/// deletes files in `Masters` that no wallpaper refers to, so a link to a
-/// folder holding anything else would delete that person's files. Muro's own
-/// folder carries a hidden marker, and a "Muro Wallpapers" folder without one
-/// is refused unless it is empty.
+/// A folder Muro did not make is never used: the next move takes every file
+/// in it along. Muro's own folder carries a hidden marker, and a "Muro
+/// Wallpapers" folder without one is refused unless it is empty. A marked one
+/// may be another Mac's, so `LibraryWriter.sweepOrphans` deletes nothing in it.
 public enum DownloadFolder {
     public static let folderName = "Muro Wallpapers"
     static let markerName = ".muro-wallpapers"
