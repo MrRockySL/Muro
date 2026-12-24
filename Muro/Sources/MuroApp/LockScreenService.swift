@@ -128,6 +128,8 @@ final class LockScreenService {
 
     private struct ExtensionPrefs: Codable {
         let alwaysPauseDesktop: Bool
+        let autoPauseLowPower: Bool
+        let autoPauseBattery: Bool
     }
 
     private struct StoreSnapshot: Sendable {
@@ -925,7 +927,7 @@ final class LockScreenService {
                     id: storeID, entry: entry, videoURL: videoURL,
                     thumbnailURL: thumbnailURL, link: linkFiles
                 )
-                try Self.writePreferences()
+                try Self.writePreferences(EngineConfig.load(root: root))
                 try await Self.registerExtension(at: extensionURL)
 
                 // WallpaperAgent restarts asynchronously and rewrites the store
@@ -1596,12 +1598,24 @@ final class LockScreenService {
         )
     }
 
-    private static func writePreferences() throws {
+    /// Tells the extension the two battery savers, which freeze the lock
+    /// screen as they freeze the desktop. Nothing is created for somebody who
+    /// has never used the lock screen.
+    static func publishPowerSettings(_ config: EngineConfig) {
+        guard FileManager.default.fileExists(atPath: extensionDocumentsURL.path) else { return }
+        try? writePreferences(config)
+    }
+
+    private static func writePreferences(_ config: EngineConfig) throws {
         try FileManager.default.createDirectory(
             at: extensionDocumentsURL,
             withIntermediateDirectories: true
         )
-        let data = try JSONEncoder().encode(ExtensionPrefs(alwaysPauseDesktop: true))
+        let data = try JSONEncoder().encode(ExtensionPrefs(
+            alwaysPauseDesktop: true,
+            autoPauseLowPower: config.autoPauseLowPower ?? false,
+            autoPauseBattery: config.autoPauseBattery ?? false
+        ))
         try data.write(
             to: extensionDocumentsURL.appendingPathComponent("muro-prefs.json"),
             options: .atomic

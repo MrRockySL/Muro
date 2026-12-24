@@ -3,8 +3,9 @@ import IOKit.ps
 
 /// Watches the two power conditions the engine can pause on: system Low
 /// Power Mode, and a low battery while unplugged. Purely observational —
-/// EngineController decides what to do with the state.
-public final class PowerMonitor {
+/// EngineController decides what to do with the state. Unchecked, because its
+/// state is only touched on the main queue.
+public final class PowerMonitor: @unchecked Sendable {
     public private(set) var isLowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
     public private(set) var isLowBattery = false
     /// Fired on the main queue whenever either flag flips.

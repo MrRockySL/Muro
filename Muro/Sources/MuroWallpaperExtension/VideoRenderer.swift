@@ -244,6 +244,19 @@ final class VideoRenderer: @unchecked Sendable {
         }
     }
 
+    /// Stops the video and leaves its frame on screen. One that has not played
+    /// yet is moved onto its first frame, or it would have nothing to show.
+    /// See `showFirstFrame`.
+    func freeze() {
+        pause()
+        queue.async { [weak self] in
+            guard let self, isRunning, firstFrameTime.isValid,
+                  CMTimebaseGetTime(timebase) < firstFrameTime
+            else { return }
+            CMTimebaseSetTime(timebase, time: firstFrameTime)
+        }
+    }
+
     /// Hidden while the desktop is showing its own still. Not the same as
     /// pausing: a paused layer still draws its last frame, which is the wrong
     /// wallpaper, or nothing at all when the first frame never composited.
