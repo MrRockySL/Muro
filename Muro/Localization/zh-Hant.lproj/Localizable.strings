@@ -303,6 +303,13 @@
 "NO SOUND" = "無聲音";
 "Previous display" = "上一個顯示器";
 "Next display" = "下一個顯示器";
+"Reapply the wallpaper" = "重新套用背景圖片";
+"Previous wallpaper" = "上一張背景圖片";
+"Next wallpaper" = "下一張背景圖片";
+"Play the wallpaper" = "播放背景圖片";
+"Pause the wallpaper" = "暫停背景圖片";
+"Previous recent wallpapers" = "上一組最近使用的背景圖片";
+"Next recent wallpapers" = "下一組最近使用的背景圖片";
 "PAUSED" = "已暫停";
 "%@ DISPLAYS#other" = "%@ 台顯示器";
 "RECENTS" = "最近使用";

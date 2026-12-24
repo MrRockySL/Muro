@@ -321,6 +321,13 @@
 "NO SOUND" = "SEM SOM";
 "Previous display" = "Tela anterior";
 "Next display" = "Próxima tela";
+"Reapply the wallpaper" = "Reaplicar a imagem de fundo";
+"Previous wallpaper" = "Imagem de fundo anterior";
+"Next wallpaper" = "Próxima imagem de fundo";
+"Play the wallpaper" = "Reproduzir a imagem de fundo";
+"Pause the wallpaper" = "Pausar a imagem de fundo";
+"Previous recent wallpapers" = "Imagens de fundo recentes anteriores";
+"Next recent wallpapers" = "Próximas imagens de fundo recentes";
 "PAUSED" = "EM PAUSA";
 "%@ DISPLAYS#one" = "%@ TELA";
 "%@ DISPLAYS#other" = "%@ TELAS";

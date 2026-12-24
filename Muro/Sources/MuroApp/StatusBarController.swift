@@ -236,6 +236,8 @@ final class StatusBarController: NSObject {
         if show, statusItem == nil {
             let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
             item.button?.image = MuroGlyph.menuBarImage()
+            // The icon is only a picture, so VoiceOver needs the app's name.
+            item.button?.setAccessibilityLabel("Muro")
             item.button?.target = self
             item.button?.action = #selector(togglePanel)
             statusItem = item

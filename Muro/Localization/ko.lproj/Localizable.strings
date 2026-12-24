@@ -303,6 +303,13 @@
 "NO SOUND" = "사운드 없음";
 "Previous display" = "이전 디스플레이";
 "Next display" = "다음 디스플레이";
+"Reapply the wallpaper" = "배경화면 다시 적용";
+"Previous wallpaper" = "이전 배경화면";
+"Next wallpaper" = "다음 배경화면";
+"Play the wallpaper" = "배경화면 재생";
+"Pause the wallpaper" = "배경화면 일시 정지";
+"Previous recent wallpapers" = "이전 최근 배경화면";
+"Next recent wallpapers" = "다음 최근 배경화면";
 "PAUSED" = "일시 정지됨";
 "%@ DISPLAYS#other" = "디스플레이 %@대";
 "RECENTS" = "최근 항목";

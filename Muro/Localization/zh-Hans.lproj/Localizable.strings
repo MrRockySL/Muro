@@ -303,6 +303,13 @@
 "NO SOUND" = "无声音";
 "Previous display" = "上一个显示器";
 "Next display" = "下一个显示器";
+"Reapply the wallpaper" = "重新应用墙纸";
+"Previous wallpaper" = "上一个墙纸";
+"Next wallpaper" = "下一个墙纸";
+"Play the wallpaper" = "播放墙纸";
+"Pause the wallpaper" = "暂停墙纸";
+"Previous recent wallpapers" = "上一组最近使用的墙纸";
+"Next recent wallpapers" = "下一组最近使用的墙纸";
 "PAUSED" = "已暂停";
 "%@ DISPLAYS#other" = "%@ 台显示器";
 "RECENTS" = "最近使用";

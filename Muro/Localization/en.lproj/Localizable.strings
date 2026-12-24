@@ -320,6 +320,13 @@
 "NO SOUND" = "NO SOUND";
 "Previous display" = "Previous display";
 "Next display" = "Next display";
+"Reapply the wallpaper" = "Reapply the wallpaper";
+"Previous wallpaper" = "Previous wallpaper";
+"Next wallpaper" = "Next wallpaper";
+"Play the wallpaper" = "Play the wallpaper";
+"Pause the wallpaper" = "Pause the wallpaper";
+"Previous recent wallpapers" = "Previous recent wallpapers";
+"Next recent wallpapers" = "Next recent wallpapers";
 "PAUSED" = "PAUSED";
 "%@ DISPLAYS#one" = "%@ DISPLAY";
 "%@ DISPLAYS#other" = "%@ DISPLAYS";

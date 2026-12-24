@@ -320,6 +320,13 @@
 "NO SOUND" = "SANS SON";
 "Previous display" = "Écran précédent";
 "Next display" = "Écran suivant";
+"Reapply the wallpaper" = "Réappliquer le fond d’écran";
+"Previous wallpaper" = "Fond d’écran précédent";
+"Next wallpaper" = "Fond d’écran suivant";
+"Play the wallpaper" = "Lire le fond d’écran";
+"Pause the wallpaper" = "Mettre le fond d’écran en pause";
+"Previous recent wallpapers" = "Fonds d’écran récents précédents";
+"Next recent wallpapers" = "Fonds d’écran récents suivants";
 "PAUSED" = "EN PAUSE";
 "%@ DISPLAYS#one" = "%@ ÉCRAN";
 "%@ DISPLAYS#other" = "%@ ÉCRANS";

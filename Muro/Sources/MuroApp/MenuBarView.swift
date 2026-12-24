@@ -324,6 +324,7 @@ struct MenuBarView: View {
         let playing = songs.playerState == .playing
         return HStack(spacing: 10) {
             transportButton("arrow.clockwise", enabled: false) {}
+                .accessibilityLabel(L("Reapply the wallpaper"))
             transportButton("backward.end.fill", enabled: songs.canSkip) {
                 songs.control(.previous)
             }
@@ -344,18 +345,24 @@ struct MenuBarView: View {
             }
             .accessibilityLabel(L("Next song"))
             transportButton("shuffle", enabled: false) {}
+                .accessibilityLabel(L("Shuffle"))
         }
         .frame(maxWidth: .infinity)
     }
 
+    /// Named for VoiceOver. Without a name it reads the symbol's own, in the
+    /// Mac's language rather than Muro's, and in French that calls the back
+    /// button "go to the end" and the next one "back to the start".
     private var wallpaperTransport: some View {
         HStack(spacing: 10) {
             transportButton("arrow.clockwise", enabled: currentItem != nil) {
                 store.reapply()
             }
+            .accessibilityLabel(L("Reapply the wallpaper"))
             transportButton("backward.end.fill", enabled: store.activePlaylist != nil) {
                 store.advancePlaylist(forward: false)
             }
+            .accessibilityLabel(L("Previous wallpaper"))
             Button {
                 // Resting under Pause After is not a pause the person made, so
                 // play starts it moving again rather than pausing it harder.
@@ -373,15 +380,19 @@ struct MenuBarView: View {
             }
             .buttonStyle(.plain)
             .disabled(currentItem == nil)
+            .accessibilityLabel(store.isPaused || store.desktopResting ? L("Play the wallpaper") : L("Pause the wallpaper"))
             transportButton("forward.end.fill", enabled: store.activePlaylist != nil) {
                 store.advancePlaylist(forward: true)
             }
+            .accessibilityLabel(L("Next wallpaper"))
             transportButton("shuffle", enabled: store.activePlaylist != nil, active: store.activePlaylist?.shuffle == true) {
                 if var playlist = store.activePlaylist {
                     playlist.shuffle.toggle()
                     store.updatePlaylist(playlist)
                 }
             }
+            .accessibilityLabel(L("Shuffle"))
+            .accessibilityValue(store.activePlaylist?.shuffle == true ? L("On") : L("Off"))
         }
         .frame(maxWidth: .infinity)
     }
@@ -460,6 +471,11 @@ struct MenuBarView: View {
                             .onTapGesture {
                                 store.setWallpaper(item, mode: store.defaultMode(for: item))
                             }
+                            .accessibilityLabel(item.title)
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityAction {
+                                store.setWallpaper(item, mode: store.defaultMode(for: item))
+                            }
                     }
                 }
                 .background(RowScrollerProbe(scroller: recentsScroller))
@@ -468,11 +484,13 @@ struct MenuBarView: View {
             .overlay(alignment: .leading) {
                 if hoveringRecents, recentsScroller.canGoBack {
                     rowArrow("chevron.left") { pageRecents(-1) }
+                        .accessibilityLabel(L("Previous recent wallpapers"))
                 }
             }
             .overlay(alignment: .trailing) {
                 if hoveringRecents, recentsScroller.canGoForward {
                     rowArrow("chevron.right") { pageRecents(1) }
+                        .accessibilityLabel(L("Next recent wallpapers"))
                 }
             }
             .animation(.spring(response: 0.22, dampingFraction: 0.72), value: hoveringRecents)

@@ -303,6 +303,13 @@
 "NO SOUND" = "サウンドなし";
 "Previous display" = "前のディスプレイ";
 "Next display" = "次のディスプレイ";
+"Reapply the wallpaper" = "壁紙を再適用";
+"Previous wallpaper" = "前の壁紙";
+"Next wallpaper" = "次の壁紙";
+"Play the wallpaper" = "壁紙を再生";
+"Pause the wallpaper" = "壁紙を一時停止";
+"Previous recent wallpapers" = "前の最近使った壁紙";
+"Next recent wallpapers" = "次の最近使った壁紙";
 "PAUSED" = "一時停止中";
 "%@ DISPLAYS#other" = "%@ 台のディスプレイ";
 "RECENTS" = "最近の項目";

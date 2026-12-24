@@ -315,6 +315,13 @@
 "NO SOUND" = "SENZA AUDIO";
 "Previous display" = "Schermo precedente";
 "Next display" = "Schermo successivo";
+"Reapply the wallpaper" = "Applica di nuovo lo sfondo";
+"Previous wallpaper" = "Sfondo precedente";
+"Next wallpaper" = "Sfondo successivo";
+"Play the wallpaper" = "Riproduci lo sfondo";
+"Pause the wallpaper" = "Metti in pausa lo sfondo";
+"Previous recent wallpapers" = "Sfondi recenti precedenti";
+"Next recent wallpapers" = "Sfondi recenti successivi";
 "PAUSED" = "IN PAUSA";
 "%@ DISPLAYS#one" = "%@ SCHERMO";
 "%@ DISPLAYS#other" = "%@ SCHERMI";

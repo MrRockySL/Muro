@@ -313,6 +313,13 @@
 "NO SOUND" = "БЕЗ ЗВУКА";
 "Previous display" = "Предыдущий дисплей";
 "Next display" = "Следующий дисплей";
+"Reapply the wallpaper" = "Применить обои снова";
+"Previous wallpaper" = "Предыдущие обои";
+"Next wallpaper" = "Следующие обои";
+"Play the wallpaper" = "Включить обои";
+"Pause the wallpaper" = "Поставить обои на паузу";
+"Previous recent wallpapers" = "Предыдущие недавние обои";
+"Next recent wallpapers" = "Следующие недавние обои";
 "PAUSED" = "ПРИОСТАНОВЛЕНО";
 "%@ DISPLAYS#one" = "%@ ДИСПЛЕЙ";
 "%@ DISPLAYS#few" = "%@ ДИСПЛЕЯ";

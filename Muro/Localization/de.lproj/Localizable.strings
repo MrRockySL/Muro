@@ -315,6 +315,13 @@
 "NO SOUND" = "OHNE TON";
 "Previous display" = "Vorheriges Display";
 "Next display" = "Nächstes Display";
+"Reapply the wallpaper" = "Hintergrundbild erneut anwenden";
+"Previous wallpaper" = "Vorheriges Hintergrundbild";
+"Next wallpaper" = "Nächstes Hintergrundbild";
+"Play the wallpaper" = "Hintergrundbild abspielen";
+"Pause the wallpaper" = "Hintergrundbild anhalten";
+"Previous recent wallpapers" = "Vorherige zuletzt verwendete Hintergrundbilder";
+"Next recent wallpapers" = "Nächste zuletzt verwendete Hintergrundbilder";
 "PAUSED" = "ANGEHALTEN";
 "%@ DISPLAYS#one" = "%@ DISPLAY";
 "%@ DISPLAYS#other" = "%@ DISPLAYS";
