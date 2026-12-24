@@ -191,8 +191,13 @@ public enum InteractiveWallpapers {
             && directory.boolValue
     }
 
-    /// The page a folder opens with: `index.html`, or the only page in it.
+    /// The page a folder opens with: the one Wallpaper Engine's `project.json`
+    /// names, otherwise `index.html`, or the only page in it.
     public static func page(inFolder folder: URL) -> URL? {
+        if let project = WallpaperEngineProject(folder: folder) {
+            guard project.kind == .web else { return nil }
+            if let file = project.file, isPage(file) { return file }
+        }
         let manager = FileManager.default
         for name in ["index.html", "index.htm"] {
             let candidate = folder.appendingPathComponent(name)

@@ -217,6 +217,57 @@ final class InteractiveWallpapersTests: XCTestCase {
         XCTAssertNil(InteractiveWallpapers.page(inFolder: empty))
     }
 
+    // MARK: - Wallpaper Engine
+
+    private func project(_ json: String, _ files: String...) throws -> URL {
+        let folder = scratch.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try write(json, to: folder.appendingPathComponent("project.json"))
+        for file in files { try write("<html></html>", to: folder.appendingPathComponent(file)) }
+        return folder
+    }
+
+    func testAWallpaperEngineVideoIsThatVideo() throws {
+        let folder = try project(#"{"file":"Rain 4K.mp4","title":" Rain ","type":"Video"}"#, "Rain 4K.mp4", "preview.jpg")
+        let project = try XCTUnwrap(WallpaperEngineProject(folder: folder))
+        XCTAssertEqual(project.video?.lastPathComponent, "Rain 4K.mp4")
+        XCTAssertEqual(project.title, "Rain")
+        XCTAssertFalse(InteractiveWallpapers.canImport(folder), "it is a video, not a page")
+    }
+
+    func testAWallpaperEnginePageIsTheOneItNames() throws {
+        // Two pages and neither is `index`, which Muro would not guess at.
+        let folder = try project(
+            #"{"file":"main.html","title":"Clock","type":"web","general":{"properties":{},},}"#, "main.html", "about.html"
+        )
+        XCTAssertEqual(InteractiveWallpapers.page(inFolder: folder)?.lastPathComponent, "main.html")
+        let root = scratch.appendingPathComponent("Library", isDirectory: true)
+        let entry = try InteractiveWallpapers.importPage(source: folder, root: root)
+        XCTAssertEqual(entry.title, "Clock")
+        XCTAssertEqual(entry.file, "Interactive/\(entry.id)/main.html")
+        XCTAssertNil(WallpaperEngineProject(folder: folder)?.video)
+    }
+
+    func testAWallpaperEngineSceneIsNotImported() throws {
+        let folder = try project(#"{"file":"scene.json","title":"Forest","type":"scene"}"#, "scene.pkg")
+        XCTAssertEqual(WallpaperEngineProject(folder: folder)?.kind, .scene)
+        XCTAssertFalse(InteractiveWallpapers.canImport(folder))
+    }
+
+    func testAFileOutsideTheFolderIsNeverTaken() throws {
+        try write("private", to: scratch.appendingPathComponent("private.mp4"))
+        for name in ["../private.mp4", "..", "", #"..\\private.mp4"#, scratch.appendingPathComponent("private.mp4").path] {
+            let folder = try project(#"{"file":"\#(name)","type":"video"}"#)
+            XCTAssertEqual(WallpaperEngineProject(folder: folder)?.kind, .video, name)
+            XCTAssertNil(WallpaperEngineProject(folder: folder)?.video, name)
+        }
+    }
+
+    func testAnotherToolsProjectFileChangesNothing() throws {
+        let folder = try project(#"{"name":"site","type":"module"}"#, "index.html")
+        XCTAssertNil(WallpaperEngineProject(folder: folder))
+        XCTAssertEqual(InteractiveWallpapers.page(inFolder: folder)?.lastPathComponent, "index.html")
+    }
+
     // MARK: - The picture left on the desktop
 
     func testTheStillIsTheFoldersOwnOrElseTheThumbnail() throws {

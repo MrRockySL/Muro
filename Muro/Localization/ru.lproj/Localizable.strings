@@ -611,6 +611,7 @@
 "INTERACTIVE" = "ИНТЕРАКТИВНЫЕ";
 "%@ is too large. An interactive wallpaper can be up to 500 MB." = "«%@» слишком велик. Интерактивные обои могут занимать до 500 МБ.";
 "%@ has no HTML page in it." = "В «%@» нет страницы HTML.";
+"%@ is a Wallpaper Engine scene or app. Muro can import Wallpaper Engine videos and web pages." = "«%@»: это сцена или приложение Wallpaper Engine. Muro может импортировать видео и веб-страницы Wallpaper Engine.";
 "%@ interactive wallpapers added." = "Добавлено интерактивных обоев: %@.";
 "%@ static wallpapers added." = "Добавлено статичных обоев: %@.";
 "Those pictures are already in your Library." = "Эти изображения уже есть в медиатеке.";

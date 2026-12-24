@@ -608,6 +608,7 @@
 "INTERACTIVE" = "INTERATTIVO";
 "%@ is too large. An interactive wallpaper can be up to 500 MB." = "“%@” è troppo grande. Uno sfondo interattivo può occupare fino a 500 MB.";
 "%@ has no HTML page in it." = "“%@” non contiene nessuna pagina HTML.";
+"%@ is a Wallpaper Engine scene or app. Muro can import Wallpaper Engine videos and web pages." = "“%@” è una scena o un’app di Wallpaper Engine. Muro può importare i video e le pagine web di Wallpaper Engine.";
 "%@ interactive wallpapers added." = "%@ sfondi interattivi aggiunti.";
 "%@ static wallpapers added." = "%@ sfondi statici aggiunti.";
 "Those pictures are already in your Library." = "Quelle immagini sono già nella tua Libreria.";

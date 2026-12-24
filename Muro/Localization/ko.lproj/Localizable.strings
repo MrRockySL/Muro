@@ -589,6 +589,7 @@
 "INTERACTIVE" = "인터랙티브";
 "%@ is too large. An interactive wallpaper can be up to 500 MB." = "‘%@’은(는) 너무 큽니다. 인터랙티브 배경화면은 최대 500MB까지 가능합니다.";
 "%@ has no HTML page in it." = "‘%@’에 HTML 페이지가 없습니다.";
+"%@ is a Wallpaper Engine scene or app. Muro can import Wallpaper Engine videos and web pages." = "‘%@’은(는) Wallpaper Engine 장면 또는 앱입니다. Muro는 Wallpaper Engine의 비디오와 웹 페이지를 가져올 수 있습니다.";
 "%@ interactive wallpapers added." = "인터랙티브 배경화면 %@개가 추가되었습니다.";
 "%@ static wallpapers added." = "정적 배경화면 %@개가 추가되었습니다.";
 "Those pictures are already in your Library." = "해당 이미지는 이미 보관함에 있습니다.";
