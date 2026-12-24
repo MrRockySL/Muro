@@ -159,9 +159,9 @@ struct LibraryView: View {
             .padding(.bottom, 20)
         }
         .overlay(alignment: .bottom) {
-            if selecting && !selected.isEmpty { batchBar.padding(.bottom, 40) }
+            if selecting && !selectedItems.isEmpty { batchBar.padding(.bottom, 40) }
         }
-        .animation(.spring(response: 0.3, dampingFraction: 0.82), value: selected.isEmpty)
+        .animation(.spring(response: 0.3, dampingFraction: 0.82), value: selectedItems.isEmpty)
         .animation(.easeOut(duration: 0.18), value: selecting)
         // Esc is the way out of every other mode in the app, so it is the way
         // out of this one.
@@ -563,8 +563,12 @@ struct LibraryView: View {
     /// What Select All picks: what the grid shows, after Type.
     private var visibleItems: [WallpaperItem] { shown.all }
 
+    /// What the bar counts and Delete takes: the selected ones the grid shows.
+    /// One hidden by the search or the other tab is in neither, and is still
+    /// selected when it shows again.
     private var selectedItems: [WallpaperItem] {
-        visibleItems.filter { selected.contains($0.id) }
+        guard !selected.isEmpty else { return [] }
+        return visibleItems.filter { selected.contains($0.id) }
     }
 
     private func endSelecting() {
@@ -609,7 +613,7 @@ struct LibraryView: View {
     /// grid without pushing anything, the way the pill bar does in the preview.
     private var batchBar: some View {
         HStack(spacing: 14) {
-            Text(L("%@ selected", selected.count))
+            Text(L("%@ selected", selectedItems.count))
                 .font(.system(size: 12.5, weight: .semibold))
                 .foregroundStyle(Color.muroInk)
                 .lineLimit(1)
