@@ -727,11 +727,16 @@
 "Day from %@, night from %@" = "白天从 %@ 开始，夜晚从 %@ 开始";
 "Day now, night from %@" = "现在是白天，夜晚从 %@ 开始";
 "Night now, day from %@" = "现在是夜晚，白天从 %@ 开始";
+"Day in Light Mode, night in Dark Mode" = "浅色模式为白天，深色模式为夜晚";
+"Day now, night in Dark Mode" = "现在是白天，深色模式时为夜晚";
+"Night now, day in Light Mode" = "现在是夜晚，浅色模式时为白天";
 "%@ day and night live wallpapers#other" = "%@ 个日夜动态墙纸";
 "Day Starts" = "白天开始";
 "Night Starts" = "夜晚开始";
 "Day versions play from this time" = "从这个时间起播放白天版本";
 "Night versions play from this time" = "从这个时间起播放夜晚版本";
+"Follow Light and Dark Mode" = "跟随浅色和深色模式";
+"Day versions play in Light Mode, night versions in Dark Mode" = "浅色模式播放白天版本，深色模式播放夜晚版本";
 
 /* Match the Song, 2026-12-17 */
 "MUSIC" = "音乐";

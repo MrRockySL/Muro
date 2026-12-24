@@ -47,6 +47,10 @@ enum SettingsIcon {
     /// crescent moon with a star over the same horizon on a night blue, so
     /// the two rows read as a pair. Same grid and rules.
     case dayStarts, nightStarts
+    /// Follow Light and Dark Mode (2026-12-24), right above those two: one
+    /// disc, half sun and half moon, on the silver of Appearance, since it is
+    /// the Mac's own look that decides. Same grid and rules.
+    case lightAndDark
     /// Match the Song (2026-12-17): two beamed notes on a song red no other
     /// row uses. Same grid and rules.
     case music
@@ -87,6 +91,7 @@ enum SettingsIcon {
         case .sync: return Color(hex: 0x5AB4FF)
         case .dayStarts: return Color(hex: 0xFFCF33)
         case .nightStarts: return Color(hex: 0x4A7DFF)
+        case .lightAndDark: return Color(hex: 0xB9C2D0)
         case .music: return Color(hex: 0xFC3C5F)
         case .pictures: return Color(hex: 0x9B71FF)
         case .filter: return Color(hex: 0x2EC4B6)
@@ -122,6 +127,7 @@ enum SettingsIcon {
         case .sync: return Color(hex: 0xADDAFF)
         case .dayStarts: return Color(hex: 0xFFE799)
         case .nightStarts: return Color(hex: 0xA4BEFF)
+        case .lightAndDark: return Color(hex: 0xDCE1E8)
         case .music: return Color(hex: 0xFE9EAF)
         case .pictures: return Color(hex: 0xCDB8FF)
         case .filter: return Color(hex: 0x96E2DA)
@@ -236,6 +242,30 @@ enum SettingsIcon {
             stroke(moon)
             fill(sparkle(pt(14.2, 4.4), 1.9))
             stroke(horizon)
+        case .lightAndDark:
+            // A disc r 4.6 at 9.75,9.35, its left half soft like a sun and
+            // its right half solid like the dark side of Appearance's; three
+            // rays from 6.6 to 8 out on the left, and a small star at the top
+            // right.
+            func half(_ left: Bool) -> Path {
+                Path { p in
+                    p.move(to: pt(9.75, 4.75))
+                    p.addArc(center: pt(9.75, 9.35), radius: 4.6,
+                             startAngle: .degrees(-90), endAngle: .degrees(90), clockwise: left)
+                    p.closeSubpath()
+                }
+            }
+            fill(half(true), soft: true)
+            fill(half(false))
+            stroke(circle(9.75, 9.35, 4.6))
+            stroke(Path { p in
+                for degrees in [180.0, 135.0, 225.0] {
+                    let r = degrees * .pi / 180
+                    p.move(to: pt(9.75 + 6.6 * cos(r), 9.35 + 6.6 * sin(r)))
+                    p.addLine(to: pt(9.75 + 8 * cos(r), 9.35 + 8 * sin(r)))
+                }
+            })
+            fill(sparkle(pt(15.4, 3.7), 2.1))
         case .sync:
             // Three round lobes (the arcs of circles at 5.4,11.35 r3.15,
             // 9,8.4 r4.4 and 12.75,11.6 r2.9) on a flat base at 14.5, written

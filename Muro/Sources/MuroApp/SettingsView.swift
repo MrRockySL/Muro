@@ -274,28 +274,43 @@ struct SettingsView: View {
                         }
                     }
                     divider
+                    // Asked for on Discord (2026-12-24): a Mac that goes from
+                    // Light to Dark by itself already tells day from night.
+                    // The two times are not used then, so their rows go. This
+                    // one stands above them, so it never moves when they do.
+                    row(icon: .lightAndDark, title: L("Follow Light and Dark Mode"),
+                        subtitle: L("Day versions play in Light Mode, night versions in Dark Mode")) {
+                        Toggle("", isOn: Binding(
+                            get: { store.dayNightFollowsLook },
+                            set: { store.setDayNightFollowsLook($0) }
+                        ))
+                        .toggleStyle(MuroSwitchStyle()).tint(Color.muroSwitch).labelsHidden()
+                    }
                     // Day and night live wallpapers (owner, 2026-12-16): when
                     // the day ones play and when the night ones do, 6:00 AM
                     // and 6:00 PM unless changed here. Any minute can be
                     // typed; the arrows jump half an hour.
-                    row(icon: .dayStarts, title: L("Day Starts"),
-                        subtitle: L("Day versions play from this time")) {
-                        SettingsTimeStepper(
-                            minute: store.dayNightHours.dayStarts,
-                            title: L("Day Starts"),
-                            type: { store.typeDayNightHours(day: true, minute: $0) },
-                            step: { store.stepDayNightHours(day: true, up: $0) }
-                        )
-                    }
-                    divider
-                    row(icon: .nightStarts, title: L("Night Starts"),
-                        subtitle: L("Night versions play from this time")) {
-                        SettingsTimeStepper(
-                            minute: store.dayNightHours.nightStarts,
-                            title: L("Night Starts"),
-                            type: { store.typeDayNightHours(day: false, minute: $0) },
-                            step: { store.stepDayNightHours(day: false, up: $0) }
-                        )
+                    if !store.dayNightFollowsLook {
+                        divider
+                        row(icon: .dayStarts, title: L("Day Starts"),
+                            subtitle: L("Day versions play from this time")) {
+                            SettingsTimeStepper(
+                                minute: store.dayNightHours.dayStarts,
+                                title: L("Day Starts"),
+                                type: { store.typeDayNightHours(day: true, minute: $0) },
+                                step: { store.stepDayNightHours(day: true, up: $0) }
+                            )
+                        }
+                        divider
+                        row(icon: .nightStarts, title: L("Night Starts"),
+                            subtitle: L("Night versions play from this time")) {
+                            SettingsTimeStepper(
+                                minute: store.dayNightHours.nightStarts,
+                                title: L("Night Starts"),
+                                type: { store.typeDayNightHours(day: false, minute: $0) },
+                                step: { store.stepDayNightHours(day: false, up: $0) }
+                            )
+                        }
                     }
                 }
 

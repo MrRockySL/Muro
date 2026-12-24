@@ -105,6 +105,11 @@ final class HostedDayNightTests: XCTestCase {
         XCTAssertNotNil(night.publishedAt)
     }
 
+    func testLightAndDark() {
+        XCTAssertEqual(HostedDayNight.part(isDark: false), .day)
+        XCTAssertEqual(HostedDayNight.part(isDark: true), .night)
+    }
+
     func testHours() {
         let hours = HostedDayNight.Hours.standard
         XCTAssertEqual(hours.part(atMinute: 0), .night)

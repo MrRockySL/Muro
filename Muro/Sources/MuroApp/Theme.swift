@@ -153,8 +153,8 @@ final class Appearance {
     }
 
     /// macOS's own setting, readable before AppKit runs: "Dark" on Dark,
-    /// nothing on Light.
-    private static func savedSystemLook() -> AppearanceLook {
+    /// nothing on Light. On Auto too, macOS writes the one it is on now.
+    static func savedSystemLook() -> AppearanceLook {
         let domain = kCFPreferencesAnyApplication
         CFPreferencesSynchronize(domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
         let style = CFPreferencesCopyValue(

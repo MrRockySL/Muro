@@ -4934,7 +4934,8 @@ extension AppStore {
     /// lock screen and the screen saver, each exactly where it is. Called
     /// when the day or the night starts, after sleep, when the clock or the
     /// time zone changes, when the hours change in Settings, after a pair is
-    /// downloaded and at launch. Changes nothing when nothing is due.
+    /// downloaded and at launch, and when the Mac goes from Light to Dark or
+    /// back while that is what decides. Changes nothing when nothing is due.
     ///
     /// A playlist or an automation showing one switches too, at the time,
     /// not at its next step; that step then plays the one for the hour
@@ -4948,7 +4949,10 @@ extension AppStore {
         showing.formUnion(config.perDisplay.values.map(\.wallpaperID))
         for from in showing where due(from) {
             guard let to = dayNightReady(from, part: part) else { continue }
-            Task { await swapDayNightOnDesktop(from: from, to: to) }
+            Task {
+                await swapDayNightOnDesktop(from: from, to: to)
+                checkDayNight(isStill: part)
+            }
         }
         guard lockScreenAvailable else { return }
         // The lock screen and the screen saver. One staged video serves every
@@ -4963,6 +4967,7 @@ extension AppStore {
                 placeSteps = Task { [weak self] in
                     await previous?.value
                     await self?.showOtherHalf(to, behind: storeID)
+                    self?.checkDayNight(isStill: part)
                 }
             }
             // Played by a playlist or an automation: the other one is its
@@ -4977,9 +4982,16 @@ extension AppStore {
                           let item = self.item(id: to), let entry = item.local
                     else { return }
                     await self.performScheduledStep(entry: entry, mode: self.defaultMode(for: item), on: role)
+                    self.checkDayNight(isStill: part)
                 }
             }
         }
+    }
+
+    /// Asked again once one is up. The lock screen can keep a change waiting
+    /// for a minute, and the Mac can go from Light to Dark and back in less.
+    private func checkDayNight(isStill part: HostedDayNight.Part) {
+        if dayNightPartNow != part { evaluateDayNight() }
     }
 
     /// The other one of `id`'s pair for `part`, when it is downloaded and

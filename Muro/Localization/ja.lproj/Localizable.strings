@@ -727,11 +727,16 @@
 "Day from %@, night from %@" = "昼は %@ から、夜は %@ から";
 "Day now, night from %@" = "現在は昼、夜は %@ から";
 "Night now, day from %@" = "現在は夜、昼は %@ から";
+"Day in Light Mode, night in Dark Mode" = "昼はライトモード、夜はダークモード";
+"Day now, night in Dark Mode" = "現在は昼、夜はダークモードのとき";
+"Night now, day in Light Mode" = "現在は夜、昼はライトモードのとき";
 "%@ day and night live wallpapers#other" = "%@ 枚の昼と夜のライブ壁紙";
 "Day Starts" = "昼の開始";
 "Night Starts" = "夜の開始";
 "Day versions play from this time" = "この時刻から昼のバージョンを再生";
 "Night versions play from this time" = "この時刻から夜のバージョンを再生";
+"Follow Light and Dark Mode" = "ライト／ダークモードに合わせる";
+"Day versions play in Light Mode, night versions in Dark Mode" = "ライトモードでは昼、ダークモードでは夜のバージョンを再生";
 
 /* Match the Song, 2026-12-17 */
 "MUSIC" = "音楽";

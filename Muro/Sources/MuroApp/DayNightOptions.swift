@@ -169,8 +169,27 @@ extension AppStore {
         setDayNightHours(dayStarts: next.dayStarts, nightStarts: next.nightStarts)
     }
 
-    /// Day or night, now.
-    var dayNightPartNow: HostedDayNight.Part { dayNightHours.part(at: Date()) }
+    static let followsLookKey = "dayNightFollowsLightAndDark"
+
+    /// The Mac's own Light and Dark say which one plays, not the two times
+    /// (asked for on Discord, 2026-12-24). Off until turned on in Settings.
+    var dayNightFollowsLook: Bool { UserDefaults.standard.bool(forKey: Self.followsLookKey) }
+
+    /// Settings, Playback. Turns every pair showing at once, like the hours.
+    func setDayNightFollowsLook(_ on: Bool) {
+        guard on != dayNightFollowsLook else { return }
+        UserDefaults.standard.set(on, forKey: Self.followsLookKey)
+        objectWillChange.send()
+        DayNightClock.shared.reschedule()
+        evaluateDayNight()
+    }
+
+    /// Day or night, now: by the Mac's Light and Dark, or by the two times.
+    /// It is always the Mac's own look, whatever Muro itself is set to.
+    var dayNightPartNow: HostedDayNight.Part {
+        guard dayNightFollowsLook else { return dayNightHours.part(at: Date()) }
+        return HostedDayNight.part(isDark: Appearance.savedSystemLook() == .dark)
+    }
 
     /// The id of the one of this pair that this hour asks for.
     func dayNightIDNow(for id: String) -> String? {
@@ -180,12 +199,16 @@ extension AppStore {
 
     /// "Day from 6:00 AM, night from 6:00 PM", on the page.
     var dayNightHoursLine: String {
+        guard !dayNightFollowsLook else { return L("Day in Light Mode, night in Dark Mode") }
         let hours = dayNightHours
         return L("Day from %@, night from %@", clockLabel(hours.dayStarts), clockLabel(hours.nightStarts))
     }
 
     /// "Day now, night from 6:00 PM", in the Set Wallpaper panel.
     var dayNightNowLine: String {
+        guard !dayNightFollowsLook else {
+            return dayNightPartNow == .day ? L("Day now, night in Dark Mode") : L("Night now, day in Light Mode")
+        }
         let hours = dayNightHours
         return dayNightPartNow == .day
             ? L("Day now, night from %@", clockLabel(hours.nightStarts))
@@ -284,18 +307,29 @@ extension AppStore {
 
 // MARK: - The clock
 
+private extension UserDefaults {
+    /// macOS's own setting: "Dark", or nothing at all in Light Mode. It has
+    /// the setting's name because that is what is watched.
+    @objc dynamic var AppleInterfaceStyle: String? { string(forKey: "AppleInterfaceStyle") }
+}
+
 /// Wakes Muro when the day or the night starts, and whenever the time could
 /// have jumped past one: after sleep, when the clock or the time zone
 /// changes. Each time it asks the store to put up the right one of every pair
 /// showing (`AppStore.evaluateDayNight`), which changes nothing when nothing
 /// is due. One timer, set for the next change only, so it costs nothing in
 /// between.
+///
+/// With Follow Light and Dark Mode on there is no timer at all: macOS says
+/// when the Mac's look changes.
 @MainActor
 final class DayNightClock {
     static let shared = DayNightClock()
 
     private var timer: Timer?
     private var observers: [NSObjectProtocol] = []
+    private var lookWatch: NSKeyValueObservation?
+    private var lookCheck: DispatchWorkItem?
 
     func start() {
         guard observers.isEmpty else { return }
@@ -312,13 +346,44 @@ final class DayNightClock {
                 MainActor.assumeIsolated { DayNightClock.shared.fire() }
             })
         }
+        // Told at once. Without `deliverImmediately` macOS holds this back
+        // until Muro is the app in front, which it nearly never is.
+        DistributedNotificationCenter.default().addObserver(
+            self, selector: #selector(lookChanged(_:)), name: Notification.Name("AppleInterfaceThemeChangedNotification"),
+            object: nil, suspensionBehavior: .deliverImmediately
+        )
+        // And the setting itself. When a small tool changes the look and quits
+        // at once, that notification can be lost with it: 2 of 8 were, and
+        // this told of all 8 (measured 2026-12-24).
+        lookWatch = UserDefaults.standard.observe(\.AppleInterfaceStyle) { _, _ in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { DayNightClock.shared.lookChanged(nil) }
+            }
+        }
         reschedule()
+    }
+
+    /// The Mac went from Light to Dark, or back: by hand, or by itself on
+    /// Auto. Told twice for most changes, and looked at once.
+    @objc private func lookChanged(_ note: Notification?) {
+        lookCheck?.cancel()
+        let check = DispatchWorkItem {
+            MainActor.assumeIsolated {
+                guard AppStore.shared.dayNightFollowsLook else { return }
+                AppStore.shared.objectWillChange.send()
+                AppStore.shared.evaluateDayNight()
+            }
+        }
+        lookCheck = check
+        // A moment later, when macOS has surely written its setting.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: check)
     }
 
     /// Sets the one timer for the next change, after the hours change too.
     func reschedule() {
         timer?.invalidate()
         timer = nil
+        guard !AppStore.shared.dayNightFollowsLook else { return }
         guard let next = AppStore.shared.dayNightHours.nextChange(after: Date()) else { return }
         // A second late, so the hour has really turned when it fires.
         let timer = Timer(fire: next.addingTimeInterval(1), interval: 0, repeats: false) { _ in

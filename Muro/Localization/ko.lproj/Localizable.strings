@@ -727,11 +727,16 @@
 "Day from %@, night from %@" = "낮 %@부터, 밤 %@부터";
 "Day now, night from %@" = "지금은 낮, 밤은 %@부터";
 "Night now, day from %@" = "지금은 밤, 낮은 %@부터";
+"Day in Light Mode, night in Dark Mode" = "낮은 라이트 모드, 밤은 다크 모드";
+"Day now, night in Dark Mode" = "지금은 낮, 밤은 다크 모드에서";
+"Night now, day in Light Mode" = "지금은 밤, 낮은 라이트 모드에서";
 "%@ day and night live wallpapers#other" = "낮과 밤 라이브 배경화면 %@개";
 "Day Starts" = "낮 시작";
 "Night Starts" = "밤 시작";
 "Day versions play from this time" = "이 시간부터 낮 버전이 재생됩니다";
 "Night versions play from this time" = "이 시간부터 밤 버전이 재생됩니다";
+"Follow Light and Dark Mode" = "라이트 및 다크 모드에 맞추기";
+"Day versions play in Light Mode, night versions in Dark Mode" = "라이트 모드에서는 낮 버전, 다크 모드에서는 밤 버전이 재생됩니다";
 
 /* Match the Song, 2026-12-17 */
 "MUSIC" = "음악";

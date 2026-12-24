@@ -766,12 +766,17 @@
 "Day from %@, night from %@" = "Day from %@, night from %@";
 "Day now, night from %@" = "Day now, night from %@";
 "Night now, day from %@" = "Night now, day from %@";
+"Day in Light Mode, night in Dark Mode" = "Day in Light Mode, night in Dark Mode";
+"Day now, night in Dark Mode" = "Day now, night in Dark Mode";
+"Night now, day in Light Mode" = "Night now, day in Light Mode";
 "%@ day and night live wallpapers#one" = "%@ day and night live wallpaper";
 "%@ day and night live wallpapers#other" = "%@ day and night live wallpapers";
 "Day Starts" = "Day Starts";
 "Night Starts" = "Night Starts";
 "Day versions play from this time" = "Day versions play from this time";
 "Night versions play from this time" = "Night versions play from this time";
+"Follow Light and Dark Mode" = "Follow Light and Dark Mode";
+"Day versions play in Light Mode, night versions in Dark Mode" = "Day versions play in Light Mode, night versions in Dark Mode";
 
 /* Match the Song, 2026-12-17 */
 "MUSIC" = "MUSIC";

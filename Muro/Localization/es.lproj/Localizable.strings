@@ -761,12 +761,17 @@
 "Day from %@, night from %@" = "Día desde las %@, noche desde las %@";
 "Day now, night from %@" = "Ahora es de día, noche desde las %@";
 "Night now, day from %@" = "Ahora es de noche, día desde las %@";
+"Day in Light Mode, night in Dark Mode" = "Día en modo claro, noche en modo oscuro";
+"Day now, night in Dark Mode" = "Ahora es de día, noche en modo oscuro";
+"Night now, day in Light Mode" = "Ahora es de noche, día en modo claro";
 "%@ day and night live wallpapers#one" = "%@ fondo animado de día y noche";
 "%@ day and night live wallpapers#other" = "%@ fondos animados de día y noche";
 "Day Starts" = "Inicio del día";
 "Night Starts" = "Inicio de la noche";
 "Day versions play from this time" = "Desde esta hora se ven las versiones de día";
 "Night versions play from this time" = "Desde esta hora se ven las versiones de noche";
+"Follow Light and Dark Mode" = "Seguir el modo claro y oscuro";
+"Day versions play in Light Mode, night versions in Dark Mode" = "Versiones de día en modo claro y de noche en modo oscuro";
 
 /* Match the Song, 2026-12-17 */
 "MUSIC" = "MÚSICA";

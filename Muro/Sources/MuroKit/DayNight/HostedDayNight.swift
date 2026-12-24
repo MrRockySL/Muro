@@ -311,6 +311,12 @@ public enum HostedDayNight {
         return out
     }
 
+    // MARK: - Light and Dark
+
+    /// The one for the Mac's own look, when that decides and not the hours
+    /// (2026-12-24): the day one in Light, the night one in Dark.
+    public static func part(isDark: Bool) -> Part { isDark ? .night : .day }
+
     // MARK: - The hours
 
     /// When the day starts and when the night starts, as minutes after
