@@ -13,20 +13,46 @@ final class DownloadResumeTests: XCTestCase {
         PartialDownload(resumeData: Data([1]), version: version)
     }
 
+    private func rest(_ version: String?, of whole: String = "1000") -> HTTPURLResponse {
+        var headers = ["Content-Range": "bytes 600-999/\(whole)"]
+        headers["ETag"] = version
+        return answer(206, headers)
+    }
+
     func testTheRestOfTheSameFileIsTaken() {
-        XCTAssertTrue(DownloadResume.fits(answer(206, ["ETag": "\"v1\""]), after: part("\"v1\"")))
+        XCTAssertTrue(DownloadResume.fits(rest("\"v1\""), size: 1000, after: part("\"v1\"")))
     }
 
     /// Muro's server sends the rest of the new file when the old one was
     /// replaced, and the two halves would make a video that does not play.
     func testTheRestOfAnotherFileIsRefused() {
-        XCTAssertFalse(DownloadResume.fits(answer(206, ["ETag": "\"v2\""]), after: part("\"v1\"")))
-        XCTAssertFalse(DownloadResume.fits(answer(206, [:]), after: part("\"v1\"")))
+        XCTAssertFalse(DownloadResume.fits(rest("\"v2\""), size: 1000, after: part("\"v1\"")))
+        XCTAssertFalse(DownloadResume.fits(rest(nil), size: 1000, after: part("\"v1\"")))
+    }
+
+    /// The part already here was cleared from the disk, by macOS or by a
+    /// cleaning app, and the system hands over the rest as the whole file.
+    func testTheRestAloneIsRefused() {
+        XCTAssertFalse(DownloadResume.fits(rest("\"v1\""), size: 400, after: part("\"v1\"")))
+        XCTAssertFalse(DownloadResume.fits(rest("\"v1\""), size: nil, after: part("\"v1\"")))
+        XCTAssertFalse(DownloadResume.fits(rest("\"v1\"", of: "*"), size: 1000, after: part("\"v1\"")))
+        XCTAssertFalse(DownloadResume.fits(answer(206, ["ETag": "\"v1\""]), size: 1000, after: part("\"v1\"")))
     }
 
     func testAWholeFileIsTakenWhateverWasKept() {
-        XCTAssertTrue(DownloadResume.fits(answer(200, ["ETag": "\"v2\""]), after: part("\"v1\"")))
-        XCTAssertTrue(DownloadResume.fits(answer(200, [:]), after: nil))
+        XCTAssertTrue(DownloadResume.fits(answer(200, ["ETag": "\"v2\""]), size: 1000, after: part("\"v1\"")))
+        XCTAssertTrue(DownloadResume.fits(answer(200, [:]), size: 1000, after: nil))
+    }
+
+    /// Cut, the file replaced, and cut again: what is here started as the old
+    /// file, so the rest of the new one must still be refused.
+    func testMoreOfAnotherFileDoesNotMakeThePartNewer() {
+        XCTAssertEqual(DownloadResume.version(after: answer(200, ["ETag": "\"v1\""]), continuing: nil), "\"v1\"")
+        XCTAssertEqual(DownloadResume.version(after: rest("\"v2\""), continuing: part("\"v1\"")), "\"v1\"")
+        // Cut before the server answered: still the earlier part.
+        XCTAssertEqual(DownloadResume.version(after: nil, continuing: part("\"v1\"")), "\"v1\"")
+        // The server sent the whole file instead, so it is the new one.
+        XCTAssertEqual(DownloadResume.version(after: answer(200, ["ETag": "\"v2\""]), continuing: part("\"v1\"")), "\"v2\"")
     }
 
     func testTheVersionIsTheTagOrElseTheDate() {

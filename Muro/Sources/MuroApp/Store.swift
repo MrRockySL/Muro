@@ -4827,8 +4827,9 @@ private final class MasterDownload: NSObject, URLSessionDownloadDelegate, @unche
             failure = URLError(.badServerResponse)
             return
         }
+        let size = (try? manager.attributesOfItem(atPath: location.path)[.size] as? NSNumber)?.int64Value
         if let http = downloadTask.response as? HTTPURLResponse,
-           !DownloadResume.fits(http, after: part) {
+           !DownloadResume.fits(http, size: size, after: part) {
             failure = URLError(.badServerResponse)
             return
         }
@@ -4843,8 +4844,8 @@ private final class MasterDownload: NSObject, URLSessionDownloadDelegate, @unche
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         if let error {
             left = (error as? URLError)?.downloadTaskResumeData.map {
-                // Cut before the server answered: still the earlier part.
-                PartialDownload(resumeData: $0, version: DownloadResume.version(of: task.response) ?? part?.version)
+                PartialDownload(
+                    resumeData: $0, version: DownloadResume.version(after: task.response, continuing: part))
             }
             settle(.failure(error))
         } else if let failure {

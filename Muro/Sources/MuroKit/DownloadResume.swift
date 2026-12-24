@@ -38,10 +38,29 @@ public enum DownloadResume {
         return http?.value(forHTTPHeaderField: "ETag") ?? http?.value(forHTTPHeaderField: "Last-Modified")
     }
 
-    /// Whether what was received is one file from end to end. The system asks
-    /// for the rest only if the file has not changed, but Muro's server sends
-    /// the rest of the new one anyway, and the system joins the two.
-    public static func fits(_ response: HTTPURLResponse, after part: PartialDownload?) -> Bool {
-        response.statusCode != 206 || version(of: response) == part?.version
+    /// Which version of the file the part now here is from. More added to an
+    /// earlier part does not make it newer: a file that changed in between
+    /// would pass for one whole file at the next try.
+    public static func version(after response: URLResponse?, continuing part: PartialDownload?) -> String? {
+        guard let part, (response as? HTTPURLResponse)?.statusCode != 200 else { return version(of: response) }
+        return part.version
+    }
+
+    /// Whether the `size` bytes received are one file from end to end. The
+    /// system asks for the rest only if the file has not changed, but Muro's
+    /// server sends the rest of the new one anyway, and the system joins the
+    /// two. It also hands over the rest alone, as if it were the whole file,
+    /// when the part already here is gone: macOS clears temporary files after
+    /// three days, and cleaning apps do it sooner.
+    public static func fits(_ response: HTTPURLResponse, size: Int64?, after part: PartialDownload?) -> Bool {
+        guard response.statusCode == 206 else { return true }
+        return version(of: response) == part?.version && size != nil && size == wholeSize(of: response)
+    }
+
+    /// The size of the whole file, the last number in
+    /// `Content-Range: bytes 500-999/1000`.
+    static func wholeSize(of response: HTTPURLResponse) -> Int64? {
+        response.value(forHTTPHeaderField: "Content-Range")?
+            .split(separator: "/").last.flatMap { Int64($0) }
     }
 }
