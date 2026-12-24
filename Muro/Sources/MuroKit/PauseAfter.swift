@@ -47,8 +47,12 @@ public enum PauseAfter {
 /// rates nobody chooses between, with "60" also holding wallpapers that said
 /// 59 (full check, 2026-10-01). Everything that names a frame rate uses this,
 /// so the label and the filter always agree.
+///
+/// Below 24 there is no standard rate to be near: an imported video of 10 or
+/// 15 frames per second was called 24. Those say their own rate, rounded.
 public func standardFrameRate(_ fps: Double) -> Int {
     let standard = [24, 25, 30, 50, 60, 72, 90, 120, 144, 240]
     guard fps.isFinite, fps > 0 else { return 0 }
+    if fps.rounded() < 24 { return max(1, Int(fps.rounded())) }
     return standard.min { abs(Double($0) - fps) < abs(Double($1) - fps) } ?? Int(fps.rounded())
 }

@@ -90,9 +90,21 @@ final class StandardFrameRateTests: XCTestCase {
         XCTAssertEqual(standardFrameRate(120), 120)
     }
 
+    /// An imported video can be slower than any standard rate, and says so.
+    func testASlowVideoKeepsItsOwnRate() {
+        XCTAssertEqual(standardFrameRate(10), 10)
+        XCTAssertEqual(standardFrameRate(12.5), 13)
+        XCTAssertEqual(standardFrameRate(14.985), 15)
+        XCTAssertEqual(standardFrameRate(20), 20)
+        XCTAssertEqual(standardFrameRate(23), 23)
+        XCTAssertEqual(standardFrameRate(23.976), 24)
+        XCTAssertEqual(standardFrameRate(24), 24)
+    }
+
     func testNothingIsZeroUnlessItHasNoRate() {
         XCTAssertEqual(standardFrameRate(0), 0)
         XCTAssertEqual(standardFrameRate(.nan), 0)
+        XCTAssertEqual(standardFrameRate(0.2), 1)
         XCTAssertEqual(standardFrameRate(240), 240)
     }
 }
