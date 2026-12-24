@@ -471,8 +471,8 @@ counted.
 Since 6.4, live wallpapers can follow the song you are playing. **Match the
 Song** is off until you turn it on in Settings, and while it is off none of
 what follows happens. What it listens to has two switches: **Music Apps**, on,
-for Apple Music, Spotify and YouTube Music, and **Browsers**, off, for songs on
-any other website.
+for Apple Music, Spotify, YouTube Music and other music apps, and **Browsers**,
+off, for songs on any other website.
 
 - **Apple Music and Spotify.** Muro reads the notices both apps send to the
   whole Mac when a song starts, pauses or stops. When one of them is open, macOS
@@ -480,18 +480,19 @@ any other website.
   which song is playing and how far into it it is, and the buttons in Muro's
   menu bar panel play, pause and change the song. If you do not, the notices
   alone are used.
-- **YouTube Music and browsers.** Since macOS 15.4, macOS says what a browser is
-  playing only to Apple's own programs. So Muro starts macOS's own
+- **YouTube Music, other music apps and browsers.** Since macOS 15.4, macOS says
+  what an app is playing only to Apple's own programs. So Muro starts macOS's own
   `/usr/bin/perl`, which loads a small library from inside Muro
   (`Contents/Frameworks/MuroNowPlaying.dylib`, whose source is
   `Muro/NowPlaying/MuroNowPlaying.m`). Through a private macOS framework,
   MediaRemote, it reads the one Now Playing item Control Center shows as well:
   its title, artist, album, length, position and picture, and which app it comes
   from. It never reads web pages, addresses, tabs or history. It runs only while
-  Match the Song is on, one of its two switches is on and a browser is open, it
-  ends when Muro does, it asks for no permission, and it keeps nothing and uses
-  no network itself. A button you press in Muro's menu bar panel goes through it
-  too, and only while that browser is the one playing.
+  Match the Song is on, one of its two switches is on and a browser or a music
+  app is open, it ends when Muro does, it asks for no permission, and it keeps
+  nothing and uses no network itself. A button you press in Muro's menu bar panel
+  goes through it too, and only while that app is the one playing. To know which
+  apps are music apps, Muro reads the category each open app gives itself.
 - **What leaves your Mac.** To find a song and its cover, Muro asks Apple's
   public music search, `itunes.apple.com`, with the song's title and artist, and
   for a song in Spotify it asks `open.spotify.com` with the song's Spotify
@@ -500,11 +501,11 @@ any other website.
   the title, artist, album and length. No account and no identifier goes with
   any of these.
 - **Videos that are not songs.** With **Browsers** off, only what comes from
-  YouTube Music, or from another website that names an album, is looked up, and
-  every other title stays on your Mac. With **Browsers** on, Muro cannot know
-  whether a video is a song without asking, so the title and channel of a video
-  between 30 seconds and 15 minutes long go to Apple's music search when it
-  plays. The answers are kept in memory only, until Muro quits.
+  YouTube Music, from another music app, or from a website that names an album,
+  is looked up, and every other title stays on your Mac. With **Browsers** on,
+  Muro cannot know whether a video is a song without asking, so the title and
+  channel of a video between 30 seconds and 15 minutes long go to Apple's music
+  search when it plays. The answers are kept in memory only, until Muro quits.
 
 Colours, covers, words and the videos Muro makes of them are kept in
 `~/Library/Caches/Muro/Songs`, the newest ones only.

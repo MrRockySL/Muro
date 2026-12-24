@@ -303,8 +303,8 @@ struct SettingsView: View {
                 // until turned on here. Then the desktop, the lock screen and
                 // the screen saver each have their own switch and their own
                 // look. What it listens to has two (owner, 2026-12-23): the
-                // three music apps together, and the browser, which most
-                // people never use.
+                // music apps together, every one of them since 2026-12-24,
+                // and the browser, which most people never use.
                 section(L("MUSIC")) {
                     row(icon: .music, title: L("Match the Song"),
                         subtitle: SongMatching.isSupported
@@ -325,7 +325,8 @@ struct SettingsView: View {
                         }
                         divider
                             .padding(.bottom, 8)
-                        subRow(title: L("Music Apps"), subtitle: L("Apple Music, Spotify and YouTube Music")) {
+                        subRow(title: L("Music Apps"),
+                               subtitle: L("Apple Music, Spotify, YouTube Music and other music apps")) {
                             Toggle("", isOn: Binding(
                                 get: { songs.followsMusicApps },
                                 set: { songs.setFollowsMusicApps($0) }

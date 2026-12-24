@@ -6,13 +6,16 @@ import os
 /// Apple Music and Spotify, and songs on any other site with a switch of its
 /// own (owner, 2026-12-23). Only songs count, never an ordinary video.
 ///
+/// Every other music app, like BitChord, is heard the same way and is on the
+/// Music Apps switch (asked for on Discord, 2026-12-24).
+///
 /// The parts are MuroKit's: `NowPlayingHelper` hears what plays, `SongJudge`
 /// and `SongSearch` say whether it is a song and which, and `BrowserSongs`
 /// holds the rules. This one keeps the time for them and tells
 /// `SongMatching`.
 ///
 /// Nothing runs unless Match the Song is on, one of its two switches is, and
-/// a browser is open.
+/// a browser or a music app is open.
 @MainActor
 final class BrowserMusic {
     /// A browser's song started, paused, went on or moved. The second value
@@ -29,6 +32,8 @@ final class BrowserMusic {
     private var timer: Timer?
     /// The apps that open web links on this Mac.
     private var browsers: Set<String> = []
+    /// Which apps call themselves music apps, each one read once.
+    private var musicApps: [String: Bool] = [:]
     private var names: [String: String] = [:]
     private var watchers: [NSObjectProtocol] = []
     private var picture: (track: SongTrack, done: CheckedContinuation<Data?, Never>)?
@@ -78,7 +83,7 @@ final class BrowserMusic {
     // MARK: - The helper
 
     private func runHelper() {
-        guard listening, helper == nil, NSWorkspace.shared.runningApplications.contains(where: isWebApp) else { return }
+        guard listening, helper == nil, NSWorkspace.shared.runningApplications.contains(where: isHeard) else { return }
         guard let library = NowPlayingHelper.bundled else {
             Self.log.error("the now playing helper is not in this Muro")
             return
@@ -106,7 +111,7 @@ final class BrowserMusic {
     }
 
     private func opened(_ app: NSRunningApplication?) {
-        guard let app, isWebApp(app) else { return }
+        guard let app, isHeard(app) else { return }
         runHelper()
     }
 
@@ -114,15 +119,33 @@ final class BrowserMusic {
         guard let id = app?.bundleIdentifier else { return }
         names[id] = nil
         take(songs.quit(id))
-        // The last browser closed: nothing is left to hear.
-        if helper != nil, !NSWorkspace.shared.runningApplications.contains(where: { !$0.isTerminated && isWebApp($0) }) {
+        // The last of them closed: nothing is left to hear.
+        if helper != nil, !NSWorkspace.shared.runningApplications.contains(where: { !$0.isTerminated && isHeard($0) }) {
             endHelper()
         }
     }
 
-    private func isWebApp(_ app: NSRunningApplication) -> Bool {
+    /// A browser or a music app: one whose songs are heard here.
+    private func isHeard(_ app: NSRunningApplication) -> Bool {
         guard let id = app.bundleIdentifier else { return false }
-        return NowPlayingSource(owner: id, name: app.localizedName, browsers: browsers) != .other
+        return NowPlayingSource(
+            owner: id, name: app.localizedName, browsers: browsers, isMusicApp: isMusicApp(id, at: app.bundleURL)
+        ) != .other
+    }
+
+    private func isMusicApp(_ id: String, at place: URL?) -> Bool {
+        if let known = musicApps[id] { return known }
+        // What plays is running, wherever it was opened from. macOS itself
+        // only finds one that is in a usual place.
+        guard let place = place
+            ?? NSRunningApplication.runningApplications(withBundleIdentifier: id).first?.bundleURL
+            ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)
+        else { return false }
+        // Most of what runs is macOS's own, where only Apple Music is one,
+        // and Muro hears that another way: no need to look into them all.
+        let isOne = !place.path.hasPrefix("/System/") && NowPlayingSource.isMusicApp(at: place)
+        musicApps[id] = isOne
+        return isOne
     }
 
     private static func linkOpeners() -> Set<String> {
@@ -146,7 +169,9 @@ final class BrowserMusic {
         switch line {
         case .item(let item):
             let name = name(of: item.owner)
-            let source = NowPlayingSource(owner: item.owner, name: name, browsers: browsers)
+            let source = NowPlayingSource(
+                owner: item.owner, name: name, browsers: browsers, isMusicApp: isMusicApp(item.owner, at: nil)
+            )
             take(songs.hear(item, source: source, appName: name, at: Date()))
         case .picture(let title, let artist, let data):
             // The song can have changed while its picture was asked for.

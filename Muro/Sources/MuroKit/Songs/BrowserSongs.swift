@@ -83,7 +83,8 @@ public struct BrowserSongs: Sendable {
         var again: Date
     }
 
-    /// The two switches: YouTube Music, with every music site, and any site.
+    /// The two switches: YouTube Music and the other music apps, with every
+    /// music site, and any site.
     public private(set) var musicApps: Bool
     public private(set) var browsers: Bool
 
@@ -207,13 +208,15 @@ public struct BrowserSongs: Sendable {
     private func heard(_ item: NowPlayingItem) -> SongJudge.Heard {
         SongJudge.Heard(
             title: item.title, artist: item.artist, album: item.album, duration: item.duration,
-            fromMusicSite: item.isMusicSite || source == .youTubeMusic
+            fromMusicSite: item.isMusicSite || source.isForMusic
         )
     }
 
     private mutating func look(at now: Date) -> [Step] {
         let isSettling = settles.map { now < $0 } ?? false
         if !isSettling { settles = nil }
+        // With Music Apps off, a music app is an app like any other.
+        let source = self.source == .musicApp && !musicApps ? .other : self.source
         guard let item else { return wait(.nothing, at: now) }
         guard source != .other else {
             // Another app plays now: this one's song is paused, as far as
@@ -225,7 +228,7 @@ public struct BrowserSongs: Sendable {
         }
         guard !isSettling else { return elapse(at: now) }
         let heard = heard(item), identity = item.identity
-        guard allowed(app: source == .youTubeMusic, site: heard.fromMusicSite) else { return waitForVideo(item, at: now) }
+        guard allowed(app: source.isForMusic, site: heard.fromMusicSite) else { return waitForVideo(item, at: now) }
         let first = firstIdentity == identity
         guard item.playing || showing?.identity == identity || first else { return wait(.loading, at: now) }
 
@@ -274,7 +277,7 @@ public struct BrowserSongs: Sendable {
         )
         let new = Showing(
             identity: item.identity, track: track, owner: item.owner, fromMusicSite: heard.fromMusicSite,
-            fromMusicApp: source == .youTubeMusic
+            fromMusicApp: source.isForMusic
         )
         let saying = Told(
             identity: item.identity, playing: item.playing, elapsed: item.elapsed, at: item.at, rate: item.rate,

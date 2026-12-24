@@ -75,6 +75,43 @@ final class BrowserSongsTests: XCTestCase {
         XCTAssertEqual(source("com.colliderli.iina", "IINA"), .other)
     }
 
+    /// Asked for on Discord on 2026-12-24, with BitChord.
+    func testAnotherMusicAppIsToldFromTheRest() {
+        func source(_ id: String, _ name: String, _ browsers: Set<String> = [], music: Bool) -> NowPlayingSource {
+            NowPlayingSource(owner: id, name: name, browsers: browsers, isMusicApp: music)
+        }
+        XCTAssertEqual(source("in.bitchord.desktop", "BitChord", music: true), .musicApp)
+        XCTAssertEqual(source("in.bitchord.desktop", "BitChord", ["in.bitchord.desktop"], music: true), .musicApp,
+                       "one that opens web links too is still a music app")
+        XCTAssertEqual(source("com.colliderli.iina", "IINA", music: false), .other, "a video player")
+        // Muro hears these two another way, and both call themselves music apps.
+        XCTAssertEqual(source("com.apple.Music", "Music", music: true), .other)
+        XCTAssertEqual(source("com.spotify.client", "Spotify", music: true), .other)
+        XCTAssertEqual(source("com.github.th-ch.youtube-music", "YouTube Music", music: true), .youTubeMusic)
+        XCTAssertTrue(NowPlayingSource.musicApp.isForMusic)
+        XCTAssertTrue(NowPlayingSource.youTubeMusic.isForMusic)
+        XCTAssertFalse(NowPlayingSource.browser.isForMusic)
+        XCTAssertFalse(NowPlayingSource.other.isForMusic)
+    }
+
+    func testAnAppSaysItselfThatItIsAMusicApp() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("muro-music-apps-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func app(_ name: String, category: String?) throws -> URL {
+            let app = folder.appendingPathComponent(name + ".app")
+            try FileManager.default.createDirectory(at: app.appendingPathComponent("Contents"), withIntermediateDirectories: true)
+            var info = ["CFBundleIdentifier": "com.example." + name, "CFBundlePackageType": "APPL"]
+            info["LSApplicationCategoryType"] = category
+            try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+                .write(to: app.appendingPathComponent("Contents/Info.plist"))
+            return app
+        }
+        XCTAssertTrue(NowPlayingSource.isMusicApp(at: try app("Songs", category: "public.app-category.music")))
+        XCTAssertFalse(NowPlayingSource.isMusicApp(at: try app("Films", category: "public.app-category.video")))
+        XCTAssertFalse(NowPlayingSource.isMusicApp(at: try app("Quiet", category: nil)))
+        XCTAssertFalse(NowPlayingSource.isMusicApp(at: folder.appendingPathComponent("Gone.app")))
+    }
+
     /// Measured in Chrome and in Safari's engine on 2026-12-23.
     func testYouTubeMusicIsToldFromYouTube() {
         func isMusicSite(album: String = "", _ width: Int, _ height: Int, skips: Bool?) -> Bool {
@@ -338,6 +375,51 @@ final class BrowserSongsTests: XCTestCase {
         player.hear(song("One"), .youTubeMusic, at: at(10))
         player.wait(until: at(20))
         XCTAssertNil(player.showing, "the YouTube Music app belongs to the other switch")
+    }
+
+    /// BitChord names no album, and its buttons and picture say nothing
+    /// either: that it is a music app is all there is to go by.
+    func testTheMusicAppsSwitchTakesEveryMusicApp() {
+        var player = player(browsers: false)
+        player.hear(song("One"), .musicApp, at: at(0))
+        player.wait(until: at(1))
+        XCTAssertEqual(player.showing, "One")
+        XCTAssertTrue(player.playing)
+        // One the search does not know, and one it gives no answer for.
+        player.known["Home recording"] = []
+        player.hear(song("Home recording"), .musicApp, at: at(200))
+        player.wait(until: at(201))
+        XCTAssertEqual(player.showing, "Home recording", "everything a music app plays is music")
+        player.known["No internet"] = .some(nil)
+        player.hear(song("No internet"), .musicApp, at: at(400))
+        player.wait(until: at(401))
+        XCTAssertEqual(player.showing, "No internet")
+        // An advert between two songs, and a two hour show, are no songs.
+        player.known["Try it free"] = []
+        player.hear(song("Try it free", duration: 25), .musicApp, at: at(600))
+        player.wait(until: at(620))
+        XCTAssertEqual(player.showing, "No internet", "an advert keeps the song before it")
+        player.hear(song("Two hours of talk", duration: 7200), .musicApp, at: at(630))
+        player.wait(until: at(640))
+        XCTAssertNil(player.showing)
+        player.take(player.songs.quit("com.google.Chrome"), at: at(650))
+        XCTAssertNil(player.showing)
+    }
+
+    func testAMusicAppIsLikeAnyOtherAppWithItsSwitchOff() {
+        var player = player(musicApps: false)
+        player.hear(song("One"), at: at(0))
+        player.wait(until: at(50))
+        player.hear(song("Two"), .musicApp, at: at(50))
+        player.wait(until: at(500))
+        XCTAssertEqual(player.showing, "One", "the browser's song waits, as it does for any other app")
+        XCTAssertFalse(player.playing)
+        XCTAssertEqual(player.searches, ["One"], "and nothing the music app plays is looked up")
+        player.take(player.songs.allow(musicApps: true, browsers: true, at: at(500)), at: at(500))
+        player.wait(until: at(501))
+        XCTAssertEqual(player.showing, "Two", "turning it on shows what plays now")
+        player.take(player.songs.allow(musicApps: false, browsers: true, at: at(600)), at: at(600))
+        XCTAssertNil(player.showing, "and turning it off ends it at once")
     }
 
     func testTurningASwitchOffEndsItsSong() {

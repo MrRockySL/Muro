@@ -2,8 +2,8 @@ import AppKit
 import MuroKit
 import os
 
-/// Match the Song (6.4): while Apple Music, Spotify or YouTube Music plays,
-/// the desktop, the lock screen and the screen saver each show the song in a
+/// Match the Song (6.4): while Apple Music, Spotify or any other music app
+/// plays, the desktop, the lock screen and the screen saver each show the song in a
 /// look of their own (owner, 2026-12-17): its colours, its cover, a record
 /// turning, its words lighting up as they are sung, and eleven more. It
 /// changes with the song.
@@ -17,9 +17,10 @@ import os
 /// person picks by hand while a song shows wins.
 ///
 /// What it listens to has two switches (owner, 2026-12-23): one for Apple
-/// Music, Spotify and YouTube Music together, on, and one for every other
-/// site in a browser, off, since most people never use that one. From a
-/// browser only songs count, never an ordinary video (`BrowserMusic`).
+/// Music, Spotify, YouTube Music and the other music apps together, on, and
+/// one for every other site in a browser, off, since most people never use
+/// that one. From a browser only songs count, never an ordinary video
+/// (`BrowserMusic`).
 ///
 /// Each place has its own switch and its own look, in any mix. All three off
 /// is Match the Song off; turning it on with none on turns the desktop on.
@@ -133,7 +134,7 @@ final class SongMatching: ObservableObject {
     @Published private(set) var isOn: Bool
     @Published private(set) var placeOn: [SongPlace: Bool]
     @Published private(set) var looks: [SongPlace: SongLook]
-    /// It follows Apple Music, Spotify and YouTube Music.
+    /// It follows Apple Music, Spotify, YouTube Music and other music apps.
     @Published private(set) var followsMusicApps: Bool
     /// It follows songs on every other site in a browser.
     @Published private(set) var followsBrowsers: Bool
@@ -330,7 +331,8 @@ final class SongMatching: ObservableObject {
         }
     }
 
-    /// Apple Music, Spotify and YouTube Music, on one switch.
+    /// Apple Music, Spotify, YouTube Music and every other music app, on one
+    /// switch.
     func setFollowsMusicApps(_ on: Bool) {
         guard on != followsMusicApps else { return }
         followsMusicApps = on

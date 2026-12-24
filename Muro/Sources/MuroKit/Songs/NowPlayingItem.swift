@@ -119,13 +119,17 @@ public enum NowPlayingSource: Equatable, Sendable {
     /// or one of the apps people made for it.
     case youTubeMusic
     case browser
+    /// Any other app that calls itself a music app, like BitChord
+    /// (`isMusicApp(at:)`; asked for on Discord, 2026-12-24).
+    case musicApp
     /// Apple Music and Spotify, which Muro hears another way, and every app
-    /// that is not a browser.
+    /// that is neither a music app nor a browser.
     case other
 
-    /// `name` is the app's name as the Mac shows it, and `browsers` the ids
-    /// of the apps that open web links on this Mac.
-    public init(owner: String, name: String?, browsers: Set<String> = []) {
+    /// `name` is the app's name as the Mac shows it, `browsers` the ids of
+    /// the apps that open web links on this Mac, and `isMusicApp` what the
+    /// app says of itself (`isMusicApp(at:)`).
+    public init(owner: String, name: String?, browsers: Set<String> = [], isMusicApp: Bool = false) {
         let id = owner.lowercased()
         let name = (name ?? "").lowercased().replacingOccurrences(of: " ", with: "")
         if id.hasSuffix(Self.youTubeMusicWebApp) || id.contains("youtube-music") || id.contains("youtubemusic")
@@ -133,11 +137,25 @@ public enum NowPlayingSource: Equatable, Sendable {
             self = .youTubeMusic
         } else if MusicPlayer.apps.contains(where: { $0.bundleID == owner }) {
             self = .other
+        } else if isMusicApp {
+            self = .musicApp
         } else if Self.isBrowser(owner, browsers) {
             self = .browser
         } else {
             self = .other
         }
+    }
+
+    /// An app made for music: on the Music Apps switch, and everything it
+    /// plays comes from a music site.
+    public var isForMusic: Bool { self == .youTubeMusic || self == .musicApp }
+
+    /// Whether the app at `place` calls itself a music app. Every app gives
+    /// macOS one category, the one the App Store and Launchpad sort by.
+    /// Video players give the video one, so they stay out.
+    public static func isMusicApp(at place: URL) -> Bool {
+        let info = CFBundleCopyInfoDictionaryForURL(place as CFURL) as? [String: Any]
+        return info?["LSApplicationCategoryType"] as? String == "public.app-category.music"
     }
 
     /// The id Chrome, Edge and Brave give music.youtube.com when it is
