@@ -604,6 +604,9 @@
 "By %@" = "Von %@";
 "Shared by %@" = "Geteilt von %@";
 "Desktop only" = "Nur Schreibtisch";
+"Wallpaper Settings" = "Hintergrundbild anpassen";
+"Reset All" = "Alle zurücksetzen";
+"Theme Color" = "Designfarbe";
 "An interactive wallpaper moves with your pointer and your Mac's sound. The lock screen and the screen saver have neither, so it plays on the desktop." = "Ein interaktives Hintergrundbild bewegt sich mit deinem Zeiger und dem Ton deines Mac. Sperrbildschirm und Bildschirmschoner haben beides nicht, deshalb läuft es auf dem Schreibtisch.";
 "INTERACTIVE" = "INTERAKTIV";
 "%@ is too large. An interactive wallpaper can be up to 500 MB." = "„%@“ ist zu groß. Ein interaktives Hintergrundbild darf bis zu 500 MB groß sein.";

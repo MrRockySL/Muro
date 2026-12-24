@@ -162,6 +162,7 @@ public enum LibraryWriter {
         for relative in doomed {
             try? FileManager.default.removeItem(at: root.appendingPathComponent(relative))
         }
+        ids.forEach(WallpaperEngineSettings.forget)
         return manifest
     }
 

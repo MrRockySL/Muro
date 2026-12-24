@@ -585,6 +585,9 @@
 "By %@" = "제작: %@";
 "Shared by %@" = "공유: %@";
 "Desktop only" = "데스크탑 전용";
+"Wallpaper Settings" = "배경화면 설정";
+"Reset All" = "모두 재설정";
+"Theme Color" = "테마 색상";
 "An interactive wallpaper moves with your pointer and your Mac's sound. The lock screen and the screen saver have neither, so it plays on the desktop." = "인터랙티브 배경화면은 포인터와 Mac의 사운드에 맞춰 움직입니다. 잠금 화면과 화면 보호기에는 둘 다 없으므로 데스크탑에서 재생됩니다.";
 "INTERACTIVE" = "인터랙티브";
 "%@ is too large. An interactive wallpaper can be up to 500 MB." = "‘%@’은(는) 너무 큽니다. 인터랙티브 배경화면은 최대 500MB까지 가능합니다.";

@@ -609,6 +609,9 @@
 "By %@" = "By %@";
 "Shared by %@" = "Shared by %@";
 "Desktop only" = "Desktop only";
+"Wallpaper Settings" = "Wallpaper Settings";
+"Reset All" = "Reset All";
+"Theme Color" = "Theme Color";
 "An interactive wallpaper moves with your pointer and your Mac's sound. The lock screen and the screen saver have neither, so it plays on the desktop." = "An interactive wallpaper moves with your pointer and your Mac's sound. The lock screen and the screen saver have neither, so it plays on the desktop.";
 "INTERACTIVE" = "INTERACTIVE";
 "%@ is too large. An interactive wallpaper can be up to 500 MB." = "%@ is too large. An interactive wallpaper can be up to 500 MB.";

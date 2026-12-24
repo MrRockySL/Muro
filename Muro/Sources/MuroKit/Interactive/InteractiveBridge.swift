@@ -114,8 +114,9 @@ public enum InteractiveBridge {
         if (!listener || typeof listener[name] !== 'function') return;
         try { listener[name](value); } catch (e) {}
       };
+      // All of them when the page opens, then only those that change.
       muro.__settings = function (settings, common) {
-        tellEngine('applyGeneralProperties', common);
+        if (common) tellEngine('applyGeneralProperties', common);
         tellEngine('applyUserProperties', settings);
       };
 

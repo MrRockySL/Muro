@@ -76,6 +76,9 @@ public final class InteractivePage: NSObject, WKNavigationDelegate, WKUIDelegate
         if view.responds(to: Selector(("setDrawsBackground:"))) {
             view.setValue(false, forKey: "drawsBackground")
         }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(settingsChanged), name: WallpaperEngineSettings.didChange, object: nil
+        )
     }
 
     /// Loads the page, once the rules that keep it off the internet are in.
@@ -133,6 +136,16 @@ public final class InteractivePage: NSObject, WKNavigationDelegate, WKUIDelegate
         silent = quiet
         let list = bands.map { $0 < 0.001 ? "0" : String(format: "%.3f", $0) }.joined(separator: ",")
         run("window.muro&&muro.__audio([\(list)])")
+    }
+
+    /// A setting was changed on the wallpaper's page. Told to a paused page
+    /// too, which would miss it otherwise. One still loading is given it with
+    /// all the others.
+    @objc private func settingsChanged(_ note: Notification) {
+        guard note.userInfo?["folder"] as? String == folder.lastPathComponent,
+              let script = note.userInfo?["script"] as? String
+        else { return }
+        run(script)
     }
 
     private func run(_ script: String) {
