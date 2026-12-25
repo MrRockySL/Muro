@@ -238,7 +238,7 @@
 "%@ selected" = "已选择 %@ 个";
 "Clear" = "清除";
 "Drop videos, pictures, screen savers or interactive wallpapers here, or click to import" = "将视频、图片、屏幕保护程序或互动墙纸拖到这里，或点按以导入";
-"MP4, MOV and M4V videos, JPEG, PNG and HEIC pictures, .saver screen savers, and interactive wallpapers (HTML)" = "MP4、MOV 和 M4V 视频，JPEG、PNG 和 HEIC 图片，.saver 屏幕保护程序，以及互动墙纸（HTML）";
+"MP4, MOV and M4V videos, GIFs, JPEG, PNG and HEIC pictures, .saver screen savers, and interactive wallpapers (HTML)" = "MP4、MOV 和 M4V 视频，GIF 动图，JPEG、PNG 和 HEIC 图片，.saver 屏幕保护程序，以及互动墙纸（HTML）";
 "%@ added." = "已添加“%@”。";
 "%@ screen savers added." = "已添加 %@ 个屏幕保护程序。";
 "%@ is already added." = "“%@”已添加过。";
@@ -494,14 +494,14 @@
 "%@ PLACES#other" = "%@ 个位置";
 "Applied everywhere" = "已应用于所有位置";
 "Applied in %@ places#other" = "已应用于 %@ 个位置";
-"Muro imports MP4, MOV and M4V videos, JPEG, PNG and HEIC pictures, .saver screen savers and interactive wallpapers (an HTML page, or a folder with one). Nothing was added." = "Muro 可导入 MP4、MOV 和 M4V 视频、JPEG、PNG 和 HEIC 图片、.saver 屏幕保护程序，以及互动墙纸（HTML 页面，或包含 HTML 页面的文件夹）。未添加任何内容。";
+"Muro imports MP4, MOV and M4V videos, GIFs, JPEG, PNG and HEIC pictures, .saver screen savers and interactive wallpapers (an HTML page, or a folder with one). Nothing was added." = "Muro 可导入 MP4、MOV 和 M4V 视频、GIF 动图、JPEG、PNG 和 HEIC 图片、.saver 屏幕保护程序，以及互动墙纸（HTML 页面，或包含 HTML 页面的文件夹）。未添加任何内容。";
 "Importing" = "正在导入";
 "Importing %@ of %@" = "正在导入第 %@ 个，共 %@ 个";
 "%@ is already in your Library." = "“%@”已在你的资料库中。";
 "%@ of those videos are already in your Library." = "其中 %@ 个视频已在你的资料库中。";
 "This video could not be imported." = "无法导入此视频。";
 "%@ of %@ videos could not be imported." = "%2$@ 个视频中有 %1$@ 个无法导入。";
-"%@ files were skipped. Muro imports MP4, MOV and M4V videos.#other" = "已跳过 %@ 个文件。Muro 可导入 MP4、MOV 和 M4V 视频。";
+"%@ files were skipped. Muro imports MP4, MOV and M4V videos and GIFs.#other" = "已跳过 %@ 个文件。Muro 可导入 MP4、MOV 和 M4V 视频以及 GIF 动图。";
 "The playlist" = "该播放列表";
 "Playlist stopped" = "播放列表已停止";
 "%@ has no wallpapers left, so it stopped." = "%@ 已没有墙纸，因此停止了。";

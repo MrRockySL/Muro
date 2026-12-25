@@ -238,7 +238,7 @@
 "%@ selected" = "%@ 個を選択中";
 "Clear" = "消去";
 "Drop videos, pictures, screen savers or interactive wallpapers here, or click to import" = "ビデオ、画像、スクリーンセーバ、インタラクティブ壁紙をここにドロップするか、クリックして読み込みます";
-"MP4, MOV and M4V videos, JPEG, PNG and HEIC pictures, .saver screen savers, and interactive wallpapers (HTML)" = "MP4、MOV、M4V のビデオ、JPEG、PNG、HEIC の画像、.saver のスクリーンセーバ、インタラクティブ壁紙（HTML）";
+"MP4, MOV and M4V videos, GIFs, JPEG, PNG and HEIC pictures, .saver screen savers, and interactive wallpapers (HTML)" = "MP4、MOV、M4V のビデオ、GIF アニメーション、JPEG、PNG、HEIC の画像、.saver のスクリーンセーバ、インタラクティブ壁紙（HTML）";
 "%@ added." = "“%@”を追加しました。";
 "%@ screen savers added." = "%@ 個のスクリーンセーバを追加しました。";
 "%@ is already added." = "“%@”はすでに追加されています。";
@@ -494,14 +494,14 @@
 "%@ PLACES#other" = "%@ か所";
 "Applied everywhere" = "すべての場所に適用済み";
 "Applied in %@ places#other" = "%@ か所に適用済み";
-"Muro imports MP4, MOV and M4V videos, JPEG, PNG and HEIC pictures, .saver screen savers and interactive wallpapers (an HTML page, or a folder with one). Nothing was added." = "Muro が読み込めるのは MP4、MOV、M4V のビデオ、JPEG、PNG、HEIC の画像、.saver のスクリーンセーバ、インタラクティブ壁紙（HTML ページ、またはそれを含むフォルダ）です。何も追加されませんでした。";
+"Muro imports MP4, MOV and M4V videos, GIFs, JPEG, PNG and HEIC pictures, .saver screen savers and interactive wallpapers (an HTML page, or a folder with one). Nothing was added." = "Muro が読み込めるのは MP4、MOV、M4V のビデオ、GIF アニメーション、JPEG、PNG、HEIC の画像、.saver のスクリーンセーバ、インタラクティブ壁紙（HTML ページ、またはそれを含むフォルダ）です。何も追加されませんでした。";
 "Importing" = "読み込み中";
 "Importing %@ of %@" = "読み込み中（%@/%@）";
 "%@ is already in your Library." = "“%@”はすでにライブラリにあります。";
 "%@ of those videos are already in your Library." = "そのうち %@ 本のビデオはすでにライブラリにあります。";
 "This video could not be imported." = "このビデオを読み込めませんでした。";
 "%@ of %@ videos could not be imported." = "%2$@ 本中 %1$@ 本のビデオを読み込めませんでした。";
-"%@ files were skipped. Muro imports MP4, MOV and M4V videos.#other" = "%@ 個のファイルはスキップされました。Muro が読み込めるのは MP4、MOV、M4V のビデオです。";
+"%@ files were skipped. Muro imports MP4, MOV and M4V videos and GIFs.#other" = "%@ 個のファイルはスキップされました。Muro が読み込めるのは MP4、MOV、M4V のビデオと GIF アニメーションです。";
 "The playlist" = "そのプレイリスト";
 "Playlist stopped" = "プレイリストが停止しました";
 "%@ has no wallpapers left, so it stopped." = "%@ に壁紙がなくなったため、停止しました。";

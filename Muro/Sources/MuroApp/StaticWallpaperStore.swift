@@ -182,7 +182,7 @@ extension AppStore {
 /// The picture types the Library takes as static wallpapers of the person's
 /// own (`OwnStatics.extensions`), for the file panels.
 enum OwnStaticTypes {
-    static let all: [UTType] = [.jpeg, .png, .heic, .heif, .tiff, .webP]
+    static let all: [UTType] = [.jpeg, .png, .heic, .heif, .tiff, .webP, .gif]
 }
 
 /// A static wallpaper on its page: the card picture at once, then the

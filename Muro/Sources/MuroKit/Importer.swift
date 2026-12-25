@@ -59,7 +59,8 @@ public func alreadyImported(
 /// their disk. On, the video stream is copied across untouched, so the master
 /// is the source picture to the bit. That is the mode published wallpapers use
 /// now: the owner's rule is that nobody downloads a wallpaper worse than the
-/// clip it came from.
+/// clip it came from. An animated GIF has no video stream to copy, so it is
+/// encoded either way.
 @discardableResult
 public func importVideo(
     source: URL,
@@ -89,7 +90,9 @@ public func importVideo(
         // bar; the picture and the preview after it are the last few percent.
         // Only a video the person adds keeps its sound (issue #54). A live
         // wallpaper published from the catalogue stays silent either way.
-        let result = try preserveOriginal
+        let result = try source.pathExtension.lowercased() == "gif"
+            ? transcodeGIF(source: source, destination: masterURL) { progress?($0 * 0.95) }
+            : preserveOriginal
             ? copyVideoStream(source: source, destination: masterURL)
             : transcodeToHEVC(
                 source: source, destination: masterURL, keepAudio: keepAudio

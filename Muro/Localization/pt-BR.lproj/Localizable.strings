@@ -255,7 +255,7 @@
 "%@ selected" = "Selecionadas: %@";
 "Clear" = "Limpar";
 "Drop videos, pictures, screen savers or interactive wallpapers here, or click to import" = "Solte vídeos, imagens, protetores de tela ou imagens de fundo interativas aqui, ou clique para importar";
-"MP4, MOV and M4V videos, JPEG, PNG and HEIC pictures, .saver screen savers, and interactive wallpapers (HTML)" = "Vídeos MP4, MOV e M4V, imagens JPEG, PNG e HEIC, protetores de tela .saver e imagens de fundo interativas (HTML)";
+"MP4, MOV and M4V videos, GIFs, JPEG, PNG and HEIC pictures, .saver screen savers, and interactive wallpapers (HTML)" = "Vídeos MP4, MOV e M4V, GIFs, imagens JPEG, PNG e HEIC, protetores de tela .saver e imagens de fundo interativas (HTML)";
 "%@ added." = "“%@” adicionado.";
 "%@ screen savers added." = "%@ protetores de tela adicionados.";
 "%@ is already added." = "“%@” já foi adicionado.";
@@ -519,15 +519,15 @@
 "Applied everywhere" = "Aplicada em todos os lugares";
 "Applied in %@ places#one" = "Aplicada em %@ lugar";
 "Applied in %@ places#other" = "Aplicada em %@ lugares";
-"Muro imports MP4, MOV and M4V videos, JPEG, PNG and HEIC pictures, .saver screen savers and interactive wallpapers (an HTML page, or a folder with one). Nothing was added." = "O Muro importa vídeos MP4, MOV e M4V, imagens JPEG, PNG e HEIC, protetores de tela .saver e imagens de fundo interativas (uma página HTML ou uma pasta que contenha uma). Nada foi adicionado.";
+"Muro imports MP4, MOV and M4V videos, GIFs, JPEG, PNG and HEIC pictures, .saver screen savers and interactive wallpapers (an HTML page, or a folder with one). Nothing was added." = "O Muro importa vídeos MP4, MOV e M4V, GIFs, imagens JPEG, PNG e HEIC, protetores de tela .saver e imagens de fundo interativas (uma página HTML ou uma pasta que contenha uma). Nada foi adicionado.";
 "Importing" = "Importando";
 "Importing %@ of %@" = "Importando %@ de %@";
 "%@ is already in your Library." = "“%@” já está na sua Biblioteca.";
 "%@ of those videos are already in your Library." = "%@ desses vídeos já estão na sua Biblioteca.";
 "This video could not be imported." = "Não foi possível importar este vídeo.";
 "%@ of %@ videos could not be imported." = "Não foi possível importar %@ de %@ vídeos.";
-"%@ files were skipped. Muro imports MP4, MOV and M4V videos.#one" = "%@ arquivo foi ignorado. O Muro importa vídeos MP4, MOV e M4V.";
-"%@ files were skipped. Muro imports MP4, MOV and M4V videos.#other" = "%@ arquivos foram ignorados. O Muro importa vídeos MP4, MOV e M4V.";
+"%@ files were skipped. Muro imports MP4, MOV and M4V videos and GIFs.#one" = "%@ arquivo foi ignorado. O Muro importa vídeos MP4, MOV e M4V, e GIFs.";
+"%@ files were skipped. Muro imports MP4, MOV and M4V videos and GIFs.#other" = "%@ arquivos foram ignorados. O Muro importa vídeos MP4, MOV e M4V, e GIFs.";
 "The playlist" = "A playlist";
 "Playlist stopped" = "Playlist parada";
 "%@ has no wallpapers left, so it stopped." = "%@ ficou sem imagens de fundo e por isso parou.";

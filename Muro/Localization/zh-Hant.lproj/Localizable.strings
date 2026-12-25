@@ -238,7 +238,7 @@
 "%@ selected" = "已選取 %@ 個";
 "Clear" = "清除";
 "Drop videos, pictures, screen savers or interactive wallpapers here, or click to import" = "將影片、圖片、螢幕保護程式或互動背景圖片拖到這裡，或按一下來輸入";
-"MP4, MOV and M4V videos, JPEG, PNG and HEIC pictures, .saver screen savers, and interactive wallpapers (HTML)" = "MP4、MOV 和 M4V 影片，JPEG、PNG 和 HEIC 圖片，.saver 螢幕保護程式，以及互動背景圖片（HTML）";
+"MP4, MOV and M4V videos, GIFs, JPEG, PNG and HEIC pictures, .saver screen savers, and interactive wallpapers (HTML)" = "MP4、MOV 和 M4V 影片，GIF 動圖，JPEG、PNG 和 HEIC 圖片，.saver 螢幕保護程式，以及互動背景圖片（HTML）";
 "%@ added." = "已加入「%@」。";
 "%@ screen savers added." = "已加入 %@ 個螢幕保護程式。";
 "%@ is already added." = "「%@」已經加入過了。";
@@ -494,14 +494,14 @@
 "%@ PLACES#other" = "%@ 個位置";
 "Applied everywhere" = "已套用到所有位置";
 "Applied in %@ places#other" = "已套用到 %@ 個位置";
-"Muro imports MP4, MOV and M4V videos, JPEG, PNG and HEIC pictures, .saver screen savers and interactive wallpapers (an HTML page, or a folder with one). Nothing was added." = "Muro 可以輸入 MP4、MOV 和 M4V 影片、JPEG、PNG 和 HEIC 圖片、.saver 螢幕保護程式，以及互動背景圖片（HTML 頁面，或包含 HTML 頁面的檔案夾）。沒有加入任何內容。";
+"Muro imports MP4, MOV and M4V videos, GIFs, JPEG, PNG and HEIC pictures, .saver screen savers and interactive wallpapers (an HTML page, or a folder with one). Nothing was added." = "Muro 可以輸入 MP4、MOV 和 M4V 影片、GIF 動圖、JPEG、PNG 和 HEIC 圖片、.saver 螢幕保護程式，以及互動背景圖片（HTML 頁面，或包含 HTML 頁面的檔案夾）。沒有加入任何內容。";
 "Importing" = "正在輸入";
 "Importing %@ of %@" = "正在輸入第 %@ 個，共 %@ 個";
 "%@ is already in your Library." = "「%@」已在你的資料庫中。";
 "%@ of those videos are already in your Library." = "其中 %@ 部影片已在你的資料庫中。";
 "This video could not be imported." = "無法輸入這部影片。";
 "%@ of %@ videos could not be imported." = "%2$@ 部影片中有 %1$@ 部無法輸入。";
-"%@ files were skipped. Muro imports MP4, MOV and M4V videos.#other" = "已略過 %@ 個檔案。Muro 可以輸入 MP4、MOV 和 M4V 影片。";
+"%@ files were skipped. Muro imports MP4, MOV and M4V videos and GIFs.#other" = "已略過 %@ 個檔案。Muro 可以輸入 MP4、MOV 和 M4V 影片以及 GIF 動圖。";
 "The playlist" = "這個播放列表";
 "Playlist stopped" = "播放列表已停止";
 "%@ has no wallpapers left, so it stopped." = "%@ 已沒有背景圖片，因此停止了。";

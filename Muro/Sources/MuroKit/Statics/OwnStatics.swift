@@ -32,9 +32,9 @@ public enum OwnStatics {
     public static let folderName = "Pictures"
     /// The name each picture is kept under in its folder, before its type.
     static let pictureName = "picture"
-    /// Picture types Muro takes. GIF is left out: Muro would show its first
-    /// frame only, and a moving picture belongs in Muro as a video.
-    public static let extensions: Set<String> = ["jpg", "jpeg", "png", "heic", "heif", "tif", "tiff", "webp"]
+    /// Picture types Muro takes. A GIF is a picture only when it holds still:
+    /// one that moves comes in as a video (`transcodeGIF`).
+    public static let extensions: Set<String> = ["jpg", "jpeg", "png", "heic", "heif", "tif", "tiff", "webp", "gif"]
     public static let largestImport: Int64 = 250 * 1024 * 1024
     /// 16384 by 16384. A picture is decoded at the size a screen needs, but a
     /// PNG still has to be read whole first.
@@ -54,7 +54,11 @@ public enum OwnStatics {
     }
 
     public static func canImport(_ url: URL) -> Bool {
-        extensions.contains(url.pathExtension.lowercased())
+        let type = url.pathExtension.lowercased()
+        if type == "gif" {
+            return CGImageSourceCreateWithURL(url as CFURL, nil).map(CGImageSourceGetCount) == 1
+        }
+        return extensions.contains(type)
     }
 
     /// A short identity for a picture, so the same one added twice is noticed.
