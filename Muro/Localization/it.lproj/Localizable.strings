@@ -439,6 +439,8 @@
 "Freeze while saving energy" = "Si ferma mentre risparmi energia";
 "Auto-pause below 20% battery" = "Pausa sotto il 20% di batteria";
 "Resumes automatically on power" = "Riprende da solo con l’alimentazione";
+"Auto-pause when the Mac is hot" = "Pausa quando il Mac è caldo";
+"Resumes automatically once it cools down" = "Riprende da solo quando si raffredda";
 "Auto-pause when covered" = "Pausa quando è coperto";
 "Freeze when a window or full screen app covers it" = "Si ferma se una finestra o un’app a tutto schermo lo copre";
 "Play only on desktop" = "Riproduci solo con la scrivania libera";

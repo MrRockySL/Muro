@@ -426,6 +426,8 @@
 "Freeze while saving energy" = "省エネ中は静止します";
 "Auto-pause below 20% battery" = "バッテリー残量 20% 未満で自動的に一時停止";
 "Resumes automatically on power" = "電源に接続すると自動的に再開します";
+"Auto-pause when the Mac is hot" = "Mac が熱いときは自動的に一時停止";
+"Resumes automatically once it cools down" = "温度が下がると自動的に再開します";
 "Auto-pause when covered" = "隠れているときは自動的に一時停止";
 "Freeze when a window or full screen app covers it" = "ウインドウやフルスクリーンのアプリで隠れると静止します";
 "Play only on desktop" = "デスクトップが見えるときだけ再生";

@@ -1630,8 +1630,8 @@ final class AppStore: ObservableObject {
     /// and its play button plays again. Set by the engine.
     @Published var desktopResting = false
 
-    /// The power settings are pausing playback now: Low Power Mode or low
-    /// battery, each with its switch on. Home's banner stops with the
+    /// The power settings are pausing playback now: Low Power Mode, low
+    /// battery or a hot Mac, each with its switch on. Home's banner stops with the
     /// wallpapers; it went on playing in Low Power Mode (full check,
     /// 2026-10-01).
     @Published private(set) var powerPaused = false
@@ -1641,8 +1641,10 @@ final class AppStore: ObservableObject {
         let now = powerPausesPlayback(
             lowPowerMode: power.isLowPowerMode,
             lowBattery: power.isLowBattery,
+            hot: power.isHot,
             autoPauseLowPower: autoPauseLowPower,
-            autoPauseBattery: autoPauseBattery
+            autoPauseBattery: autoPauseBattery,
+            autoPauseHot: autoPauseHot
         )
         if now != powerPaused { powerPaused = now }
     }
@@ -2319,6 +2321,7 @@ final class AppStore: ObservableObject {
     // and playback speed, and the muro-engine CLI honors it too.
     var autoPauseLowPower: Bool { config.autoPauseLowPower ?? false }
     var autoPauseBattery: Bool { config.autoPauseBattery ?? false }
+    var autoPauseHot: Bool { config.autoPauseHot ?? false }
     /// On by default: a covered wallpaper that keeps decoding is pure waste.
     var autoPauseFullScreen: Bool { config.autoPauseFullScreen ?? true }
 
@@ -2389,6 +2392,12 @@ final class AppStore: ObservableObject {
 
     func setAutoPauseBattery(_ on: Bool) {
         config.autoPauseBattery = on
+        saveConfig()
+        updatePowerPaused()
+    }
+
+    func setAutoPauseHot(_ on: Bool) {
+        config.autoPauseHot = on
         saveConfig()
         updatePowerPaused()
     }

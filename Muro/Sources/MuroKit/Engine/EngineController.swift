@@ -522,11 +522,12 @@ public final class EngineController {
         let config = config ?? EngineConfig.load(root: root)
         let lowPower = (config.autoPauseLowPower ?? false) && power.isLowPowerMode
         let lowBattery = (config.autoPauseBattery ?? false) && power.isLowBattery
+        let hot = (config.autoPauseHot ?? false) && power.isHot
         for controller in controllers.values {
-            controller.setPowerPause(lowPower: lowPower, lowBattery: lowBattery)
+            controller.setPowerPause(lowPower: lowPower, lowBattery: lowBattery, hot: hot)
         }
         for page in pages.values {
-            page.setPowerPause(lowPower: lowPower, lowBattery: lowBattery)
+            page.setPowerPause(lowPower: lowPower, lowBattery: lowBattery, hot: hot)
         }
     }
 

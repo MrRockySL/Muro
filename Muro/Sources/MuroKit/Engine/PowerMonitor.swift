@@ -1,17 +1,21 @@
 import Foundation
 import IOKit.ps
 
-/// Watches the two power conditions the engine can pause on: system Low
-/// Power Mode, and a low battery while unplugged. Purely observational —
-/// EngineController decides what to do with the state.
+/// Watches the three power conditions the engine can pause on: system Low
+/// Power Mode, a low battery while unplugged, and a hot Mac. Purely
+/// observational — EngineController decides what to do with the state.
 public final class PowerMonitor {
     public private(set) var isLowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
     public private(set) var isLowBattery = false
-    /// Fired on the main queue whenever either flag flips.
+    /// Read here, before `start` observes it: macOS only posts thermal
+    /// changes to an app that has asked for the state once.
+    public private(set) var isHot = macIsHot(ProcessInfo.processInfo.thermalState, wasHot: false)
+    /// Fired on the main queue whenever a flag flips.
     public var onChange: (() -> Void)?
 
     private var runLoopSource: CFRunLoopSource?
     private var observer: NSObjectProtocol?
+    private var thermalObserver: NSObjectProtocol?
 
     public init() {}
 
@@ -24,6 +28,12 @@ public final class PowerMonitor {
         ) { [weak self] _ in
             // Delivered on an arbitrary queue — state read + callback on main.
             DispatchQueue.main.async { self?.refreshLowPowerMode() }
+        }
+        thermalObserver = NotificationCenter.default.addObserver(
+            forName: ProcessInfo.thermalStateDidChangeNotification,
+            object: nil, queue: nil
+        ) { [weak self] _ in
+            DispatchQueue.main.async { self?.refreshHeat() }
         }
 
         // IOKit fires this on any power-source change (plug/unplug and every
@@ -40,6 +50,7 @@ public final class PowerMonitor {
 
     deinit {
         if let observer { NotificationCenter.default.removeObserver(observer) }
+        if let thermalObserver { NotificationCenter.default.removeObserver(thermalObserver) }
         if let runLoopSource {
             CFRunLoopRemoveSource(CFRunLoopGetMain(), runLoopSource, .defaultMode)
         }
@@ -56,6 +67,13 @@ public final class PowerMonitor {
         let now = PowerMonitor.readLowBattery()
         guard now != isLowBattery else { return }
         isLowBattery = now
+        onChange?()
+    }
+
+    private func refreshHeat() {
+        let now = macIsHot(ProcessInfo.processInfo.thermalState, wasHot: isHot)
+        guard now != isHot else { return }
+        isHot = now
         onChange?()
     }
 
@@ -81,11 +99,24 @@ public final class PowerMonitor {
 }
 
 
+/// Whether the Mac counts as hot: from serious, where macOS slows it down and
+/// asks apps to do less, until it is back to normal. Fair, in between, keeps
+/// the last answer, so a Mac hovering around the limit pauses once instead of
+/// stopping and starting.
+public func macIsHot(_ state: ProcessInfo.ThermalState, wasHot: Bool) -> Bool {
+    switch state {
+    case .nominal: return false
+    case .serious, .critical: return true
+    default: return wasHot
+    }
+}
+
 /// Whether the power settings pause playback right now. The wallpapers obey
 /// it in the engine, and Home's banner video obeys the same rule, so the app
 /// stops spending power the moment the desktop does.
 public func powerPausesPlayback(
-    lowPowerMode: Bool, lowBattery: Bool, autoPauseLowPower: Bool, autoPauseBattery: Bool
+    lowPowerMode: Bool, lowBattery: Bool, hot: Bool,
+    autoPauseLowPower: Bool, autoPauseBattery: Bool, autoPauseHot: Bool
 ) -> Bool {
-    (autoPauseLowPower && lowPowerMode) || (autoPauseBattery && lowBattery)
+    (autoPauseLowPower && lowPowerMode) || (autoPauseBattery && lowBattery) || (autoPauseHot && hot)
 }

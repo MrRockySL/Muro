@@ -193,6 +193,7 @@ final class LibraryTests: XCTestCase {
         config.playbackSpeed = 1.25
         config.autoPauseLowPower = true
         config.autoPauseBattery = false
+        config.autoPauseHot = true
         config.autoPauseFullScreen = false
         try config.save(root: root)
 
@@ -204,6 +205,7 @@ final class LibraryTests: XCTestCase {
         XCTAssertEqual(loaded.playbackSpeed, 1.25)
         XCTAssertEqual(loaded.autoPauseLowPower, true)
         XCTAssertEqual(loaded.autoPauseBattery, false)
+        XCTAssertEqual(loaded.autoPauseHot, true)
         XCTAssertEqual(loaded.autoPauseFullScreen, false)
     }
 
@@ -220,6 +222,24 @@ final class LibraryTests: XCTestCase {
         XCTAssertNil(loaded.paused)
         // How the engine reads a missing value: covered wallpapers pause.
         XCTAssertTrue(loaded.autoPauseFullScreen ?? true)
+    }
+
+    /// A config written by 6.4 knows nothing of the hot Mac setting. It loads
+    /// with that one absent, which means off, and everything else kept.
+    func testAConfigFromBeforeTheHotSettingKeepsTheRest() throws {
+        let old = """
+        {"allDisplays": {"wallpaperID": "abc", "mode": "smooth"},
+         "perDisplay": {"uuid-1": {"wallpaperID": "def", "mode": "efficient"}},
+         "autoPauseLowPower": true, "autoPauseBattery": false, "pauseAfterSeconds": 30}
+        """
+        try Data(old.utf8).write(to: EngineConfig.configURL(root: root))
+        let loaded = EngineConfig.load(root: root)
+        XCTAssertNil(loaded.autoPauseHot)
+        XCTAssertEqual(loaded.allDisplays?.wallpaperID, "abc")
+        XCTAssertEqual(loaded.perDisplay["uuid-1"]?.wallpaperID, "def")
+        XCTAssertEqual(loaded.autoPauseLowPower, true)
+        XCTAssertEqual(loaded.autoPauseBattery, false)
+        XCTAssertEqual(loaded.pauseAfterSeconds, 30)
     }
 
     func testPerDisplayAssignmentBeatsTheAllDisplaysFallback() {

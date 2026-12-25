@@ -84,9 +84,11 @@ final class MuroAppDelegate: NSObject, NSApplicationDelegate {
             // what an app promising very low CPU should do by default (full
             // check, 2026-10-01). Only here, so nothing changes for anyone
             // who already has Muro: their choice, or the old default, stays.
+            // Pausing while the Mac is hot follows them, for the same reason.
             if firstLaunch {
                 AppStore.shared.setAutoPauseLowPower(true)
                 AppStore.shared.setAutoPauseBattery(true)
+                AppStore.shared.setAutoPauseHot(true)
             }
         } else if UpdateRelaunch.consume() {
             // Opened again by Update: back on the gallery, where What's New

@@ -426,6 +426,8 @@
 "Freeze while saving energy" = "節省電力時停在當下畫面";
 "Auto-pause below 20% battery" = "電量低於 20% 時自動暫停";
 "Resumes automatically on power" = "接上電源後自動恢復";
+"Auto-pause when the Mac is hot" = "Mac 過熱時自動暫停";
+"Resumes automatically once it cools down" = "降溫後自動恢復";
 "Auto-pause when covered" = "被遮住時自動暫停";
 "Freeze when a window or full screen app covers it" = "被視窗或全螢幕 App 遮住時停在當下畫面";
 "Play only on desktop" = "只在顯示桌面時播放";

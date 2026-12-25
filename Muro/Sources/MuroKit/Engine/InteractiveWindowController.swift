@@ -109,9 +109,10 @@ public final class InteractiveWindowController {
         paused ? hold("user") : release("user")
     }
 
-    public func setPowerPause(lowPower: Bool, lowBattery: Bool) {
+    public func setPowerPause(lowPower: Bool, lowBattery: Bool, hot: Bool) {
         lowPower ? hold("low-power-mode") : release("low-power-mode")
         lowBattery ? hold("low-battery") : release("low-battery")
+        hot ? hold("hot") : release("hot")
     }
 
     public func setAutoPauseFullScreen(_ enabled: Bool) {
