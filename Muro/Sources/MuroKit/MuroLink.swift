@@ -75,4 +75,23 @@ public enum MuroLink: Equatable {
             return .failure(.unknownAction(action))
         }
     }
+
+    /// The link that asks for this. `read` takes it back to the same thing.
+    /// An action in Shortcuts is carried out as one, see `RemoteLinks.run`.
+    public var url: URL {
+        var parts = URLComponents()
+        parts.scheme = "muro"
+        switch self {
+        case .pause:
+            parts.host = "pause"
+        case .resume:
+            parts.host = "resume"
+        case .set(let id, let display, let surface):
+            parts.host = "set"
+            parts.queryItems = [URLQueryItem(name: "id", value: id)]
+            if let display { parts.queryItems?.append(URLQueryItem(name: "display", value: display)) }
+            if let surface { parts.queryItems?.append(URLQueryItem(name: "surface", value: surface.rawValue)) }
+        }
+        return parts.url!
+    }
 }

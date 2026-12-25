@@ -873,3 +873,10 @@
 "Update Notifications" = "Уведомления об обновлениях";
 "Update did not finish" = "Обновление не завершилось";
 "Update to Muro %@" = "Обновить до Muro %@";
+
+/* The actions in the Shortcuts app, looked up by macOS. */
+"Live Wallpaper" = "Живые обои";
+"Where" = "Место";
+"Pause Live Wallpapers" = "Приостановить живые обои";
+"Resume Live Wallpapers" = "Возобновить живые обои";
+"The live wallpaper could not be changed." = "Не удалось сменить живые обои.";

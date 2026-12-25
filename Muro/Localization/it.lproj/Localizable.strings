@@ -886,3 +886,10 @@
 "Update Notifications" = "Notifiche di aggiornamento";
 "Update did not finish" = "Aggiornamento non completato";
 "Update to Muro %@" = "Aggiorna a Muro %@";
+
+/* The actions in the Shortcuts app, looked up by macOS. */
+"Live Wallpaper" = "Sfondo animato";
+"Where" = "Posizione";
+"Pause Live Wallpapers" = "Metti in pausa gli sfondi animati";
+"Resume Live Wallpapers" = "Riprendi gli sfondi animati";
+"The live wallpaper could not be changed." = "Impossibile cambiare lo sfondo animato.";

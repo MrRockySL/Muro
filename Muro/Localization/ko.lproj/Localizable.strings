@@ -851,3 +851,10 @@
 "Update Notifications" = "업데이트 알림";
 "Update did not finish" = "업데이트가 완료되지 않았습니다";
 "Update to Muro %@" = "Muro %@(으)로 업데이트";
+
+/* The actions in the Shortcuts app, looked up by macOS. */
+"Live Wallpaper" = "라이브 배경화면";
+"Where" = "위치";
+"Pause Live Wallpapers" = "라이브 배경화면 일시 정지";
+"Resume Live Wallpapers" = "라이브 배경화면 재개";
+"The live wallpaper could not be changed." = "라이브 배경화면을 변경할 수 없습니다.";

@@ -851,3 +851,10 @@
 "Update Notifications" = "更新通知";
 "Update did not finish" = "更新未完成";
 "Update to Muro %@" = "更新到 Muro %@";
+
+/* The actions in the Shortcuts app, looked up by macOS. */
+"Live Wallpaper" = "动态墙纸";
+"Where" = "位置";
+"Pause Live Wallpapers" = "暂停动态墙纸";
+"Resume Live Wallpapers" = "继续播放动态墙纸";
+"The live wallpaper could not be changed." = "无法更改动态墙纸。";
