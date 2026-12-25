@@ -209,6 +209,11 @@
 "Try another category, or widen the resolution and frame rate." = "Попробуйте другую категорию или расширьте условия по разрешению и частоте кадров.";
 "No wallpaper called %@. Try another word." = "Обоев «%@» нет. Попробуйте другое слово.";
 "Only the wallpapers you have already downloaded are showing." = "Показаны только уже загруженные обои.";
+"AI" = "ИИ";
+"AI-generated" = "Создано ИИ";
+"Not marked" = "Без метки";
+"Not marked as AI" = "Без метки «ИИ»";
+"What matches is marked AI-generated. Clear the filters to see it." = "Всё, что подходит, помечено как созданное ИИ. Сбросьте фильтры, чтобы увидеть.";
 "Checking…" = "Проверка…";
 "Try Again" = "Повторить";
 

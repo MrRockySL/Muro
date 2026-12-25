@@ -47,6 +47,8 @@ struct WallpaperItem: Identifiable, Equatable {
     func matches(_ search: SearchWords) -> Bool {
         search.matches([title, category, categoryTitle(category), sharedBy])
     }
+    /// Marked AI-generated in the catalog (issue #80).
+    var isMarkedAI: Bool { AIGenerated.isMarked(catalog: remote, kept: local) }
     /// An interactive wallpaper (issue #59): a page that moves with the
     /// pointer and the Mac's sound, where a live wallpaper is a video. It
     /// plays on the desktop only, and has no size, frame rate or length.
@@ -908,6 +910,10 @@ final class AppStore: ObservableObject {
         // A day and night pair shows as its day one (owner, 2026-12-16).
         newestFirstItems.filter { !$0.isPersonalImport && !$0.isColorVariant && !$0.isNightPart }
     }
+
+    /// Whether anything in Explore is marked AI-generated, which is when it
+    /// shows its AI filter.
+    var hasMarkedAI: Bool { AIGenerated.offersFilter(marks: exploreItems.map(\.isMarkedAI)) }
 
     /// The most recent drop: every wallpaper sharing the newest publish date
     /// in the catalog.
@@ -4950,7 +4956,8 @@ func downloadRemoteWallpaper(
         fps: remote.fps,
         duration: remote.duration,
         sizeBytes: sizeBytes,
-        sharedBy: remote.sharedByName
+        sharedBy: remote.sharedByName,
+        aiGenerated: remote.aiGenerated
     )
     try LibraryWriter.update(root: root) { manifest in
         // Re-downloading something already listed replaces its entry rather

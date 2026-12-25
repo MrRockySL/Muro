@@ -32,6 +32,10 @@ public struct WallpaperEntry: Codable, Identifiable, Equatable {
     /// set by `muro-import --shared-by` for publishing, and kept with a
     /// download so its page still says so when the catalog cannot be reached.
     public var sharedBy: String?
+    /// Whether this live wallpaper is marked AI-generated
+    /// (`CatalogEntry.aiGenerated`): set by `muro-import --ai` for
+    /// publishing, and kept with a download like `sharedBy`.
+    public var aiGenerated: Bool?
 
     public init(
         id: String, title: String, category: String, file: String,
@@ -42,7 +46,8 @@ public struct WallpaperEntry: Codable, Identifiable, Equatable {
         pauseAfterSeconds: Int? = nil,
         sourceFingerprint: String? = nil,
         hasSound: Bool? = nil,
-        sharedBy: String? = nil
+        sharedBy: String? = nil,
+        aiGenerated: Bool? = nil
     ) {
         self.id = id
         self.title = title
@@ -62,6 +67,7 @@ public struct WallpaperEntry: Codable, Identifiable, Equatable {
         self.sourceFingerprint = sourceFingerprint
         self.hasSound = hasSound
         self.sharedBy = sharedBy
+        self.aiGenerated = aiGenerated
     }
 
     /// Every file this wallpaper owns inside the library root. Deleting a

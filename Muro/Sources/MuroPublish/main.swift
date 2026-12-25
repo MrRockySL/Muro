@@ -260,7 +260,8 @@ if let r2 {
             thumbnail: URL(string: "\(base)/thumbs/\(entry.id).jpg")!,
             preview720: entry.previewFile != nil
                 ? URL(string: "\(base)/p720/\(entry.id).mov") : nil,
-            sharedBy: entry.sharedBy
+            sharedBy: entry.sharedBy,
+            aiGenerated: entry.aiGenerated
         )
     }
 } else {
@@ -277,7 +278,8 @@ if let r2 {
             preview720: entry.previewFile.map {
                 URL(string: base + ($0 as NSString).lastPathComponent)!
             },
-            sharedBy: entry.sharedBy
+            sharedBy: entry.sharedBy,
+            aiGenerated: entry.aiGenerated
         )
     }
 }
@@ -394,6 +396,8 @@ func merging(live: CatalogEntry, with published: CatalogEntry) -> CatalogEntry {
     // Who shared it stays unless this library names someone: a republish
     // from a library that never had the name must not take the credit away.
     if result.sharedBy == nil { result.sharedBy = live.sharedBy }
+    // So does the AI mark, which can also be made by hand in the live catalog.
+    if result.aiGenerated == nil { result.aiGenerated = live.aiGenerated }
     return result
 }
 

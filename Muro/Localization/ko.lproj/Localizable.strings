@@ -202,6 +202,11 @@
 "Try another category, or widen the resolution and frame rate." = "다른 카테고리를 선택하거나 해상도와 프레임률 조건을 넓혀 보십시오.";
 "No wallpaper called %@. Try another word." = "‘%@’(이)라는 배경화면이 없습니다. 다른 단어로 검색해 보십시오.";
 "Only the wallpapers you have already downloaded are showing." = "이미 다운로드한 배경화면만 표시됩니다.";
+"AI" = "AI";
+"AI-generated" = "AI 생성";
+"Not marked" = "표시 없음";
+"Not marked as AI" = "AI 표시 없음";
+"What matches is marked AI-generated. Clear the filters to see it." = "일치하는 항목은 AI 생성으로 표시되어 있습니다. 보려면 필터를 지우십시오.";
 "Checking…" = "확인하는 중…";
 "Try Again" = "다시 시도";
 

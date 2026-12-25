@@ -1015,6 +1015,22 @@ struct NewBadge: View {
     }
 }
 
+/// Marks a wallpaper known to be AI-generated, small beside its name on its
+/// card (issue #80), so it never takes the corner another tag needs.
+struct AIBadge: View {
+    var body: some View {
+        Text(L("AI"))
+            .font(.system(size: 8.5, weight: .bold))
+            .tracking(0.5)
+            .foregroundStyle(.white.opacity(0.9))
+            .padding(.horizontal, 5)
+            .padding(.vertical, 1.5)
+            .background(Capsule().fill(Color.white.opacity(0.18)))
+            .fixedSize()
+            .help(L("AI-generated"))
+    }
+}
+
 /// Marks an interactive wallpaper on its card, wherever cards are shown, so
 /// it can be told from a live wallpaper before it is opened (issue #59).
 struct InteractiveBadge: View {
@@ -1424,9 +1440,12 @@ struct WallpaperCard: View {
                         .tracking(1.2)
                         .foregroundStyle(Color.muroAccentOnMedia)
                 }
-                Text(item.title)
-                    .font(.system(size: 14.5, weight: .semibold))
-                    .foregroundStyle(.white)
+                HStack(spacing: 7) {
+                    Text(item.title)
+                        .font(.system(size: 14.5, weight: .semibold))
+                        .foregroundStyle(.white)
+                    if item.isMarkedAI { AIBadge() }
+                }
                 if showsColorName, let colour = store.colorMember(for: item.id) {
                     ColorNameLine(member: colour, size: 11)
                         .foregroundStyle(.white.opacity(0.8))
@@ -1589,6 +1608,8 @@ struct TintedChipSurface: ViewModifier {
 // MARK: - Search field
 
 struct SearchField: View {
+    /// How narrow it may get where the row beside it is full.
+    var minWidth: CGFloat = 260
     @EnvironmentObject var store: AppStore
     @FocusState private var focused: Bool
 
@@ -1605,7 +1626,7 @@ struct SearchField: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .frame(width: 260)
+        .frame(minWidth: minWidth, maxWidth: 260)
         .modifier(FloatingCapsule())
         // The field only appears because the search button was pressed, so
         // the cursor goes straight into it. It used to wait for a click of

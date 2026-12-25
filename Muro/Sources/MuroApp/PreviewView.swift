@@ -284,6 +284,11 @@ struct PreviewView: View {
                         .font(.system(size: 10.5, weight: .medium))
                         .foregroundStyle(barSecondary)
                 }
+                if item.isMarkedAI {
+                    Text(L("AI-generated"))
+                        .font(.system(size: 10.5, weight: .medium))
+                        .foregroundStyle(barSecondary)
+                }
                 if !item.isInteractive, let fitWarning = fitWarning(item) {
                     Text(fitWarning)
                         .font(.system(size: 10.5, weight: .semibold))

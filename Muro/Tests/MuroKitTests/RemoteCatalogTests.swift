@@ -147,6 +147,91 @@ final class RemoteCatalogTests: XCTestCase {
         XCTAssertNil(read.sharedBy)
     }
 
+    // MARK: - AI-generated
+
+    private func marked(_ id: String, _ value: String) -> String {
+        entryJSON(id: id).replacingOccurrences(
+            of: "\"title\": \"Test\"", with: "\"title\": \"Test\", \"aiGenerated\": \(value)"
+        )
+    }
+
+    /// Missing is every entry published before the field existed, and stays
+    /// apart from false: nobody has said is not the same as "it is not".
+    func testAIGeneratedDecodesMissingTrueAndFalse() throws {
+        let catalog = try decode("""
+        {"wallpapers": [\(entryJSON(id: "a")), \(marked("b", "true")), \(marked("c", "false"))]}
+        """)
+        XCTAssertNil(catalog.wallpapers[0].aiGenerated)
+        XCTAssertEqual(catalog.wallpapers[1].aiGenerated, true)
+        XCTAssertEqual(catalog.wallpapers[2].aiGenerated, false)
+    }
+
+    /// muro-publish writes the whole catalog again on every drop: a mark made
+    /// by hand has to survive it, and the other entries must not grow a key.
+    func testAIGeneratedSurvivesARoundTripAndIsLeftOutWhenNil() throws {
+        let catalog = try decode("""
+        {"wallpapers": [\(entryJSON(id: "a")), \(marked("b", "true")), \(marked("c", "false"))]}
+        """)
+        let data = try RemoteCatalog.makeEncoder().encode(catalog)
+        let again = try RemoteCatalog.makeDecoder().decode(RemoteCatalog.self, from: data)
+        XCTAssertEqual(again.wallpapers.map(\.aiGenerated), [nil, true, false])
+        let text = String(decoding: data, as: UTF8.self)
+        XCTAssertEqual(text.components(separatedBy: "aiGenerated").count - 1, 2)
+    }
+
+    /// A download keeps the mark, and a library.json written before the field
+    /// existed still reads.
+    func testALibraryEntryKeepsAIGeneratedAndOldLibrariesStillRead() throws {
+        let entry = keptEntry(aiGenerated: true)
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let again = try decoder.decode(WallpaperEntry.self, from: encoder.encode(entry))
+        XCTAssertEqual(again.aiGenerated, true)
+
+        var old = try JSONSerialization.jsonObject(with: encoder.encode(entry)) as! [String: Any]
+        old.removeValue(forKey: "aiGenerated")
+        let read = try decoder.decode(WallpaperEntry.self, from: JSONSerialization.data(withJSONObject: old))
+        XCTAssertNil(read.aiGenerated)
+    }
+
+    /// Only true marks a wallpaper. The catalog's word wins while it is there,
+    /// so a mark taken back goes from a download too, and what the download
+    /// kept speaks when the catalog cannot be reached.
+    func testOnlyTrueMarksAndTheCatalogWins() throws {
+        let catalog = try decode("""
+        {"wallpapers": [\(entryJSON(id: "a")), \(marked("b", "true")), \(marked("c", "false"))]}
+        """).wallpapers
+        XCTAssertEqual(catalog.map { AIGenerated.isMarked(catalog: $0, kept: nil) }, [false, true, false])
+        XCTAssertTrue(AIGenerated.isMarked(catalog: nil, kept: keptEntry(aiGenerated: true)))
+        XCTAssertFalse(AIGenerated.isMarked(catalog: nil, kept: keptEntry(aiGenerated: nil)))
+        XCTAssertFalse(AIGenerated.isMarked(catalog: nil, kept: nil))
+        XCTAssertFalse(AIGenerated.isMarked(catalog: catalog[0], kept: keptEntry(aiGenerated: true)))
+        XCTAssertTrue(AIGenerated.isMarked(catalog: catalog[1], kept: keptEntry(aiGenerated: nil)))
+    }
+
+    /// Explore shows no AI filter while nothing is marked, which is the whole
+    /// catalog until the first mark is made. False is not a mark.
+    func testTheAIFilterShowsOnlyOnceSomethingIsMarked() throws {
+        func offers(_ entries: String...) throws -> Bool {
+            let list = try decode("{\"wallpapers\": [\(entries.joined(separator: ","))]}").wallpapers
+            return AIGenerated.offersFilter(marks: list.map { AIGenerated.isMarked(catalog: $0, kept: nil) })
+        }
+        XCTAssertFalse(try offers())
+        XCTAssertFalse(try offers(entryJSON(id: "a"), entryJSON(id: "b")))
+        XCTAssertFalse(try offers(entryJSON(id: "a"), marked("b", "false")))
+        XCTAssertTrue(try offers(entryJSON(id: "a"), marked("b", "true")))
+    }
+
+    private func keptEntry(aiGenerated: Bool?) -> WallpaperEntry {
+        WallpaperEntry(
+            id: "x", title: "Tree", category: "Nature", file: "Masters/x.mov",
+            thumbnail: "Thumbnails/x.jpg", width: 3840, height: 2160, fps: 30,
+            duration: 13.5, sizeBytes: 1, aiGenerated: aiGenerated
+        )
+    }
+
     // MARK: - Why the catalog did not arrive
     //
     // A user reported an empty Explore as "how can I view the explore

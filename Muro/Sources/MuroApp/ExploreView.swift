@@ -19,6 +19,8 @@ struct ExploreView: View {
     @State private var categoryShift: CGFloat = 1
     @State private var resolution = "All"
     @State private var fps = "All"
+    /// Leaves out the wallpapers marked AI-generated (issue #80).
+    @State private var unmarkedOnly = false
     /// Newest first, or the most hearts first (owner, 2026-12-09), inside
     /// whichever section is open.
     @State private var sort = Sort.newest
@@ -47,9 +49,11 @@ struct ExploreView: View {
 
     /// Newest publish first, so a drop lands at the top of the grid instead of
     /// behind however many wallpapers this user happens to have downloaded.
-    /// The category tabs and the two filters narrow this order rather than
+    /// The category tabs and the filters narrow this order rather than
     /// replacing it, so a fresh batch is at the top of Cars as well as of All.
-    private var filtered: [WallpaperItem] {
+    private var filtered: [WallpaperItem] { matching(unmarkedOnly: unmarkedOnly) }
+
+    private func matching(unmarkedOnly: Bool) -> [WallpaperItem] {
         let search = SearchWords(store.searchText)
         let found = store.exploreItems.filter { item in
             if category == HostedColors.section {
@@ -77,6 +81,7 @@ struct ExploreView: View {
             if narrowed, item.isStatic { return false }
             if resolution != "All", item.resolutionLabel != resolution { return false }
             if fps != "All", "\(standardFrameRate(item.fps))" != fps { return false }
+            if unmarkedOnly, item.isMarkedAI { return false }
             return item.matches(search)
         }
         // Most Loved: the most hearts first, in every section. The order
@@ -94,11 +99,11 @@ struct ExploreView: View {
 
     private var narrowed: Bool { resolution != "All" || fps != "All" }
 
-    /// Changing any of the three re-makes the grid, which is what gives the
+    /// Changing any of these re-makes the grid, which is what gives the
     /// crossfade something to fade between. Search is left out on purpose: it
     /// filters on every keystroke and should not restart an animation each
     /// time.
-    private var filterKey: String { "\(category)|\(resolution)|\(fps)|\(sort)" }
+    private var filterKey: String { "\(category)|\(resolution)|\(fps)|\(unmarkedOnly)|\(sort)" }
 
     var body: some View {
         ZStack {
@@ -154,6 +159,9 @@ struct ExploreView: View {
         }
         .onChange(of: store.hasDayNight) { _, has in
             if !has, category == HostedDayNight.section { category = "All" }
+        }
+        .onChange(of: store.hasMarkedAI) { _, has in
+            if !has { unmarkedOnly = false }
         }
     }
 
@@ -249,14 +257,21 @@ struct ExploreView: View {
     private var filterRow: some View {
         HStack(spacing: 10) {
             if store.searchActive {
-                SearchField()
+                // Before the spacer, so it is narrower only when the filters
+                // leave it less room.
+                SearchField(minWidth: 90)
+                    .layoutPriority(1)
             } else {
                 Text(countLine)
                     .font(.system(size: 12.5, weight: .medium))
                     .foregroundStyle(Color.muroSecondary)
+                    // With every filter set, Russian and Portuguese need the
+                    // room at the opening width.
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.75)
             }
             Spacer(minLength: 12)
-            if narrowed { clearFilters }
+            if narrowed || unmarkedOnly { clearFilters }
             FilterDropdown(
                 title: L("Sort"),
                 value: sort == .newest ? L("Newest") : L("Most Loved", ctx: "sort"),
@@ -281,9 +296,24 @@ struct ExploreView: View {
                 width: 160,
                 options: { pickOptions(all: fpsOptions, selection: fps) { fps = $0 } }
             )
+            // Only once something is marked. "Not marked" and never "not AI":
+            // some are hard to tell.
+            if store.hasMarkedAI {
+                FilterDropdown(
+                    title: L("AI"),
+                    value: unmarkedOnly ? L("Not marked") : "All",
+                    width: 210,
+                    options: {
+                        [
+                            MenuOption(title: L("All", ctx: "filter"), checked: !unmarkedOnly) { unmarkedOnly = false },
+                            MenuOption(title: L("Not marked as AI"), checked: unmarkedOnly) { unmarkedOnly = true },
+                        ]
+                    }
+                )
+            }
         }
         .frame(height: 44)
-        .animation(.easeOut(duration: 0.18), value: narrowed)
+        .animation(.easeOut(duration: 0.18), value: narrowed || unmarkedOnly)
     }
 
     private var countLine: String {
@@ -300,12 +330,14 @@ struct ExploreView: View {
         Button {
             resolution = "All"
             fps = "All"
+            unmarkedOnly = false
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "xmark")
                     .font(.system(size: 9.5, weight: .semibold))
                 Text(L("Clear filters"))
                     .font(.system(size: 12, weight: .semibold))
+                    .fixedSize()
             }
             .foregroundStyle(Color.muroAccent)
             .padding(.horizontal, 14)
@@ -403,9 +435,7 @@ struct ExploreView: View {
             Text(L("Nothing matches that"))
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(Color.muroInk)
-            Text(store.searchText.isEmpty
-                 ? L("Try another category, or widen the resolution and frame rate.")
-                 : L("No wallpaper called %@. Try another word.", store.searchText))
+            Text(noMatchesHint)
                 .font(.system(size: 12.5))
                 .foregroundStyle(Color.muroSecondary)
                 .multilineTextAlignment(.center)
@@ -414,6 +444,15 @@ struct ExploreView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 70)
+    }
+
+    private var noMatchesHint: String {
+        if unmarkedOnly, !matching(unmarkedOnly: false).isEmpty {
+            return L("What matches is marked AI-generated. Clear the filters to see it.")
+        }
+        return store.searchText.isEmpty
+            ? L("Try another category, or widen the resolution and frame rate.")
+            : L("No wallpaper called %@. Try another word.", store.searchText)
     }
 
     /// The catalog is missing but the user's own downloads still fill the
