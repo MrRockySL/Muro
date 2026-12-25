@@ -8,11 +8,13 @@
 
 /* Begin PBXBuildFile section */
 		A10000000000000000000012 /* SongLyricsLayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000011 /* SongLyricsLayer.swift */; };
+		A10000000000000000000014 /* PowerMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000013 /* PowerMonitor.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		A10000000000000000000001 /* MuroWallpaperExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; includeInIndex = 0; path = MuroWallpaperExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000011 /* SongLyricsLayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SongLyricsLayer.swift; path = Sources/MuroKit/Songs/SongLyricsLayer.swift; sourceTree = SOURCE_ROOT; };
+		A10000000000000000000013 /* PowerMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PowerMonitor.swift; path = Sources/MuroKit/Engine/PowerMonitor.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -53,6 +55,7 @@
 			children = (
 				A10000000000000000000004 /* MuroWallpaperExtension */,
 				A10000000000000000000011 /* SongLyricsLayer.swift */,
+				A10000000000000000000013 /* PowerMonitor.swift */,
 				A10000000000000000000007 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -137,6 +140,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000012 /* SongLyricsLayer.swift in Sources */,
+				A10000000000000000000014 /* PowerMonitor.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

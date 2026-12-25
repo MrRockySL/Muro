@@ -328,6 +328,10 @@ final class RendererState: @unchecked Sendable {
     /// its own beside `shouldPlayNow`, which the lock screen depends on.
     private var screenSaverOnScreen = false
 
+    /// Whether the last policy pass found the battery savers pausing
+    /// wallpapers, so that only a change of it runs another.
+    private var powerPaused = false
+
     /// The pixel size of the last real surface macOS asked for, so a snapshot
     /// is made at the size of the screen it will be shown on rather than at a
     /// guess. Zero until the first acquire.
@@ -500,10 +504,22 @@ final class RendererState: @unchecked Sendable {
         applyCurrentPlaybackPolicy()
     }
 
+    /// Low Power Mode went on or off, or the battery changed. That is told
+    /// every minute or so on battery, and mostly changes nothing here.
+    func powerChanged() {
+        let pauses = ExtensionPreferences.shared.powerPauses
+        lock.lock()
+        let changed = pauses != powerPaused
+        lock.unlock()
+        if changed { applyCurrentPlaybackPolicy() }
+    }
+
     func applyCurrentPlaybackPolicy() {
         let shouldPlay = shouldPlayNow()
         let saverPlays = shouldScreenSaverPlay()
+        let powerPauses = ExtensionPreferences.shared.powerPauses
         lock.lock()
+        powerPaused = powerPauses
         let behindSaver = screenSaverOnScreen
         lock.unlock()
         // The line `7ee55c0` asked for and nobody added. A desktop that comes
@@ -515,6 +531,7 @@ final class RendererState: @unchecked Sendable {
                 + "saver=\(saverPlays ? "play" : "still") "
                 + "covered=\(ScreenState.isCovered()) "
                 + (behindSaver ? "saver-on-screen " : "")
+                + (powerPauses ? "power-paused " : "")
                 + surfaceSummary()
         )
         forEachWallpaper { wallpaper in
@@ -529,9 +546,16 @@ final class RendererState: @unchecked Sendable {
             // first. Always false for a wallpaper applied by hand, and for a
             // surface that was already on screen.
             let waiting = play && wallpaper.isHeld && hasNewerStagedStep(wallpaper)
-            play && !waiting ? wallpaper.renderer.resume() : wallpaper.renderer.pause()
+            // The battery savers stop the lock screen's video but leave it on
+            // screen: the picture under it is the desktop's.
+            let frozen = powerPauses && !wallpaper.isScreenSaverSurface
+            if play && !waiting {
+                frozen ? wallpaper.renderer.freeze() : wallpaper.renderer.resume()
+            } else {
+                wallpaper.renderer.pause()
+            }
             wallpaper.setShowingStill(!play || waiting)
-            wallpaper.setSongWordsPlaying(play && !waiting)
+            wallpaper.setSongWordsPlaying(play && !waiting && !frozen)
         }
         Self.lifecycleQueue.async { RendererState.shared.revealHeldSteps() }
     }
@@ -814,9 +838,14 @@ final class RendererState: @unchecked Sendable {
         // The screen may have locked or unlocked while the new video was being
         // built, and the policy that ran then only reached the old one.
         let play = fresh.isScreenSaverSurface ? shouldScreenSaverPlay() : shouldPlayNow()
-        play ? fresh.renderer.resume() : fresh.renderer.pause()
+        let frozen = !fresh.isScreenSaverSurface && ExtensionPreferences.shared.powerPauses
+        if play {
+            frozen ? fresh.renderer.freeze() : fresh.renderer.resume()
+        } else {
+            fresh.renderer.pause()
+        }
         fresh.setShowingStill(!play)
-        fresh.setSongWordsPlaying(play)
+        fresh.setSongWordsPlaying(play && !frozen)
         if fresh.drawsStill { fresh.setStill(DesktopStill.current(displayID: fresh.displayID)) }
         // The new step may be a song with words, or no song at all.
         updateSongWords()

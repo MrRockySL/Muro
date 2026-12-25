@@ -314,13 +314,16 @@ private final class WallpaperXPCHandler: NSObject, WallpaperExtensionXPCProtocol
             // into a layer.
             let showingStill = !shouldPlay && desktopStill != nil
             wallpaper.setShowingStill(!shouldPlay)
+            // Shown, but not moving, while the battery savers pause wallpapers.
+            let frozen = shouldPlay && !info.isScreenSaver
+                && ExtensionPreferences.shared.powerPauses
             // Match the Song: the words of a song in Lyrics or Verse, over
             // the video, moving while it plays.
             if !info.isPreview {
-                wallpaper.setSongWordsPlaying(shouldPlay)
+                wallpaper.setSongWordsPlaying(shouldPlay && !frozen)
                 RendererState.shared.updateSongWords()
             }
-            renderer.start(initiallyPaused: !shouldPlay) { composited in
+            renderer.start(initiallyPaused: !shouldPlay || frozen) { composited in
                 extensionTrace("remote context \(contextID) ready")
                 // A video that drew nothing must not be the layer on screen,
                 // whatever the mode says. The still is the only thing left
@@ -339,6 +342,7 @@ private final class WallpaperXPCHandler: NSObject, WallpaperExtensionXPCProtocol
                 )
                 reply(responseBox.value, nil)
             }
+            if frozen { renderer.freeze() }
             // Issues #52 and #64: the surfaces behind a screen saver hold
             // still, and the screen saver writes a frame report to the log.
             if info.isScreenSaver, !info.isPreview {

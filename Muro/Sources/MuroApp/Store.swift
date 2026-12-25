@@ -608,6 +608,8 @@ final class AppStore: ObservableObject {
             config.autoPauseBattery = defaults.bool(forKey: "autoPauseBattery")
             try? config.save(root: root)
         }
+        // An extension that was set up before it knew these has them now.
+        LockScreenService.publishPowerSettings(config)
         // Same story for the full screen toggle: it was @AppStorage-only and
         // the engine never read it, so switching it off did nothing at all.
         if config.autoPauseFullScreen == nil, defaults.object(forKey: "autoPauseFullScreen") != nil {
@@ -2385,12 +2387,14 @@ final class AppStore: ObservableObject {
         config.autoPauseLowPower = on
         saveConfig()
         updatePowerPaused()
+        LockScreenService.publishPowerSettings(config)
     }
 
     func setAutoPauseBattery(_ on: Bool) {
         config.autoPauseBattery = on
         saveConfig()
         updatePowerPaused()
+        LockScreenService.publishPowerSettings(config)
     }
 
     func reapply() {

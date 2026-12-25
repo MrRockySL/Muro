@@ -1,4 +1,6 @@
 import Foundation
+import IOKit.ps
+import notify
 
 /// Preferences are written by the main Muro app into the extension container.
 /// Lock-screen playback is intentionally the safe default: the existing Muro
@@ -8,10 +10,15 @@ final class ExtensionPreferences: @unchecked Sendable {
 
     private struct FileContents: Codable {
         var alwaysPauseDesktop: Bool
+        /// Muro's two battery savers. Not in a file an older Muro wrote.
+        var autoPauseLowPower: Bool?
+        var autoPauseBattery: Bool?
     }
 
     private let lock = NSLock()
     private var pauseDesktop = true
+    private var autoPauseLowPower = false
+    private var autoPauseBattery = false
 
     private static var url: URL {
         FileManager.default.homeDirectoryForCurrentUser
@@ -59,6 +66,23 @@ final class ExtensionPreferences: @unchecked Sendable {
         return pauseDesktop
     }
 
+    /// Whether Muro's battery savers pause wallpapers right now, by the rule
+    /// the desktop follows (MuroKit's `PowerMonitor.swift`, built into this
+    /// target too). Read here rather than told by Muro, which does not run at
+    /// the login window.
+    var powerPauses: Bool {
+        lock.lock()
+        let lowPower = autoPauseLowPower
+        let battery = autoPauseBattery
+        lock.unlock()
+        return powerPausesPlayback(
+            lowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled,
+            lowBattery: battery && PowerMonitor.readLowBattery(),
+            autoPauseLowPower: lowPower,
+            autoPauseBattery: battery
+        )
+    }
+
     /// The app writes preferences and the desktop still through the same
     /// notification, so both are picked up here.
     func reloadAndApply() {
@@ -72,6 +96,8 @@ final class ExtensionPreferences: @unchecked Sendable {
         else { return }
         lock.lock()
         pauseDesktop = contents.alwaysPauseDesktop
+        autoPauseLowPower = contents.autoPauseLowPower ?? false
+        autoPauseBattery = contents.autoPauseBattery ?? false
         lock.unlock()
     }
 }
@@ -110,6 +136,21 @@ final class ExtensionPlaybackCoordinator: @unchecked Sendable {
             ) { _ in
                 RendererState.shared.refreshDesktopStill()
             })
+        }
+        // Low Power Mode, and the battery or its charger. The lock screen may
+        // have to stop, or play again.
+        tokens.append(NotificationCenter.default.addObserver(
+            forName: .NSProcessInfoPowerStateDidChange,
+            object: nil,
+            queue: nil
+        ) { _ in
+            RendererState.shared.powerChanged()
+        })
+        var powerToken: Int32 = 0
+        notify_register_dispatch(
+            kIOPSNotifyAnyPowerSource, &powerToken, RendererState.lifecycleQueue
+        ) { _ in
+            RendererState.shared.powerChanged()
         }
     }
 }
