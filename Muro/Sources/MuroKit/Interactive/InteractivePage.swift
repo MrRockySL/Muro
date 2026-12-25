@@ -195,6 +195,9 @@ public final class InteractivePage: NSObject, WKNavigationDelegate, WKUIDelegate
 
     public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         loaded = true
+        if let settings = WallpaperEngineSettings.script(folder: folder, language: Localization.shared.language) {
+            run(settings)
+        }
         if paused { view.evaluateJavaScript("window.muro&&muro.__pause(true)", completionHandler: nil) }
         // The first frames are drawn a moment after the page says it is done.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in self?.tellReady() }
