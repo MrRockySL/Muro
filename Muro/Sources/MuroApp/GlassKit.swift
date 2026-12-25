@@ -1170,6 +1170,16 @@ extension EnvironmentValues {
 /// it reached the end of its travel, so the bar's strip is left out of them.
 /// And in a tray the bar stops above the tray's rounded corner, which would
 /// otherwise slice its end off at the bottom of the scroll.
+///
+/// The content is always as wide as the whole view, whether the bar shows or
+/// not. The wide bar takes 17 points of the page, and cards keep their shape,
+/// so a page made narrower by it is also a little lower. One that fitted with
+/// the bar and not without it made the bar come and go for ever inside a
+/// single frame, and macOS closed Muro (6.3 and 6.4, with a mouse plugged in:
+/// Select in a Library of four, whose height slides past that spot). The bar
+/// lies in the page's right margin instead, so whatever is put in here keeps
+/// more than those 17 points free at its sides. Every page does, and its cards
+/// end where the row above them ends, with either bar.
 struct GlassScrollView<Content: View>: View {
     var fadeTop: CGFloat = 0
     var fadeBottom: CGFloat = 0
@@ -1178,7 +1188,14 @@ struct GlassScrollView<Content: View>: View {
     @Environment(\.muroTrayCorner) private var trayCorner
 
     var body: some View {
-        ScrollView(.vertical) { content }
+        GeometryReader { page in
+            ScrollView(.vertical) {
+                content
+                    .frame(width: page.size.width)
+                    // As wide as the bar leaves it, so the page never scrolls
+                    // sideways: only the margin runs on under the bar.
+                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+            }
             // A continuous corner of radius r is 0.63 r tall 2 pt in from the
             // edge, where the bar's knob runs. nil leaves the system's margin.
             .contentMargins(.bottom, trayCorner > 0 ? trayCorner * 0.64 : nil, for: .scrollIndicators)
@@ -1190,6 +1207,7 @@ struct GlassScrollView<Content: View>: View {
                 bottom: fadeBottom,
                 sparingTrailing: NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
             )
+        }
     }
 }
 
