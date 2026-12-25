@@ -64,7 +64,7 @@ struct OtherMacCard: View {
                     }
                     .buttonStyle(.plain)
                     .padding(12)
-                    .transition(.scale(scale: 0.82).combined(with: .opacity))
+                    .transition(.muroMoving(.scale(scale: 0.82).combined(with: .opacity)))
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))

@@ -77,6 +77,10 @@ struct WelcomeFlow: View {
 
     @State private var phase: Phase = .start
     @State private var picked: MuroLanguage = Localization.shared.language
+    /// The film flies down a tunnel, so with Reduce Motion the welcome goes on
+    /// as in a build without one: straight to the gallery. Settled once, as
+    /// the welcome opens, so it never loses its film halfway.
+    @State private var film = Appearance.shared.reducesMotion ? nil : WelcomeAssets.intro
     @State private var filmStage: IntroFilmStage = .waiting
     /// The gallery's window size, which is where the welcome ends. The film is
     /// laid out at this size from the start, so growing only uncovers more of
@@ -99,18 +103,18 @@ struct WelcomeFlow: View {
                 name
                 if phase == .language {
                     languages
-                        .transition(.opacity.combined(with: .offset(y: 14)))
+                        .transition(.muroMoving(.opacity.combined(with: .offset(y: 14))))
                 }
                 if phase == .community {
                     community
-                        .transition(.opacity.combined(with: .offset(y: 14)))
+                        .transition(.muroMoving(.opacity.combined(with: .offset(y: 14))))
                 }
             }
 
             // Here from the first frame, paused and see-through, so Continue
             // starts a film that is already loaded instead of a cut while it
             // loads. It lets every click through to the cards under it.
-            if let url = WelcomeAssets.intro {
+            if let url = film {
                 IntroFilm(
                     url: url,
                     sound: WelcomeAssets.sound,
@@ -159,13 +163,15 @@ struct WelcomeFlow: View {
     // MARK: The moon and the name
 
     /// One moon for the whole greeting: big in the middle while it forms,
-    /// then up to the top, smaller, when the languages arrive.
+    /// then up to the top, smaller, when the languages arrive. With Reduce
+    /// Motion a new one fades in up there while the first fades away.
     private var moon: some View {
         let forming = phase == .start
         return WelcomeMoon()
             .frame(width: 200, height: 200)
             .scaleEffect(forming ? 1 : 0.64)
             .offset(y: forming ? -51 : -187)
+            .id(forming || !Appearance.shared.reducesMotion)
             .opacity(phase == .leaving ? 0 : 1)
             .modifier(Arrival(delay: 0.1))
     }
@@ -389,7 +395,7 @@ struct WelcomeFlow: View {
     private func leave() {
         guard phase == .community else { return }
         withAnimation(.easeIn(duration: 0.3)) { phase = .leaving }
-        if WelcomeAssets.intro != nil {
+        if film != nil {
             filmStage = .showing
         } else {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { filmShown() }
@@ -401,7 +407,8 @@ struct WelcomeFlow: View {
         guard phase == .leaving else { return }
         phase = .intro
         guard let window = mainWindow, let canvas else { grew(); return }
-        WelcomeWindow.grow(window, to: canvas, duration: WelcomeTiming.grow, completion: grew)
+        let duration = Appearance.shared.reducesMotion ? 0 : WelcomeTiming.grow
+        WelcomeWindow.grow(window, to: canvas, duration: duration, completion: grew)
     }
 
     /// The window has the gallery's size, and keeps it from here on.
@@ -411,7 +418,7 @@ struct WelcomeFlow: View {
         // Built now, under the film and at its final size, so the gallery is
         // finished long before anyone sees it and nothing is laid out, and no
         // window changes size, at the moment it shows.
-        if WelcomeAssets.intro == nil {
+        if film == nil {
             withAnimation(.easeOut(duration: 0.35)) { store.welcomeHandoff = true }
             reveal()
         } else {
@@ -430,7 +437,7 @@ struct WelcomeFlow: View {
         guard !revealing else { return }
         withAnimation(.easeOut(duration: 0.25)) { revealing = true }
         if let window = mainWindow { WelcomeWindow.release(window) }
-        if WelcomeAssets.intro == nil {
+        if film == nil {
             finish()
         } else {
             filmStage = .hiding
@@ -452,7 +459,7 @@ private struct Arrival: ViewModifier {
     func body(content: Content) -> some View {
         content
             .opacity(shown ? 1 : 0)
-            .scaleEffect(shown ? 1 : 0.86)
+            .scaleEffect(shown || Appearance.shared.reducesMotion ? 1 : 0.86)
             .onAppear {
                 withAnimation(.spring(response: 0.9, dampingFraction: 0.8).delay(delay)) { shown = true }
             }
@@ -682,8 +689,9 @@ private struct WelcomeStars: View {
     }
 }
 
-/// The 3D Muro moon, turning slowly. A film with a see-through background;
-/// the app icon stands in when a build has no film.
+/// The 3D Muro moon, turning slowly, or resting on its first frame with
+/// Reduce Motion. A film with a see-through background; the app icon stands in
+/// when a build has no film.
 private struct WelcomeMoon: View {
     var body: some View {
         ZStack {
@@ -692,7 +700,7 @@ private struct WelcomeMoon: View {
                                      center: .center, startRadius: 0, endRadius: 110))
                 .frame(width: 260, height: 260)
             if let url = WelcomeAssets.moon {
-                LoopingPlayerView(url: url)
+                LoopingPlayerView(url: url, isActive: !Appearance.shared.reducesMotion)
             } else {
                 Image(nsImage: NSApp.applicationIconImage)
                     .resizable()

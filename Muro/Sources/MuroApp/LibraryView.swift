@@ -652,7 +652,7 @@ struct LibraryView: View {
         // when it did it settled on one too small to spell "Delete".
         .fixedSize()
         .liquidGlass(cornerRadius: 99, tint: 0.3, stroke: 0.16)
-        .transition(.move(edge: .bottom).combined(with: .opacity))
+        .transition(.muroMoving(.move(edge: .bottom).combined(with: .opacity)))
     }
 
     // MARK: - Import drop zone

@@ -106,7 +106,7 @@ struct HomeUpdateCard: View {
         ZStack {
             if let shown {
                 card(shown)
-                    .transition(.opacity.combined(with: .offset(y: -10)))
+                    .transition(.muroMoving(.opacity.combined(with: .offset(y: -10))))
             }
         }
         .animation(.easeOut(duration: 0.28), value: shown?.kind ?? 0)

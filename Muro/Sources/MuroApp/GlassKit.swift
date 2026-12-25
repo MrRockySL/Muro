@@ -223,10 +223,12 @@ struct NotificationDot: View {
                 guard let window = note.object as? NSWindow, window.title == MuroWindow.gallery else { return }
                 breathing = isSeen(window)
             }
+            .onChange(of: Appearance.shared.reducesMotion) { breathing = isSeen(mainWindow) }
     }
 
     private func isSeen(_ window: NSWindow?) -> Bool {
-        guard let window else { return false }
+        // With Reduce Motion the dot is there and does not breathe.
+        guard let window, !Appearance.shared.reducesMotion else { return false }
         return window.isVisible && window.occlusionState.contains(.visible)
     }
 
@@ -403,7 +405,10 @@ struct PillSegments: View {
 
     @State private var frames: [String: CGRect] = [:]
 
-    private static let travel = Animation.spring(response: 0.34, dampingFraction: 0.86)
+    /// None with Reduce Motion: the pill is then simply on the new segment.
+    private static var travel: Animation? {
+        Appearance.shared.reducesMotion ? nil : .spring(response: 0.34, dampingFraction: 0.86)
+    }
 
     var body: some View {
         HStack(spacing: 4) {
@@ -643,7 +648,7 @@ struct ScrollingPillSegments: View {
         let room = place.span.width - frame.width
         let edge = leading ? Self.fade : place.span.width - Self.fade - frame.width
         let x = room > 0 ? min(max(edge / room, 0), 1) : (leading ? 0 : 1)
-        withAnimation(.muroPage) { proxy.scrollTo(id, anchor: UnitPoint(x: x, y: 0.5)) }
+        withAnimation(Appearance.shared.reducesMotion ? nil : .muroPage) { proxy.scrollTo(id, anchor: UnitPoint(x: x, y: 0.5)) }
     }
 
     private struct HiddenSides: Equatable {
@@ -866,7 +871,7 @@ struct GlassTextField: View {
                 .padding(.vertical, 5)
                 .background(Capsule().fill(Color.muroWarn.opacity(0.14)))
                 .overlay(Capsule().strokeBorder(Color.muroWarn.opacity(0.32), lineWidth: 1))
-                .transition(.opacity.combined(with: .scale(scale: 0.94)))
+                .transition(.muroMoving(.opacity.combined(with: .scale(scale: 0.94))))
             }
         }
         .padding(.horizontal, 16)
@@ -1549,7 +1554,7 @@ private struct MenuOverlay: View {
                         Color.clear.preference(key: MenuSizeKey.self, value: geo.size)
                     }
                 )
-                .scaleEffect(shown ? 1 : 0.94, anchor: scaleAnchor)
+                .scaleEffect(shown || Appearance.shared.reducesMotion ? 1 : 0.94, anchor: scaleAnchor)
                 .opacity(shown ? 1 : 0)
                 .offset(x: x, y: y)
                 // No insertion transition. The card is inserted at the top
@@ -1564,7 +1569,7 @@ private struct MenuOverlay: View {
                 // since by then the view is leaving and has no state left.
                 .transition(.asymmetric(
                     insertion: .identity,
-                    removal: .opacity.combined(with: .scale(scale: 0.97, anchor: scaleAnchor))
+                    removal: .muroMoving(.opacity.combined(with: .scale(scale: 0.97, anchor: scaleAnchor)))
                 ))
         }
         .onPreferenceChange(MenuSizeKey.self) { size = $0 }

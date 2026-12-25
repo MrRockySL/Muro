@@ -64,9 +64,14 @@ final class Appearance {
     private(set) var mode: AppearanceMode
     /// The Mac's own look, kept up to date while Muro follows it.
     private(set) var systemLook: AppearanceLook
+    /// Reduce Motion in System Settings, kept up to date the same way. Muro's
+    /// own pages, menus and cards then fade, or change at once, where they
+    /// would slide, grow or spring. Wallpapers still play.
+    private(set) var reducesMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
 
     @ObservationIgnored private var systemWatch: NSKeyValueObservation?
     @ObservationIgnored private var themeObserver: NSObjectProtocol?
+    @ObservationIgnored private var motionObserver: NSObjectProtocol?
 
     private init() {
         mode = AppearanceMode.saved(UserDefaults.standard.string(forKey: Self.defaultsKey))
@@ -91,6 +96,12 @@ final class Appearance {
             ) { [weak self] _ in
                 // A turn later, so AppKit has taken the new look first.
                 DispatchQueue.main.async { self?.followSystem() }
+            }
+            motionObserver = NSWorkspace.shared.notificationCenter.addObserver(
+                forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification,
+                object: nil, queue: .main
+            ) { [weak self] _ in
+                self?.reducesMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
             }
         }
         apply()
@@ -682,7 +693,12 @@ extension Animation {
     /// photographs, and at that size quick reads as a flicker instead of as
     /// movement. Damping just under 1 lets it glide to a stop with no bounce,
     /// which is the difference between smooth and springy.
-    static let muroPage = Animation.spring(response: 0.5, dampingFraction: 0.94)
+    ///
+    /// With Reduce Motion nothing travels (see `AnyTransition.muroPage`), so
+    /// what is left is the tabs' crossfade, at the tabs' pace.
+    static var muroPage: Animation {
+        Appearance.shared.reducesMotion ? .muroTab : .spring(response: 0.5, dampingFraction: 0.94)
+    }
 
     /// Switching between Home, Explore and Library. A plain crossfade, and
     /// deliberately not `.muroPage`.
@@ -716,14 +732,20 @@ extension AnyTransition {
     static func muroPage(shift: CGFloat, distance: CGFloat = 86) -> AnyTransition {
         let leaving = shift >= 0 ? -distance : distance
         let arriving = shift >= 0 ? distance : -distance
-        return .asymmetric(
+        return .muroMoving(.asymmetric(
             insertion: .offset(x: arriving)
                 .combined(with: .opacity)
                 .combined(with: .scale(scale: 0.985)),
             removal: .offset(x: leaving)
                 .combined(with: .opacity)
                 .combined(with: .scale(scale: 0.985))
-        )
+        ))
+    }
+
+    /// A transition that travels or grows, or a plain fade in its place with
+    /// Reduce Motion.
+    static func muroMoving(_ transition: AnyTransition) -> AnyTransition {
+        Appearance.shared.reducesMotion ? .opacity : transition
     }
 }
 

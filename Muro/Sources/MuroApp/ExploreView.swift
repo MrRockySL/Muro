@@ -313,7 +313,7 @@ struct ExploreView: View {
             .modifier(TintedChipSurface(interactive: true))
         }
         .buttonStyle(.plain)
-        .transition(.opacity.combined(with: .scale(scale: 0.94)))
+        .transition(.muroMoving(.opacity.combined(with: .scale(scale: 0.94))))
     }
 
     private func pickOptions(
