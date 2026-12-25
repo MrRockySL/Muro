@@ -183,6 +183,51 @@ final class SongMatchingTests: XCTestCase {
         )
     }
 
+    // A cover's lookup that is slow is asked again beside the first time.
+
+    /// Counts the tries, and gives each its own answer after its own time.
+    private actor Lookup {
+        private(set) var asked = 0
+        private let answers: [(after: TimeInterval, Data??)]
+        init(_ answers: [(after: TimeInterval, Data??)]) { self.answers = answers }
+
+        func ask() async -> Data?? {
+            let answer = answers[min(asked, answers.count - 1)]
+            asked += 1
+            try? await Task.sleep(for: .seconds(answer.after))
+            return Task.isCancelled ? nil : answer.1
+        }
+    }
+
+    private func firstAnswer(_ answers: [(after: TimeInterval, Data??)]) async -> (Data?, asked: Int, seconds: TimeInterval) {
+        let lookup = Lookup(answers), began = Date()
+        let answer = await SongCovers.firstAnswer(askAgainAfter: [0.1, 0.3]) { await lookup.ask() }
+        return (answer, await lookup.asked, Date().timeIntervalSince(began))
+    }
+
+    func testAQuickCoverIsAskedForOnce() async {
+        let quick = await firstAnswer([(0, .some(Data([1])))])
+        XCTAssertEqual(quick.0, Data([1]))
+        XCTAssertEqual(quick.asked, 1)
+    }
+
+    func testASlowCoverIsAskedForAgain() async {
+        let slow = await firstAnswer([(5, .some(Data([1]))), (0, .some(Data([2])))])
+        XCTAssertEqual(slow.0, Data([2]), "the second try answered first")
+        XCTAssertLessThan(slow.seconds, 2, "the first is not waited for")
+    }
+
+    func testNothingToFindIsAnAnswerAndNoAnswerIsNot() async {
+        let nothing = await firstAnswer([(0, .some(nil)), (0, .some(Data([2])))])
+        XCTAssertNil(nothing.0, "the server knows no cover")
+        XCTAssertEqual(nothing.asked, 1, "the next place is looked in at once")
+        let lost = await firstAnswer([(0, nil), (0, .some(Data([2])))])
+        XCTAssertEqual(lost.0, Data([2]), "the first try got no answer")
+        let none = await firstAnswer([(0, nil)])
+        XCTAssertNil(none.0)
+        XCTAssertEqual(none.asked, 3, "every try got no answer")
+    }
+
     func testAppleStoreLinkLookup() {
         XCTAssertEqual(
             SongCovers.lookupURL(storeURL: "itms://itunes.com/album?p=574050396&i=574050602")?.absoluteString,
@@ -292,59 +337,113 @@ final class SongMatchingTests: XCTestCase {
         }
     }
 
-    // MARK: - The quick video
+    // MARK: - The picture, then the quick video
 
     /// The owner's M2, measured 2026-12-20: 5.3 ms a 1920 by 1080 frame for
     /// a loop, 3.6 ms for a quick video.
     private let m2 = SongMakingSpeed(full: 0.0053 / 2.0736, quick: 0.0036 / 2.0736)
     private let fullHD = 1920 * 1080
 
-    /// Seconds the quick video and then the loop take to make, at `speed`.
-    private func makingTime(_ window: SongQuickWindow, loopFrames: Int, pixels: Int, speed: SongMakingSpeed) -> Double {
-        let megapixels = Double(pixels) / 1_000_000
-        return Double(window.frames) * speed.quick * megapixels + Double(loopFrames) * speed.full * megapixels
+    private func making(_ frames: Int, _ speed: Double, pixels: Int) -> Double {
+        Double(frames) * speed * Double(pixels) / 1_000_000
     }
 
-    func testTheQuickVideoLastsUntilItsLoopIsMade() throws {
+    func testAPictureShowsTheMomentTheScreensAreAt() {
+        // Nothing on screen yet: the loop's start.
+        XCTAssertEqual(SongMaking.frame(at: nil, loopSeconds: 15, fps: 24), 0)
+        XCTAssertEqual(SongMaking.frame(at: .nan, loopSeconds: 15, fps: 24), 0)
+        XCTAssertEqual(SongMaking.frame(at: -1, loopSeconds: 15, fps: 24), 0)
+        XCTAssertEqual(SongMaking.frame(at: 7.3, loopSeconds: 15, fps: 24), 175)
+        // The Cover Wall's minute on screen, a look of 15 seconds coming:
+        // the same moment of its own loop.
+        XCTAssertEqual(SongMaking.frame(at: 44, loopSeconds: 15, fps: 20), 280)
+        // Never past the loop's last frame.
+        XCTAssertEqual(SongMaking.frame(at: 14.9999, loopSeconds: 15, fps: 20), 0)
+        // The moment a picture shows is that picture's own frame, so the
+        // next song's picture stands exactly where this one's does.
         for look in SongLook.allCases {
-            let fps = look.framesPerSecond
-            let window = try XCTUnwrap(SongMaking.quickWindow(
-                at: nil, loopSeconds: look.loopSeconds, fps: fps, pixels: fullHD, speed: m2
-            ))
-            let lasts = Double(window.frames) / Double(fps)
-            // It plays from the moment it is made until the loop has blended
-            // in over it, with room to spare.
-            let made = makingTime(window, loopFrames: look.frameCount, pixels: fullHD, speed: m2)
-            XCTAssertGreaterThan(lasts, made + SongMaking.takeoverSeconds + 1, look.rawValue)
-            // And it is quick: well under the loop, made in about a second.
-            XCTAssertLessThan(lasts, Double(look.loopSeconds) * 0.9, look.rawValue)
-            let quickMaking = Double(window.frames) * m2.quick * Double(fullHD) / 1_000_000
-            XCTAssertLessThan(quickMaking, look == .coverWall ? 1.2 : 0.8, look.rawValue)
+            for frame in 0 ..< look.frameCount {
+                let time = Double(frame) / Double(look.framesPerSecond)
+                XCTAssertEqual(
+                    SongMaking.frame(at: time, loopSeconds: look.loopSeconds, fps: look.framesPerSecond), frame
+                )
+            }
         }
     }
 
-    func testAQuickVideoStartsWhereTheScreensAre() throws {
-        // A little before, for a screen a little behind.
-        let window = try XCTUnwrap(SongMaking.quickWindow(at: 7.3, loopSeconds: 15, fps: 24, pixels: fullHD, speed: m2))
-        XCTAssertEqual(window.firstFrame, Int(((7.3 - 0.25) * 24).rounded(.down)))
-        // Nothing on screen yet: the loop's start.
-        XCTAssertEqual(SongMaking.quickWindow(at: nil, loopSeconds: 15, fps: 24, pixels: fullHD, speed: m2)?.firstFrame, 0)
-        XCTAssertEqual(SongMaking.quickWindow(at: 0.1, loopSeconds: 15, fps: 24, pixels: fullHD, speed: m2)?.firstFrame, 0)
-        // The Cover Wall's minute on screen, a look of 15 seconds coming:
-        // the same moment of its own loop.
-        let after = try XCTUnwrap(SongMaking.quickWindow(at: 44, loopSeconds: 15, fps: 20, pixels: fullHD, speed: m2))
-        XCTAssertEqual(after.firstFrame, Int(((14 - 0.25) * 20).rounded(.down)))
+    func testAQuickVideoBeginsWithThePictureOnScreen() throws {
+        for look in [SongLook.vinyl, .colors, .coverWall] {
+            let fps = look.framesPerSecond, loop = Double(look.loopSeconds)
+            for frame in stride(from: 0, to: look.frameCount, by: 17) {
+                let window = try XCTUnwrap(SongMaking.quickWindow(
+                    from: frame, loopSeconds: look.loopSeconds, fps: fps, pixels: fullHD, speed: m2
+                ))
+                XCTAssertEqual(window.firstFrame, frame)
+                // The engine starts it at that very frame.
+                let start = Double(frame) / Double(fps), end = start + Double(window.frames) / Double(fps)
+                XCTAssertEqual(LoopRange.joinTime(now: start, loop: loop, start: start, end: end), start)
+                // Its loop is made while it plays, and takes over from it at
+                // the same moment, maybe round the loop's end.
+                let made = start + 0.15 + making(look.frameCount, m2.full, pixels: fullHD)
+                XCTAssertGreaterThan(end - made, SongMaking.takeoverSeconds + 0.5, "\(look) from \(frame)")
+                XCTAssertEqual(
+                    LoopRange.joinTime(now: made, loop: loop, start: 0, end: loop),
+                    made.truncatingRemainder(dividingBy: loop), accuracy: 1e-9
+                )
+            }
+        }
+        // A frame past the loop's end is one of its start.
+        XCTAssertEqual(
+            SongMaking.quickWindow(from: 365, loopSeconds: 15, fps: 24, pixels: fullHD, speed: m2)?.firstFrame, 5
+        )
+    }
+
+    func testAQuickVideoIsQuick() throws {
+        for look in SongLook.allCases {
+            let window = try XCTUnwrap(SongMaking.quickWindow(
+                from: 0, loopSeconds: look.loopSeconds, fps: look.framesPerSecond, pixels: fullHD, speed: m2
+            ))
+            // Well under the loop, and made in about a second.
+            XCTAssertLessThan(Double(window.frames), Double(look.frameCount) * 0.9, look.rawValue)
+            XCTAssertLessThan(making(window.frames, m2.quick, pixels: fullHD), look == .coverWall ? 1.2 : 0.8, look.rawValue)
+        }
     }
 
     func testASlowMacMakesTheLoopStraightAway() {
         let slow = SongMakingSpeed(full: 0.05, quick: 0.04)
-        XCTAssertNil(SongMaking.quickWindow(at: nil, loopSeconds: 15, fps: 24, pixels: fullHD, speed: slow))
+        XCTAssertNil(SongMaking.quickWindow(from: 0, loopSeconds: 15, fps: 24, pixels: fullHD, speed: slow))
     }
 
     func testABiggerScreenGetsALongerQuickVideo() throws {
-        let small = try XCTUnwrap(SongMaking.quickWindow(at: nil, loopSeconds: 15, fps: 20, pixels: fullHD, speed: m2))
-        let big = try XCTUnwrap(SongMaking.quickWindow(at: nil, loopSeconds: 15, fps: 20, pixels: 2560 * 1440, speed: m2))
+        let small = try XCTUnwrap(SongMaking.quickWindow(from: 0, loopSeconds: 15, fps: 20, pixels: fullHD, speed: m2))
+        let big = try XCTUnwrap(SongMaking.quickWindow(from: 0, loopSeconds: 15, fps: 20, pixels: 2560 * 1440, speed: m2))
         XCTAssertGreaterThan(big.frames, small.frames)
+    }
+
+    /// The owner's Mac, 2026-12-24: a quick video made while another app had
+    /// the video encoder took 4.87 seconds, and the speed learned from it
+    /// said quick videos were not worth making. None was made again, so
+    /// nothing could ever put it right.
+    func testOneBadMomentNeverStopsTheQuickVideos() throws {
+        let owners = SongMakingSpeed(full: 0.0026, quick: 0.013773)
+        for size in [SongLookSize(width: 1920, height: 1080), SongLookSize(width: 2560, height: 1656)] {
+            XCTAssertNotNil(SongMaking.quickWindow(
+                from: 0, loopSeconds: 15, fps: 20, pixels: size.width * size.height, speed: owners
+            ))
+        }
+        // The same moment on a Mac that has learned nothing wrong yet.
+        var speed = m2
+        speed.learn(seconds: 4.87, frames: 101, pixels: 2560 * 1656, quick: true)
+        XCTAssertLessThanOrEqual(speed.quick, m2.quick * 1.5 + 1e-9)
+        XCTAssertNotNil(SongMaking.quickWindow(from: 0, loopSeconds: 15, fps: 20, pixels: 2560 * 1656, speed: speed))
+        // A few songs later the number is right again, the owner's too.
+        for wrong in [speed, owners] {
+            var speed = wrong
+            for _ in 0 ..< 8 {
+                speed.learn(seconds: making(100, m2.quick, pixels: fullHD), frames: 100, pixels: fullHD, quick: true)
+            }
+            XCTAssertEqual(speed.quick, m2.quick, accuracy: m2.quick * 0.05)
+        }
     }
 
     func testTheMakingSpeedLearnsHalfOfEachMaking() {
@@ -355,13 +454,17 @@ final class SongMatchingTests: XCTestCase {
         XCTAssertEqual(speed.quick, 0.002)
         speed.learn(seconds: 0.4, frames: 100, pixels: 2_000_000, quick: true)
         XCTAssertEqual(speed.quick, 0.002, accuracy: 1e-9)
-        // A making that took a sleep is not speed.
+        // A making that took a sleep is not speed: it counts as twice what
+        // was thought.
         speed.learn(seconds: 3600, frames: 300, pixels: 2_000_000, quick: false)
-        XCTAssertEqual(speed.full, (0.0035 + SongMakingSpeed.assumed.full * 10) / 2, accuracy: 1e-9)
+        XCTAssertEqual(speed.full, 0.0035 * 1.5, accuracy: 1e-9)
         // Nothing measured, nothing learned.
         let before = speed
         speed.learn(seconds: 0, frames: 300, pixels: 2_000_000, quick: false)
         XCTAssertEqual(speed, before)
+        // A Mac that really is four times slower gets there all the same.
+        for _ in 0 ..< 10 { speed.learn(seconds: 8.4, frames: 300, pixels: 2_000_000, quick: false) }
+        XCTAssertEqual(speed.full, 0.014, accuracy: 0.0002)
     }
 
     func testAJoiningVideoShowsTheSameMoment() {
@@ -382,29 +485,57 @@ final class SongMatchingTests: XCTestCase {
         XCTAssertEqual(LoopRange.joinTime(now: .nan, loop: 15, start: 7, end: 11), 7)
     }
 
-    func testAQuickVideoRunsOnFromWhereTheScreensWere() throws {
-        // Whatever moment the screens are at, the quick video starts at or
-        // before it, and the screens, joined to it a moment later, have its
-        // whole making and the loop's still ahead of them in it.
-        for look in [SongLook.vinyl, .colors, .coverWall] {
-            let fps = look.framesPerSecond
-            let loop = Double(look.loopSeconds)
-            for tenth in stride(from: 0, to: Int(loop * 10), by: 7) {
-                let at = Double(tenth) / 10
-                let window = try XCTUnwrap(SongMaking.quickWindow(
-                    at: at, loopSeconds: look.loopSeconds, fps: fps, pixels: fullHD, speed: m2
-                ))
-                let start = Double(window.firstFrame) / Double(fps)
-                let end = start + Double(window.frames) / Double(fps)
-                let quickMade = Double(window.frames) * m2.quick * Double(fullHD) / 1_000_000 + 0.15
-                // The screens a second later, maybe round the loop's end.
-                let then = (at + quickMade).truncatingRemainder(dividingBy: loop)
-                let joined = LoopRange.joinTime(now: then, loop: loop, start: start, end: end)
-                XCTAssertEqual(joined.truncatingRemainder(dividingBy: loop), then, accuracy: 1e-6, "\(look) at \(at)")
-                let made = makingTime(window, loopFrames: look.frameCount, pixels: fullHD, speed: m2)
-                XCTAssertGreaterThan(end - joined, made - quickMade + SongMaking.takeoverSeconds + 0.5, "\(look) at \(at)")
-            }
+    // MARK: - What the screens show
+
+    private func picture(_ key: String, frame: Int = 40) throws -> SongPicture {
+        let context = try XCTUnwrap(CGContext(
+            data: nil, width: 2, height: 2, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        return SongPicture(key: key, frame: frame, fps: 20, image: try XCTUnwrap(context.makeImage()))
+    }
+
+    func testASongIsAPictureUntilItsVideoIsThere() throws {
+        let wide = SongLookSize(width: 1920, height: 1080), tall = SongLookSize(width: 2560, height: 1656)
+        let video = URL(fileURLWithPath: "/songs/a.mov"), own = URL(fileURLWithPath: "/songs/a-wide.mov")
+        let main = try picture("a"), small = try picture("a-wide")
+        var there: Set<URL> = []
+        func shown(_ scene: SongScene, on shape: SongLookSize) -> SongScene.Shown? {
+            scene.shown(on: shape) { there.contains($0) }?.what
         }
+        var scene = SongScene(main: .init(picture: main), shapes: [wide: .init(picture: small)], loopSeconds: 15)
+        XCTAssertEqual(shown(scene, on: tall), .picture(main))
+        XCTAssertEqual(shown(scene, on: wide), .picture(small))
+        // The main screen's video is made. The other screen keeps its own
+        // picture: the main one's video has everything somewhere else.
+        scene.main = .init(video: video)
+        there = [video]
+        XCTAssertEqual(shown(scene, on: tall), .video(video))
+        XCTAssertEqual(shown(scene, on: wide), .picture(small))
+        XCTAssertEqual(scene.shown(on: wide) { there.contains($0) }?.madeFor, wide)
+        // Then its own.
+        scene.shapes[wide] = .init(video: own)
+        there = [video, own]
+        XCTAssertEqual(shown(scene, on: wide), .video(own))
+        XCTAssertNil(scene.shown(on: tall) { there.contains($0) }?.madeFor)
+        // Its file taken away meanwhile: the main one, cut at its edges, and
+        // with that gone too, nothing of the song.
+        there = [video]
+        XCTAssertEqual(shown(scene, on: wide), .video(video))
+        there = []
+        XCTAssertNil(shown(scene, on: wide))
+        XCTAssertNil(shown(scene, on: tall))
+        // A screen that came after the song was drawn shows the main one's.
+        scene = SongScene(main: .init(picture: main), loopSeconds: 15)
+        XCTAssertEqual(shown(scene, on: wide), .picture(main))
+    }
+
+    func testAPictureIsTheSameByItsNameAndMoment() throws {
+        XCTAssertEqual(try picture("a"), try picture("a"))
+        XCTAssertNotEqual(try picture("a"), try picture("b"))
+        XCTAssertNotEqual(try picture("a"), try picture("a", frame: 41))
+        XCTAssertEqual(try picture("a").time, 2)
+        XCTAssertEqual(SongPicture(key: "a", frame: 3, fps: 0, image: try picture("a").image).time, 0)
     }
 
     // MARK: - The cache
@@ -432,6 +563,25 @@ final class SongMatchingTests: XCTestCase {
         XCTAssertTrue(cache.has("a"))
         XCTAssertFalse(cache.has("b"))
         XCTAssertTrue(cache.has("c"))
+    }
+
+    /// A song skipped before its video was made leaves its picture behind.
+    func testAPictureWithoutAVideoIsTakenAway() throws {
+        let cache = try scratchCache(max: 40)
+        for key in ["skipped", "on screen", "made"] { try Data("p".utf8).write(to: cache.still(for: key)) }
+        try Data("v".utf8).write(to: cache.video(for: "made"))
+        try Data("{}".utf8).write(to: cache.folder.appendingPathComponent("songs.json"))
+        cache.prune(keeping: ["on screen"])
+        let left = try FileManager.default.contentsOfDirectory(atPath: cache.folder.path)
+        XCTAssertEqual(left.sorted(), ["made.jpg", "made.mov", "on screen.jpg", "songs.json"])
+    }
+
+    func testASongsOwnVideosAreKnownByName() throws {
+        let cache = try scratchCache(max: 1)
+        XCTAssertTrue(SongCache.isVideo(named: cache.video(for: "a").lastPathComponent, of: "a"))
+        XCTAssertTrue(SongCache.isVideo(named: cache.quickVideo(for: "a", from: 90).lastPathComponent, of: "a"))
+        XCTAssertFalse(SongCache.isVideo(named: cache.video(for: "ab").lastPathComponent, of: "a"))
+        XCTAssertFalse(SongCache.isVideo(named: cache.quickVideo(for: "ab", from: 0).lastPathComponent, of: "a"))
     }
 
     func testQuickVideosStayOutOfTheCacheCount() throws {

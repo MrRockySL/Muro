@@ -35,9 +35,12 @@ public struct SongCache: Sendable {
     /// song's videos apart by name. Each starts where the screens were, so
     /// that is in its name too: one made again later is a new video.
     public func quickVideo(for key: String, from firstFrame: Int) -> URL {
-        folder.appendingPathComponent("Quick", isDirectory: true)
+        folder.appendingPathComponent(Self.quickFolder, isDirectory: true)
             .appendingPathComponent("\(key)-quick-\(firstFrame).mov")
     }
+
+    /// Where the quick videos are, which the engine knows them by.
+    static let quickFolder = "Quick"
 
     /// `quick` is the name of a quick video of the loop named `full`, the
     /// two the engine blends between quickly, since they show the same.
@@ -46,11 +49,18 @@ public struct SongCache: Sendable {
         return quick.hasPrefix(String(full.dropLast(4)) + "-quick-")
     }
 
+    /// `name` is a video of the set `key`: its loop, or a quick video of it.
+    /// The engine knows by it that a video takes over from the song's
+    /// picture on the screens (`SongPicture`).
+    public static func isVideo(named name: String, of key: String) -> Bool {
+        name == "\(key).mov" || isQuickVideo(named: name, of: "\(key).mov")
+    }
+
     /// Takes away every quick video but those of the set `keeping`. One
     /// still being written is left to its maker.
     public func removeQuickVideos(keeping: String? = nil) {
         let manager = FileManager.default
-        let quickFolder = folder.appendingPathComponent("Quick", isDirectory: true)
+        let quickFolder = folder.appendingPathComponent(Self.quickFolder, isDirectory: true)
         guard let names = try? manager.contentsOfDirectory(at: quickFolder, includingPropertiesForKeys: nil)
         else { return }
         for url in names {
@@ -66,7 +76,7 @@ public struct SongCache: Sendable {
     /// at launch, when nothing is being made.
     public func removeLeftovers() {
         let manager = FileManager.default
-        try? manager.removeItem(at: folder.appendingPathComponent("Quick", isDirectory: true))
+        try? manager.removeItem(at: folder.appendingPathComponent(Self.quickFolder, isDirectory: true))
         guard let names = try? manager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
         else { return }
         for url in names where url.lastPathComponent.hasPrefix(".making-") {
@@ -88,14 +98,21 @@ public struct SongCache: Sendable {
         }
     }
 
-    /// Takes the sets used longest ago away until `maxVideos` are left.
-    /// `keeping` are never taken: the set on screen, and one being made.
+    /// Takes the sets used longest ago away until `maxVideos` are left, and
+    /// the pictures without a video: a song skipped before its video was made
+    /// leaves one. `keeping` are never taken: the set on screen, and one
+    /// being made.
     public func prune(keeping: Set<String>) {
         let manager = FileManager.default
         guard let names = try? manager.contentsOfDirectory(
             at: folder, includingPropertiesForKeys: [.contentModificationDateKey], options: [.skipsHiddenFiles]
         ) else { return }
         let videos = names.filter { $0.pathExtension == "mov" }
+        let made = Set(videos.map { $0.deletingPathExtension().lastPathComponent })
+        for url in names where url.pathExtension == "jpg" {
+            let key = url.deletingPathExtension().lastPathComponent
+            if !made.contains(key), !keeping.contains(key) { try? manager.removeItem(at: url) }
+        }
         guard videos.count > maxVideos else { return }
         func used(_ url: URL) -> Date {
             (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast

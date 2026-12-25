@@ -71,6 +71,9 @@ final class LoopRangeTests: XCTestCase {
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
             AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: 128, AVVideoHeightKey: 128,
         ])
+        // The Mac's video encoder is shared: another app exporting a video
+        // must not fail this test.
+        input.expectsMediaDataInRealTime = true
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
             kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
             kCVPixelBufferWidthKey as String: 128, kCVPixelBufferHeightKey as String: 128,

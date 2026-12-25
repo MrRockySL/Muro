@@ -225,7 +225,9 @@ final class WallpaperSoundTests: XCTestCase {
         let video = AVAssetWriterInput(mediaType: .video, outputSettings: [
             AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: 128, AVVideoHeightKey: 128,
         ])
-        video.expectsMediaDataInRealTime = false
+        // The Mac's video encoder is shared: another app exporting a video
+        // must not fail these tests.
+        video.expectsMediaDataInRealTime = true
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: video, sourcePixelBufferAttributes: [
             kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
             kCVPixelBufferWidthKey as String: 128, kCVPixelBufferHeightKey as String: 128,

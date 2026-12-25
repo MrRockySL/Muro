@@ -1,6 +1,7 @@
 import AVFoundation
 import ImageIO
 import MuroKit
+import os
 import SwiftUI
 import UniformTypeIdentifiers
 import VideoToolbox
@@ -18,10 +19,11 @@ import VideoToolbox
 /// The main thread only describes each frame (well under a millisecond).
 /// Drawing happens on other threads, a few frames at once, and the frames
 /// go to the video encoder in order; the encoder is what sets the pace
-/// (`SongMakingSpeed`). A new look first gets a quick video
-/// (`SongQuickWindow`): the loop's own frames a second from the moment the
-/// screens are at, made with the encoder's speed first, shown while the
-/// full loop is made, which then takes over from it at the same moment.
+/// (`SongMakingSpeed`). A new look is on the screens at once as a picture,
+/// which needs no encoder (`picture`). Then it gets a quick video
+/// (`SongQuickWindow`): the loop's own frames a second from the frame the
+/// picture shows, made with the encoder's speed first, shown while the full
+/// loop is made, which then takes over from it at the same moment.
 ///
 /// Tagged sRGB, not BT.709 like Muro's other videos: on screen, a video
 /// tagged 709 came out lighter and greyer than the same colours drawn as a
@@ -41,7 +43,30 @@ enum SongVideoMaker {
     enum Failure: Error {
         case cancelled
         case couldNotWrite
+        /// The Mac's video encoder took no frames, or hardly any.
+        case encoderBusy
     }
+
+    /// How a making shares the Mac's video encoder. There is one, and every
+    /// app uses it.
+    private enum Share {
+        /// It takes what the others leave, so a recording or a video call
+        /// never waits for it (measured 2026-12-25: a screen recording kept
+        /// its pace). But another app making a video as fast as it can leaves
+        /// nothing: 7 frames of 300 in 4 seconds.
+        case whatIsLeft
+        /// It gets its turn, whatever the others do: the same 300 frames in
+        /// under 2 seconds. Held a recording up by 0.4 seconds meanwhile, so
+        /// it is only for when nothing was left.
+        case itsTurn
+    }
+
+    /// Until then the encoder counts as taken, and a making asks for its turn
+    /// straight away. Set only by a making that was left nothing, so once the
+    /// minute is over the next one tries politely again: the other app may be
+    /// done, and a recording started since.
+    private static var encoderTakenUntil = Date.distantPast
+    private static let encoderTakenSeconds: TimeInterval = 60
 
     /// How hard a making works. The desktop's is waited for: drawn on the
     /// fast cores, three frames at once. The other screen shapes', the lock
@@ -52,6 +77,88 @@ enum SongVideoMaker {
         var qos: DispatchQoS { self == .waitedFor ? .userInitiated : .utility }
         var framesAtOnce: Int { self == .waitedFor ? 3 : 2 }
     }
+
+    // MARK: - The picture
+
+    /// The song's colours at the loop's frame `frame`, drawn once. Nil only
+    /// when the Mac cannot draw it.
+    static func picture(colours: [SIMD3<Float>], frame: Int) async -> CGImage? {
+        await picture(
+            SongFrame(colours: colours, angle: SongMotion.angle(frame: frame, fps: SongMotion.framesPerSecond)),
+            size: SongLookSize(width: width, height: height)
+        )
+    }
+
+    /// A look of a song at the loop's frame `frame`, drawn once: exactly what
+    /// its video has there.
+    static func picture(
+        look: SongLook, art: SongArt, wall: [NSImage], variant: SongLookVariant, size: SongLookSize, frame: Int
+    ) async -> CGImage? {
+        defer { if look == .coverWall { WallStrips.letGo() } }
+        return await picture(
+            SongLookView(look: look, art: art, wall: wall, t: Double(frame) / Double(look.framesPerSecond), variant: variant)
+                .frame(width: CGFloat(size.width), height: CGFloat(size.height)),
+            size: size
+        )
+    }
+
+    /// Described here and drawn on another thread, like a video's frames, and
+    /// drawn to the end: what comes back costs the screens nothing more.
+    private static func picture<Frame: View>(_ view: Frame, size: SongLookSize) async -> CGImage? {
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 1
+        guard let described = renderer.cgImage else { return nil }
+        return await withCheckedContinuation { done in
+            DispatchQueue.global(qos: .userInitiated).async {
+                done.resume(returning: drawn(described, width: size.width, height: size.height))
+            }
+        }
+    }
+
+    nonisolated private static func drawn(_ image: CGImage, width: Int, height: Int) -> CGImage? {
+        guard let context = CGContext(
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+        ) else { return nil }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return context.makeImage()
+    }
+
+    /// Keeps `picture`, the loop's first frame, as the song's still: the
+    /// picture macOS has of the desktop, and the menu bar's. Written beside
+    /// its place and moved in once complete.
+    static func keepStill(_ picture: CGImage, at still: URL) async throws {
+        try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, Error>) in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let manager = FileManager.default
+                let folder = still.deletingLastPathComponent()
+                let partial = folder.appendingPathComponent(".making-\(UUID().uuidString).jpg")
+                do {
+                    try manager.createDirectory(at: folder, withIntermediateDirectories: true)
+                    defer { try? manager.removeItem(at: partial) }
+                    try writeJPEG(picture, to: partial)
+                    if manager.fileExists(atPath: still.path) { try manager.removeItem(at: still) }
+                    try manager.moveItem(at: partial, to: still)
+                    done.resume()
+                } catch {
+                    done.resume(throwing: error)
+                }
+            }
+        }
+    }
+
+    nonisolated private static func writeJPEG(_ image: CGImage, to url: URL) throws {
+        guard let output = CGImageDestinationCreateWithURL(
+            url as CFURL, UTType.jpeg.identifier as CFString, 1, nil
+        ) else { throw Failure.couldNotWrite }
+        CGImageDestinationAddImage(
+            output, image, [kCGImageDestinationLossyCompressionQuality: 0.92] as CFDictionary
+        )
+        guard CGImageDestinationFinalize(output) else { throw Failure.couldNotWrite }
+    }
+
+    // MARK: - The video
 
     /// The song's colours, as Match the Song made them before it had looks:
     /// 1920 by 1080 whatever the screen, one video for every song with the
@@ -108,11 +215,14 @@ enum SongVideoMaker {
 
     /// Writes the loop of `loopFrames` frames to `video`, at `fps` frames a
     /// second, or only the part of it `window` holds, at the loop's own
-    /// times; and the loop's first frame, as a JPEG, to `still` when one is
-    /// asked for. Both are written beside their place and moved in once
+    /// times; and with a loop its first frame, as a JPEG, to `still` when one
+    /// is asked for. Both are written beside their place and moved in once
     /// complete. A quick video (`window`) asks the encoder for speed over
     /// quality. `isCancelled` is asked between frames: a song skipped while
     /// its video is being made stops the making. Gives the seconds it took.
+    ///
+    /// It takes what other apps leave of the video encoder, and when that is
+    /// nothing, starts again asking for its turn (`Share`).
     static func make<Frame: View>(
         size: SongLookSize,
         fps: Int,
@@ -122,6 +232,39 @@ enum SongVideoMaker {
         video: URL,
         still: URL?,
         pace: Pace,
+        isCancelled: @escaping @MainActor () -> Bool,
+        frame content: @escaping @MainActor (Int) -> Frame
+    ) async throws -> Double {
+        if encoderTakenUntil < Date() {
+            do {
+                return try await write(
+                    size: size, fps: fps, loopFrames: loopFrames, window: window, bitRate: bitRate, video: video,
+                    still: still, pace: pace, share: .whatIsLeft, isCancelled: isCancelled, frame: content
+                )
+            } catch Failure.encoderBusy {
+                encoderTakenUntil = Date().addingTimeInterval(encoderTakenSeconds)
+                log.notice("another app has the video encoder, asking for a turn")
+                if isCancelled() { throw Failure.cancelled }
+            }
+        }
+        return try await write(
+            size: size, fps: fps, loopFrames: loopFrames, window: window, bitRate: bitRate, video: video,
+            still: still, pace: pace, share: .itsTurn, isCancelled: isCancelled, frame: content
+        )
+    }
+
+    private static let log = Logger(subsystem: "com.mrrockysl.muro", category: "songs")
+
+    private static func write<Frame: View>(
+        size: SongLookSize,
+        fps: Int,
+        loopFrames: Int,
+        window: SongQuickWindow?,
+        bitRate: Int,
+        video: URL,
+        still: URL?,
+        pace: Pace,
+        share: Share,
         isCancelled: @escaping @MainActor () -> Bool,
         frame content: @escaping @MainActor (Int) -> Frame
     ) async throws -> Double {
@@ -180,7 +323,9 @@ enum SongVideoMaker {
             outputSettings = writer.canApply(outputSettings: steady, forMediaType: .video) ? steady : toSize
         }
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: outputSettings)
-        input.expectsMediaDataInRealTime = false
+        // Only this gets a making its turn. The encoder's own real time
+        // property, given with the settings above, does not (2026-12-25).
+        input.expectsMediaDataInRealTime = share == .itsTurn
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(
             assetWriterInput: input,
             sourcePixelBufferAttributes: [
@@ -198,19 +343,12 @@ enum SongVideoMaker {
         writer.startSession(atSourceTime: .zero)
         let encoder = Encoder(
             writer: writer, input: input, adaptor: adaptor, fps: fps, first: first, frames: frames,
-            width: width, height: height, pace: pace
+            width: width, height: height, pace: pace, takesWhatIsLeft: share == .whatIsLeft
         )
 
         let renderer = ImageRenderer(content: content(first % loopFrames))
         renderer.scale = 1
         do {
-            // The still is always the loop's first frame, which a quick
-            // video starting later does not hold.
-            if still != nil, first != 0 {
-                renderer.content = content(0)
-                guard let image = renderer.cgImage else { throw Failure.couldNotWrite }
-                try await encoder.writeStill(image, to: partialStill)
-            }
             for index in 0 ..< frames {
                 if isCancelled() { throw Failure.cancelled }
                 if !encoder.takeRoom() { try await encoder.waitForRoom() }
@@ -218,7 +356,7 @@ enum SongVideoMaker {
                 // Only described here; the drawing happens when the encoder
                 // draws it into its buffer, on another thread.
                 guard let image = renderer.cgImage else { throw Failure.couldNotWrite }
-                encoder.add(image, index: index, stillTo: index == 0 && first == 0 && still != nil ? partialStill : nil)
+                encoder.add(image, index: index, stillTo: index == 0 && still != nil ? partialStill : nil)
             }
             try await encoder.finish()
         } catch {
@@ -240,7 +378,8 @@ enum SongVideoMaker {
     /// The drawing and writing half. Frames are drawn on a queue that runs
     /// a few at once (`Pace.framesAtOnce`), each into a buffer of its own,
     /// and appended in order on a queue of their own. A frame waits for room
-    /// before it is described, so no more than a few buffers are ever held.
+    /// before it is described, and for one of a few buffers before it is
+    /// drawn, so no more than those are ever held, however slow the encoder.
     private final class Encoder: @unchecked Sendable {
         private let writer: AVAssetWriter
         private let input: AVAssetWriterInput
@@ -254,10 +393,31 @@ enum SongVideoMaker {
         private let width: Int
         private let height: Int
         private let limit: Int
+        /// The buffers a video is made with at first: those being drawn, those
+        /// the encoder is on, and a few on their way. The owner's M2 gives
+        /// none back before it has 7. Another Mac's may keep more, so when
+        /// none has come back for `bufferWait` seconds there may be one more,
+        /// up to `mostBuffers`.
+        private static let buffers = 10
+        private static let mostBuffers = 24
+        private static let bufferWait = 0.5
+        /// Taking what is left of the encoder, a making has been left nothing
+        /// once it has waited `patience` seconds for one frame, or in all
+        /// that and `patienceAFrame` for each frame taken so far (seconds for
+        /// a million pixels). On the owner's M2 a frame waits 0.003, beside a
+        /// screen recording 0.004.
+        private let takesWhatIsLeft: Bool
+        private static let patience = 0.7
+        private static let patienceAFrame = 0.01
+        /// With its turn asked for, it waits this long for any one frame.
+        private static let longestWait = 6.0
+        /// The seconds waited for the encoder so far. Only on `appending`.
+        private var waited = 0.0
 
         // Guarded by `lock`.
         private let lock = NSLock()
         private var inFlight = 0
+        private var allowedBuffers = Encoder.buffers
         private var failure: Error?
         private var roomWaiter: CheckedContinuation<Void, Error>?
         private var doneWaiter: CheckedContinuation<Void, Error>?
@@ -267,7 +427,7 @@ enum SongVideoMaker {
 
         init(
             writer: AVAssetWriter, input: AVAssetWriterInput, adaptor: AVAssetWriterInputPixelBufferAdaptor,
-            fps: Int, first: Int, frames: Int, width: Int, height: Int, pace: Pace
+            fps: Int, first: Int, frames: Int, width: Int, height: Int, pace: Pace, takesWhatIsLeft: Bool
         ) {
             self.writer = writer
             self.input = input
@@ -277,6 +437,7 @@ enum SongVideoMaker {
             self.frames = frames
             self.width = width
             self.height = height
+            self.takesWhatIsLeft = takesWhatIsLeft
             limit = pace.framesAtOnce
             drawing = DispatchQueue(label: "com.mrrockysl.muro.song-video.draw", qos: pace.qos, attributes: .concurrent)
             appending = DispatchQueue(label: "com.mrrockysl.muro.song-video", qos: pace.qos)
@@ -323,35 +484,45 @@ enum SongVideoMaker {
             }
         }
 
-        func writeStill(_ image: CGImage, to url: URL) async throws {
-            try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, Error>) in
-                drawing.async {
-                    guard let context = CGContext(
-                        data: nil, width: self.width, height: self.height, bitsPerComponent: 8, bytesPerRow: 0,
-                        space: self.space,
-                        bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
-                    ) else {
-                        done.resume(throwing: Failure.couldNotWrite)
-                        return
-                    }
-                    context.draw(image, in: CGRect(x: 0, y: 0, width: self.width, height: self.height))
-                    do {
-                        guard let picture = context.makeImage() else { throw Failure.couldNotWrite }
-                        try Self.writeJPEG(picture, to: url)
-                        done.resume()
-                    } catch {
-                        done.resume(throwing: error)
-                    }
+        private var hasFailed: Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            return failure != nil
+        }
+
+        /// A buffer to draw a frame into: one the encoder is done with, or a
+        /// new one while there are few. Asked for its turn, the encoder takes
+        /// frames faster than it is through with them, and without this limit
+        /// a slow one would leave the Mac holding a whole loop of them.
+        private func buffer() throws -> CVPixelBuffer {
+            guard let pool = adaptor.pixelBufferPool else { throw Failure.couldNotWrite }
+            let began = Date()
+            var asked = began
+            while true {
+                lock.lock()
+                let allowed = allowedBuffers, stopped = failure != nil
+                lock.unlock()
+                if stopped { throw Failure.couldNotWrite }
+                var made: CVPixelBuffer?
+                let result = CVPixelBufferPoolCreatePixelBufferWithAuxAttributes(
+                    kCFAllocatorDefault, pool, [kCVPixelBufferPoolAllocationThresholdKey: allowed] as CFDictionary, &made
+                )
+                if let made { return made }
+                guard result == kCVReturnWouldExceedAllocationThreshold else { throw Failure.couldNotWrite }
+                let now = Date()
+                if now.timeIntervalSince(began) > Self.longestWait { throw Failure.encoderBusy }
+                if now.timeIntervalSince(asked) > Self.bufferWait {
+                    asked = now
+                    lock.lock()
+                    allowedBuffers = min(Self.mostBuffers, allowedBuffers + 1)
+                    lock.unlock()
                 }
+                usleep(2000)
             }
         }
 
         private func draw(_ image: CGImage, stillTo still: URL?) throws -> CVPixelBuffer {
-            var made: CVPixelBuffer?
-            if let pool = adaptor.pixelBufferPool {
-                CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, pool, &made)
-            }
-            guard let buffer = made else { throw Failure.couldNotWrite }
+            let buffer = try buffer()
             CVPixelBufferLockBaseAddress(buffer, [])
             defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
             guard let context = CGContext(
@@ -366,7 +537,7 @@ enum SongVideoMaker {
             context.clear(CGRect(x: 0, y: 0, width: width, height: height))
             context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
             if let still, let picture = context.makeImage() {
-                try Self.writeJPEG(picture, to: still)
+                try writeJPEG(picture, to: still)
             }
             return buffer
         }
@@ -405,14 +576,17 @@ enum SongVideoMaker {
         }
 
         private func append(_ buffer: CVPixelBuffer, frame: Int) throws {
-            var waited = 0
-            while !input.isReadyForMoreMediaData {
-                waited += 1
-                lock.lock()
-                let stopped = failure != nil
-                lock.unlock()
-                if stopped || waited > 2000 || writer.status != .writing { throw writer.error ?? Failure.couldNotWrite }
-                usleep(2000)
+            if !input.isReadyForMoreMediaData {
+                let began = Date()
+                let megapixels = Double(width * height) / 1_000_000
+                let left = Double(frame - first) * Self.patienceAFrame * megapixels - waited
+                let longest = takesWhatIsLeft ? Self.patience + min(0, left) : Self.longestWait
+                while !input.isReadyForMoreMediaData {
+                    if hasFailed || writer.status != .writing { throw writer.error ?? Failure.couldNotWrite }
+                    if Date().timeIntervalSince(began) > longest { throw Failure.encoderBusy }
+                    usleep(2000)
+                }
+                waited += Date().timeIntervalSince(began)
             }
             let time = CMTime(value: CMTimeValue(frame), timescale: CMTimeScale(fps))
             guard adaptor.append(buffer, withPresentationTime: time) else {
@@ -449,10 +623,30 @@ enum SongVideoMaker {
             }
             input.markAsFinished()
             writer.endSession(atSourceTime: CMTime(value: CMTimeValue(first + frames), timescale: CMTimeScale(fps)))
+            // The last few frames may still be on their way through the
+            // encoder, and another app may take it just then.
+            let once = Once()
             await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
-                writer.finishWriting { done.resume() }
+                writer.finishWriting { if once.isFirst { done.resume() } }
+                DispatchQueue.global().asyncAfter(deadline: .now() + Self.longestWait) {
+                    if once.isFirst { done.resume() }
+                }
             }
+            if writer.status == .writing { throw Failure.encoderBusy }
             guard writer.status == .completed else { throw writer.error ?? Failure.couldNotWrite }
+        }
+
+        /// True for the first to ask, from any thread.
+        private final class Once: @unchecked Sendable {
+            private let lock = NSLock()
+            private var asked = false
+
+            var isFirst: Bool {
+                lock.lock()
+                defer { lock.unlock() }
+                defer { asked = true }
+                return !asked
+            }
         }
 
         /// Stops a making part way: frames still being drawn are dropped.
@@ -462,16 +656,6 @@ enum SongVideoMaker {
                 self.drawn.removeAll()
                 if self.writer.status == .writing { self.writer.cancelWriting() }
             }
-        }
-
-        private static func writeJPEG(_ image: CGImage, to url: URL) throws {
-            guard let output = CGImageDestinationCreateWithURL(
-                url as CFURL, UTType.jpeg.identifier as CFString, 1, nil
-            ) else { throw Failure.couldNotWrite }
-            CGImageDestinationAddImage(
-                output, image, [kCGImageDestinationLossyCompressionQuality: 0.92] as CFDictionary
-            )
-            guard CGImageDestinationFinalize(output) else { throw Failure.couldNotWrite }
         }
     }
 }

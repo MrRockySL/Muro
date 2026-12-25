@@ -21,15 +21,16 @@ public struct SongMakingSpeed: Codable, Equatable, Sendable {
     public static let assumed = SongMakingSpeed(full: 0.0035, quick: 0.0025)
 
     /// A video just made: `seconds` for `frames` frames of `pixels` pixels.
-    /// Half of what it measured goes into the estimate, so one slow moment
-    /// (the Mac busy with something else) moves it without taking it over.
+    /// Half of what it measured goes into the estimate, and never more than
+    /// twice what was thought before: one slow moment (the Mac busy with
+    /// something else, or asleep in the middle) moves it a little, and a Mac
+    /// that really is that slow gets there in a few songs.
     public mutating func learn(seconds: Double, frames: Int, pixels: Int, quick: Bool) {
         guard seconds.isFinite, seconds > 0, frames > 0, pixels > 0 else { return }
         let measured = seconds / Double(frames) / (Double(pixels) / 1_000_000)
-        // Ten times off what is assumed is something else than speed: the
-        // Mac sleeping in the middle, say.
         let assumed = quick ? Self.assumed.quick : Self.assumed.full
-        let kept = min(max(measured, assumed / 10), assumed * 10)
+        let thought = quick ? self.quick : full
+        let kept = max(min(measured, thought * 2, assumed * 10), assumed / 10)
         if quick {
             self.quick = (self.quick + kept) / 2
         } else {
@@ -39,14 +40,15 @@ public struct SongMakingSpeed: Codable, Equatable, Sendable {
 }
 
 /// The quick video a look is first shown with while its full loop is made:
-/// the loop's own frames a second, from the moment the screens are at, for
-/// as long as making the full loop takes, so it never runs out before the
-/// loop takes over from it at the same moment.
+/// the loop's own frames a second, from the frame the song's picture on the
+/// screens shows (`SongPicture`), for as long as making the full loop takes,
+/// so it does not run out before the loop takes over from it at the same
+/// moment. Should it run out, it holds its last frame until then.
 ///
 /// Its frames sit at the loop's own times, the ones before its first left
-/// empty, so the engine joins it to the video on screen, and the full loop
-/// to it, by time alone (`LoopRange.joinTime`). It may run past the loop's
-/// end, into the loop's start again.
+/// empty, so the engine joins the full loop to it by time alone
+/// (`LoopRange.joinTime`). It may run past the loop's end, into the loop's
+/// start again.
 public struct SongQuickWindow: Equatable, Sendable {
     /// The loop's frame it starts at.
     public let firstFrame: Int
@@ -66,8 +68,6 @@ public enum SongMaking {
     public static let takeoverSeconds = 0.3
 
     // What a quick video has to last through, in seconds.
-    /// A screen a little behind the one asked, which starts within it too.
-    static let lead = 0.25
     /// Starting a video's making.
     static let setup = 0.15
     /// The engine opening the full loop, before it blends in.
@@ -78,33 +78,40 @@ public enum SongMaking {
     static let marginShare = 0.3
     /// Never shorter: below this the quick video saves next to nothing.
     static let shortest = 2.0
+    /// The most of the full loop's making its own may take. Past this the
+    /// song's picture may as well wait for the loop.
+    static let worthIt = 0.7
+
+    /// The frame of a loop of `loopSeconds` at `fps` that is on screen at
+    /// `time`, or its first when nothing is: a new song's picture shows the
+    /// moment the song before it was at. A time that is a frame's own is that
+    /// frame, whatever became of its last digits.
+    public static func frame(at time: TimeInterval?, loopSeconds: Int, fps: Int) -> Int {
+        guard let time, time.isFinite, time > 0, loopSeconds > 0, fps > 0 else { return 0 }
+        let inLoop = time.truncatingRemainder(dividingBy: Double(loopSeconds))
+        return Int((inLoop * Double(fps) + 0.01).rounded(.down)) % (loopSeconds * fps)
+    }
 
     /// The quick video for a loop of `loopSeconds` at `fps`, frames of
-    /// `pixels` pixels, on screens `seconds` into the song's loop now (nil
-    /// when no song is on screen, which starts at the loop's start). Nil
-    /// when it would be nearly as long as the loop itself: a Mac that slow
-    /// makes the full loop straight away.
+    /// `pixels` pixels, starting at the loop's frame `firstFrame`. Nil when
+    /// it would be nearly as long as the loop itself, or take nearly as long
+    /// to make: a Mac that slow makes the full loop straight away.
     public static func quickWindow(
-        at seconds: Double?, loopSeconds: Int, fps: Int, pixels: Int, speed: SongMakingSpeed
+        from firstFrame: Int, loopSeconds: Int, fps: Int, pixels: Int, speed: SongMakingSpeed
     ) -> SongQuickWindow? {
         guard loopSeconds > 0, fps > 0, pixels > 0 else { return nil }
         let megapixels = Double(pixels) / 1_000_000
-        let making = setup + Double(loopSeconds * fps) * speed.full * megapixels
-        let wait = lead + setup + making + opening + takeoverSeconds + margin + marginShare * making
-        // A second of quick video takes this long to make, and the quick
-        // video has to cover its own making as well.
-        let perSecond = Double(fps) * speed.quick * megapixels
-        guard perSecond < 0.5 else { return nil }
-        let length = max(shortest, wait / (1 - perSecond))
-        let loop = Double(loopSeconds)
-        guard length < loop * 0.9 else { return nil }
-        var start = 0.0
-        if let seconds, seconds.isFinite, seconds > 0 {
-            start = max(0, seconds.truncatingRemainder(dividingBy: loop) - lead)
-        }
-        return SongQuickWindow(
-            firstFrame: Int((start * Double(fps)).rounded(.down)),
-            frames: Int((length * Double(fps)).rounded(.up))
-        )
+        let loopFrames = loopSeconds * fps
+        let making = setup + Double(loopFrames) * speed.full * megapixels
+        let length = max(shortest, making + opening + takeoverSeconds + margin + marginShare * making)
+        guard length < Double(loopSeconds) * 0.9 else { return nil }
+        let frames = Int((length * Double(fps)).rounded(.up))
+        // Made with the encoder's speed first, a quick video is never slower
+        // than a loop. A number saying so was learned in one bad moment, and
+        // believed, it left a Mac without quick videos for good: only making
+        // one could put it right (2026-12-25).
+        let quickMaking = setup + Double(frames) * min(speed.quick, speed.full) * megapixels
+        guard quickMaking < making * worthIt else { return nil }
+        return SongQuickWindow(firstFrame: ((firstFrame % loopFrames) + loopFrames) % loopFrames, frames: frames)
     }
 }

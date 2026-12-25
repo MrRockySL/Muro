@@ -70,46 +70,22 @@ public final class EngineController {
 
     // MARK: - Match the Song (6.4)
 
-    /// The looping video of the song playing (Match the Song), shown on every
-    /// display in place of its own live wallpaper while it is set. Nil gives
-    /// every display its own live wallpaper back. Never written to
-    /// config.json: it lasts as long as this run of the app, so a quit, a
-    /// crash or the command line engine can never leave a song on screen.
-    public var songVideo: URL? {
-        didSet { if songVideo != oldValue { reconcile() } }
+    /// The song playing (Match the Song), shown on every display in place of
+    /// its own live wallpaper while it is set: its video, or its picture
+    /// until there is one. Nil gives every display its own live wallpaper
+    /// back. Never written to config.json: it lasts as long as this run of
+    /// the app, so a quit, a crash or the command line engine can never
+    /// leave a song on screen.
+    public var song: SongScene? {
+        didSet { if song != oldValue { reconcile() } }
     }
 
-    /// The song's video made for each other screen shape, so a screen
-    /// shaped unlike the main one is not filled by a video cut at its
-    /// edges. A screen of a shape not here, or not made yet, plays
-    /// `songVideo`.
-    public private(set) var songShapes: [SongLookSize: URL] = [:]
-    /// Which of `songShapes` each display plays, by its UUID.
+    /// Which of the song's shapes each display shows, by its UUID.
     private var songShapeOf: [String: SongLookSize] = [:]
 
-    /// The seconds the song's videos take to come round: 15 for most looks,
-    /// 60 for the Cover Wall. A quick video holds only part of its loop, so
-    /// its length is not its loop's (`LoopRange.joinTime`).
-    public private(set) var songLoopSeconds: TimeInterval?
-
-    /// The song's videos, the main one and those for other screen shapes,
-    /// set together so the screens change once, and the seconds their
-    /// loop takes.
-    public func setSongVideo(_ video: URL?, shapes: [SongLookSize: URL], loopSeconds: TimeInterval? = nil) {
-        let loop = video == nil ? nil : loopSeconds
-        guard video != songVideo || shapes != songShapes || loop != songLoopSeconds else { return }
-        songShapes = video == nil ? [:] : shapes
-        songLoopSeconds = loop
-        if video != songVideo {
-            songVideo = video
-        } else {
-            reconcile()
-        }
-    }
-
-    /// How far into its file the song's video on the main screen is, or on
-    /// another screen when the main one shows none; nil when no screen shows
-    /// a song. A song's next quick video starts there.
+    /// How far into its loop the song on the main screen is, or on another
+    /// screen when the main one shows none; nil when no screen shows a song.
+    /// The next song's picture and videos start there.
     public var songPlaybackTime: TimeInterval? {
         let showing = controllers.filter { videos[$0.key]?.hasPrefix(Self.songMark) == true }
         if let main = NSScreen.screens.first.flatMap(displayUUID(for:)), let controller = showing[main] {
@@ -137,6 +113,18 @@ public final class EngineController {
     /// as a blend.
     public static let songCrossfade: TimeInterval = 1.5
     private static let songMark = "song|"
+
+    /// The song's picture among what the displays show, by the name its
+    /// videos have. Not a name a video's file can have.
+    private static func pictureName(_ key: String) -> String { songMark + "picture|" + key }
+
+    /// Whether `file` is a video of the song whose picture is what `shown`
+    /// names.
+    private static func isVideo(_ file: URL, ofPicture shown: String) -> Bool {
+        let mark = pictureName("")
+        guard shown.hasPrefix(mark) else { return false }
+        return SongCache.isVideo(named: file.lastPathComponent, of: String(shown.dropFirst(mark.count)))
+    }
 
     public func start() {
         // Also here for the command line engine, which has no app to do it.
@@ -268,32 +256,32 @@ public final class EngineController {
         manifest.wallpapers += HostedStatics.libraryEntries(root: root)
         let config = EngineConfig.load(root: root)
 
-        var desired: [String: (screen: NSScreen, url: URL, frame: String,
+        var desired: [String: (screen: NSScreen, what: SongScene.Shown, frame: String,
                                video: String, pauseAfter: Int?, id: String, hasSound: Bool)] = [:]
         var desiredPages: [String: (screen: NSScreen, index: URL, key: String)] = [:]
         var desiredStills: [String: (screen: NSScreen, picture: URL, key: String)] = [:]
-        let song = songVideo.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil }
         var shapeOf: [String: SongLookSize] = [:]
         for screen in NSScreen.screens {
             guard let uuid = displayUUID(for: screen) else { continue }
-            // A song's colours cover every display, one with no live
-            // wallpaper of its own too, and never play a sound. A screen
-            // shaped unlike the main one plays the video made for its shape
-            // once there is one.
+            // A song covers every display, one with no live wallpaper of its
+            // own too, and never plays a sound. A screen shaped unlike the
+            // main one shows what was made for its shape.
             if let song {
                 let shape = SongLookSize.fitting(screen.frame.size, scale: screen.backingScaleFactor)
-                let own = songShapes.first {
-                    $0.key.sameShape(as: shape) && FileManager.default.fileExists(atPath: $0.value.path)
+                if let shown = song.shown(on: shape, isThere: { FileManager.default.fileExists(atPath: $0.path) }) {
+                    let name: String
+                    switch shown.what {
+                    case .video(let url): name = Self.songMark + url.lastPathComponent
+                    case .picture(let picture): name = Self.pictureName(picture.key)
+                    }
+                    shapeOf[uuid] = shown.madeFor
+                    desired[uuid] = (
+                        screen, shown.what, NSStringFromRect(screen.frame), name,
+                        PauseAfter.resolve(wallpaper: nil, global: config.pauseAfterSeconds),
+                        Self.songMark, false
+                    )
+                    continue
                 }
-                let video = own?.value ?? song
-                shapeOf[uuid] = own?.key
-                desired[uuid] = (
-                    screen, video, NSStringFromRect(screen.frame),
-                    Self.songMark + video.lastPathComponent,
-                    PauseAfter.resolve(wallpaper: nil, global: config.pauseAfterSeconds),
-                    Self.songMark, false
-                )
-                continue
             }
             guard let assignment = config.assignment(forDisplayUUID: uuid),
                   let entry = manifest.wallpapers.first(where: { $0.id == assignment.wallpaperID })
@@ -327,7 +315,7 @@ public final class EngineController {
             }
             desired[uuid] = (
                 screen,
-                url,
+                .video(url),
                 NSStringFromRect(screen.frame),
                 "\(entry.id)|\(assignment.mode)",
                 // A wallpaper may carry its own "pause after"; otherwise the
@@ -382,39 +370,55 @@ public final class EngineController {
 
         // Bring up displays that need a (new) wallpaper.
         for (uuid, want) in desired where controllers[uuid] == nil {
-            let controller = WallpaperWindowController(
-                screen: want.screen, videoURL: want.url, sound: heard.contains(uuid)
-            )
+            let controller: WallpaperWindowController
+            switch want.what {
+            case .video(let url):
+                controller = WallpaperWindowController(
+                    screen: want.screen, videoURL: url, sound: heard.contains(uuid)
+                )
+            case .picture(let picture):
+                controller = WallpaperWindowController(screen: want.screen, songPicture: picture)
+            }
             controller.onSettledChange = { [weak self] isSettled in self?.noteSettled(uuid, isSettled) }
             controller.start()
             controllers[uuid] = controller
             frames[uuid] = want.frame
             videos[uuid] = want.video
-            EngineLog.log("applied \(want.url.lastPathComponent) → \(want.screen.localizedName)")
+            EngineLog.log("applied \(Self.name(of: want.what)) → \(want.screen.localizedName)")
         }
 
         // Same window, different wallpaper: crossfade to it in place.
         for (uuid, want) in desired {
             guard let controller = controllers[uuid], videos[uuid] != want.video else { continue }
+            let before = videos[uuid] ?? ""
+            videos[uuid] = want.video
+            guard case .video(let url) = want.what else {
+                if case .picture(let picture) = want.what { controller.showSong(picture) }
+                continue
+            }
             // A song's colours blend in slowly, as the demo did, and from one
             // song to the next they move on from where the last one was:
             // every song's video moves the same way, so only the colours
             // change.
             let toSong = want.video.hasPrefix(Self.songMark)
-            let fromSong = videos[uuid]?.hasPrefix(Self.songMark) == true
-            // A song's full loop taking over from its own quick video shows
-            // the same picture at the same moment: a short blend only hides
-            // the change of file.
-            let takesOver = toSong && fromSong && videos[uuid].map {
-                SongCache.isQuickVideo(named: String($0.dropFirst(Self.songMark.count)), of: want.url.lastPathComponent)
-            } == true
+            let fromSong = before.hasPrefix(Self.songMark)
+            let isQuick = toSong && url.deletingLastPathComponent().lastPathComponent == SongCache.quickFolder
+            // A song's video taking over from its own picture, or its full
+            // loop from its own quick video, shows the same at the same
+            // moment: a short blend only hides the change.
+            let takesOver = toSong && fromSong && (
+                Self.isVideo(url, ofPicture: before)
+                    || SongCache.isQuickVideo(
+                        named: String(before.dropFirst(Self.songMark.count)), of: url.lastPathComponent
+                    )
+            )
             controller.setVideo(
-                url: want.url, sound: heard.contains(uuid),
+                url: url, sound: heard.contains(uuid),
                 crossfade: takesOver ? SongMaking.takeoverSeconds : (toSong ? Self.songCrossfade : nil),
                 keepTime: toSong && fromSong,
-                loop: toSong ? songLoopSeconds : nil
+                loop: toSong ? song?.loopSeconds : nil,
+                ofSongOnScreen: takesOver, playsOnce: isQuick
             )
-            videos[uuid] = want.video
         }
 
         // Stills before pages: a page fading in over a still takes it away
@@ -451,6 +455,14 @@ public final class EngineController {
         }
         applyPowerState(config: config)
         applyDesktopRules(config: config)
+    }
+
+    /// For the log.
+    private static func name(of what: SongScene.Shown) -> String {
+        switch what {
+        case .video(let url): return url.lastPathComponent
+        case .picture(let picture): return "the picture of \(picture.key)"
+        }
     }
 
     /// Issue #54. The displays whose live wallpaper is heard, picked by

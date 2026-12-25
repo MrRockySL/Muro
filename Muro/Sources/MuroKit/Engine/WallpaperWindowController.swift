@@ -14,7 +14,9 @@ public final class WallpaperWindowController {
     private var playerLayer: AVPlayerLayer
     private var looper: AVPlayerLooper?
     private var observers: [NSObjectProtocol] = []
-    private var currentURL: URL
+    /// The video on screen, or on its way there. Nil while a song shows as
+    /// its picture, which no video is on screen for yet.
+    private var currentURL: URL?
 
     /// A wallpaper change builds a second player on a second layer above the
     /// first, and only takes the old one down once the new one has a frame to
@@ -28,7 +30,61 @@ public final class WallpaperWindowController {
         let sound: SoundBuild
         /// How long it takes over, `crossfadeSeconds` unless asked otherwise.
         var crossfade: TimeInterval = WallpaperWindowController.crossfadeSeconds
+        /// The song it is a video of, when that song is on screen already:
+        /// it plays in the song's own layer.
+        var stage: SongStage?
+        /// It holds its last frame at its end instead of starting over.
+        var playsOnce = false
     }
+
+    /// Match the Song: a song on this screen. Its picture is there at once,
+    /// and its videos play over it in the same layer, each starting at the
+    /// moment the screen is at. So the picture begins to move without
+    /// anything jumping, even while the song is still fading in over what
+    /// was there before.
+    private final class SongStage {
+        let layer = CALayer()
+        /// The moment of the song's loop its picture shows.
+        let time: TimeInterval
+        /// A video of it shows, and says where in the loop the screen is.
+        var plays = false
+
+        init(_ picture: SongPicture, frame: CGRect) {
+            time = picture.time
+            layer.frame = frame
+            layer.autoresizingMask = [.layerWidthSizable, .layerHeightSizable]
+            layer.contentsGravity = .resizeAspectFill
+            layer.masksToBounds = true
+            layer.contents = picture.image
+            // It fades as one picture, whatever plays in it.
+            layer.allowsGroupOpacity = true
+        }
+    }
+
+    /// The song on screen, from its picture until something else has taken
+    /// its place.
+    private var song: SongStage?
+
+    /// A video on screen, to take off it once something covers it.
+    private struct OnScreen {
+        let player: AVQueuePlayer
+        let layer: AVPlayerLayer
+        let looper: AVPlayerLooper?
+
+        func takeDown() {
+            looper?.disableLooping()
+            player.pause()
+            player.removeAllItems()
+            layer.player = nil
+            layer.removeFromSuperlayer()
+        }
+    }
+
+    private var onScreen: OnScreen { OnScreen(player: player, layer: playerLayer, looper: looper) }
+
+    /// Nothing plays under the song's picture: what it covered has been
+    /// taken off, or this display had no live wallpaper of its own.
+    private var isPlayerEmpty = false
 
     /// Issue #54. How a looper was built: whether its file has sound, whether
     /// it plays it, and where its first real frame sits (`LoopRange.Built`).
@@ -62,7 +118,7 @@ public final class WallpaperWindowController {
     /// Both the visible player and any swap still in flight, so a pause or a
     /// speed change never leaves the incoming video out of step.
     private var allPlayers: [AVQueuePlayer] {
-        pending.map { [player, $0.player] } ?? [player]
+        (isPlayerEmpty ? [] : [player]) + (pending.map { [$0.player] } ?? [])
     }
 
     /// True while a condition (lock/sleep/occlusion/user pause) is holding
@@ -93,7 +149,21 @@ public final class WallpaperWindowController {
     private var songWords: SongLyricsLayer?
     private var songOverlay: SongLyricsOverlay?
 
-    public init(screen: NSScreen, videoURL: URL, sound: Bool = false) {
+    public convenience init(screen: NSScreen, videoURL: URL, sound: Bool = false) {
+        self.init(screen: screen, video: videoURL, sound: sound)
+    }
+
+    /// A display that shows a song before anything else: its picture, ready
+    /// as the window comes up, and its video once that is made.
+    public convenience init(screen: NSScreen, songPicture: SongPicture) {
+        self.init(screen: screen, video: nil, sound: false)
+        onScreen.takeDown()
+        let stage = SongStage(songPicture, frame: bounds)
+        window.contentView?.layer?.addSublayer(stage.layer)
+        song = stage
+    }
+
+    private init(screen: NSScreen, video videoURL: URL?, sound: Bool) {
         window = NSWindow(
             contentRect: screen.frame,
             styleMask: [.borderless],
@@ -132,12 +202,19 @@ public final class WallpaperWindowController {
         window.contentView = contentView
 
         currentURL = videoURL
+        soundOn = sound
+        guard let videoURL else {
+            isPlayerEmpty = true
+            return
+        }
         let built = LoopRange.make(player: player, url: videoURL, sound: sound)
         looper = built.looper
-        soundOn = sound
         soundBuild = SoundBuild(built, sound: sound)
         player.isMuted = !soundBuild.playsSound
     }
+
+    /// The whole of the window, for a layer that fills it.
+    private var bounds: CGRect { window.contentView?.bounds ?? CGRect(origin: .zero, size: window.frame.size) }
 
     // MARK: - Changing wallpaper without rebuilding the window
 
@@ -153,13 +230,19 @@ public final class WallpaperWindowController {
     /// change is only a change of colour. `loop` is the seconds the new
     /// video's motion takes to come round, when that is not its length: a
     /// song's quick video holds only part of its loop (`LoopRange.joinTime`).
+    /// `ofSongOnScreen` is a video of the song this screen shows already, by
+    /// its picture or an earlier video, and plays in the song's own layer.
+    /// `playsOnce` holds its last frame at its end, for a quick video whose
+    /// loop is late: a picture that waits, where starting over would jump.
     public func setVideo(
-        url: URL, sound: Bool = false, crossfade: TimeInterval? = nil, keepTime: Bool = false, loop: TimeInterval? = nil
+        url: URL, sound: Bool = false, crossfade: TimeInterval? = nil, keepTime: Bool = false,
+        loop: TimeInterval? = nil, ofSongOnScreen: Bool = false, playsOnce: Bool = false
     ) {
         guard url != currentURL else { return }
         currentURL = url
         soundOn = sound
         discardPendingSwap()
+        let stage = ofSongOnScreen ? song : nil
 
         let nextPlayer = AVQueuePlayer()
         nextPlayer.isMuted = true
@@ -167,20 +250,21 @@ public final class WallpaperWindowController {
 
         let nextLayer = AVPlayerLayer(player: nextPlayer)
         nextLayer.videoGravity = .resizeAspectFill
-        nextLayer.frame = playerLayer.frame
-        nextLayer.autoresizingMask = playerLayer.autoresizingMask
+        nextLayer.frame = bounds
+        nextLayer.autoresizingMask = [.layerWidthSizable, .layerHeightSizable]
         nextLayer.opacity = 0
 
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        window.contentView?.layer?.addSublayer(nextLayer)
+        (stage?.layer ?? window.contentView?.layer)?.addSublayer(nextLayer)
         CATransaction.commit()
 
         let built = LoopRange.make(player: nextPlayer, url: url, sound: sound)
         pending = PendingVideo(
             player: nextPlayer, layer: nextLayer, looper: built.looper,
             sound: SoundBuild(built, sound: sound),
-            crossfade: crossfade ?? Self.crossfadeSeconds
+            crossfade: crossfade ?? Self.crossfadeSeconds,
+            stage: stage, playsOnce: playsOnce
         )
         if keepTime { startWhereTheOldOneIs(nextPlayer, loop: loop, firstFrame: built.pictureStart) }
         // The outgoing wallpaper's sound stops as the change begins. The
@@ -209,12 +293,55 @@ public final class WallpaperWindowController {
         DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: timeout)
     }
 
-    /// How far into its file the video on screen is, so Match the Song's
-    /// next quick video can start where the screens are. Nil before it has
-    /// a time.
+    /// Match the Song: shows a song as its picture, over whatever is on
+    /// screen. Its video follows with `setVideo`, as soon as it is made.
+    public func showSong(_ picture: SongPicture) {
+        currentURL = nil
+        discardPendingSwap()
+        // As with a new video: the outgoing wallpaper's sound stops as the
+        // change begins, and a song has none of its own.
+        player.isMuted = true
+        soundBuild = SoundBuild()
+
+        let next = SongStage(picture, frame: bounds)
+        let covered = onScreen
+        let before = song
+        song = next
+        // From nothing to all of it by name: a layer this new has no opacity
+        // on screen yet for Core Animation to start from by itself.
+        let fade = CABasicAnimation(keyPath: "opacity")
+        fade.fromValue = 0
+        fade.toValue = 1
+        fade.duration = EngineController.songCrossfade
+        fade.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        CATransaction.setCompletionBlock { [weak self] in
+            // Nobody can see what it covers any more, so nothing plays there.
+            covered.takeDown()
+            before?.layer.removeFromSuperlayer()
+            if let self, self.player === covered.player { self.isPlayerEmpty = true }
+        }
+        window.contentView?.layer?.addSublayer(next.layer)
+        next.layer.add(fade, forKey: "song")
+        CATransaction.commit()
+        // A new song is a new chance to watch it move, as in `setVideo`.
+        armSettleTimer()
+        EngineLog.log("switched to the picture of \(picture.key)")
+    }
+
+    /// How far into its loop the screen is: the moment a song's picture
+    /// shows, or how far into its file the video on screen is, so Match the
+    /// Song's next picture can start where the screens are. Nil before it
+    /// has a time.
     public var playbackTime: TimeInterval? {
+        moment.map(\.seconds)
+    }
+
+    private var moment: CMTime? {
+        if let song, !song.plays { return CMTime(seconds: song.time, preferredTimescale: 600) }
         let now = player.currentTime()
-        return now.isNumeric ? now.seconds : nil
+        return now.isNumeric ? now : nil
     }
 
     /// Starts `next` at the moment of the loop the video on screen is at,
@@ -225,8 +352,7 @@ public final class WallpaperWindowController {
     private func startWhereTheOldOneIs(_ next: AVQueuePlayer, loop: TimeInterval?, firstFrame: CMTime) {
         let seek = { [weak self, weak next] in
             guard let self, let next else { return }
-            let now = self.player.currentTime()
-            guard now.isNumeric, now > .zero else { return }
+            guard let now = self.moment, now > .zero else { return }
             guard let length = next.currentItem?.duration, length.isNumeric, length > .zero else {
                 next.seek(to: now, toleranceBefore: .zero, toleranceAfter: .zero)
                 return
@@ -235,6 +361,9 @@ public final class WallpaperWindowController {
             let time = LoopRange.joinTime(
                 now: now.seconds, loop: loop ?? length.seconds, start: start, end: length.seconds
             )
+            // Where it starts by itself: a quick video begins with the very
+            // frame the song's picture shows.
+            guard abs(time - start) > 0.001 else { return }
             let target = time == now.seconds ? now : CMTime(seconds: time, preferredTimescale: 600)
             next.seek(to: target, toleranceBefore: .zero, toleranceAfter: .zero)
         }
@@ -259,30 +388,45 @@ public final class WallpaperWindowController {
         swapTimeout?.cancel()
         swapTimeout = nil
 
-        let outgoingPlayer = player
-        let outgoingLayer = playerLayer
-        let outgoingLooper = looper
+        let outgoing = onScreen
+        let stage = incoming.stage
+        // A song's first video covers only the song's picture. What the
+        // picture covers in turn may still be seen while it fades in, and
+        // goes by itself when it has (`showSong`).
+        let startsFromPicture = stage.map { !$0.plays } ?? false
+        stage?.plays = true
+        // Anything else covers the song that was here, picture and all.
+        let leaving = stage == nil ? song : nil
+        if stage == nil { song = nil }
 
         player = incoming.player
         playerLayer = incoming.layer
         looper = incoming.looper
+        isPlayerEmpty = false
         soundBuild = incoming.sound
         player.isMuted = !soundBuild.playsSound
+        if incoming.playsOnce {
+            incoming.looper.disableLooping()
+            // Only now: the looper sets this for itself while it loops.
+            player.actionAtItemEnd = .pause
+        }
 
         CATransaction.begin()
         CATransaction.setAnimationDuration(incoming.crossfade)
         CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeInEaseOut))
         CATransaction.setCompletionBlock {
-            outgoingLooper?.disableLooping()
-            outgoingPlayer.pause()
-            outgoingPlayer.removeAllItems()
-            outgoingLayer.player = nil
-            outgoingLayer.removeFromSuperlayer()
+            guard startsFromPicture else {
+                outgoing.takeDown()
+                leaving?.layer.removeFromSuperlayer()
+                return
+            }
+            // Covered now, unless the video never came.
+            if incoming.layer.isReadyForDisplay { stage?.layer.contents = nil }
         }
         incoming.layer.opacity = 1
         CATransaction.commit()
 
-        EngineLog.log("switched to \(currentURL.lastPathComponent)")
+        EngineLog.log("switched to \(currentURL?.lastPathComponent ?? "nothing")")
         // The sound was turned on or off while this change was in flight.
         if soundBuild.hasSound, soundBuild.playsSound != soundOn {
             DispatchQueue.main.async { [weak self] in self?.rebuildForSound() }
@@ -306,8 +450,20 @@ public final class WallpaperWindowController {
     }
 
     public func start() {
-        window.orderFrontRegardless()
-        player.playImmediately(atRate: desiredRate)
+        if isPlayerEmpty {
+            // A song's picture is ready already, and fades in as a static
+            // wallpaper does (`StillWindowController`).
+            window.alphaValue = 0
+            window.orderFrontRegardless()
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = Self.crossfadeSeconds
+                context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+                window.animator().alphaValue = 1
+            }
+        } else {
+            window.orderFrontRegardless()
+            player.playImmediately(atRate: desiredRate)
+        }
         installObservers()
         armSettleTimer()
     }
@@ -443,7 +599,7 @@ public final class WallpaperWindowController {
         guard on != soundOn else { return }
         soundOn = on
         guard pending == nil, soundBuild.hasSound else { return }
-        EngineLog.log("sound \(on ? "on" : "off") (\(currentURL.lastPathComponent))")
+        EngineLog.log("sound \(on ? "on" : "off") (\(currentURL?.lastPathComponent ?? "nothing"))")
         rebuildForSound()
     }
 
@@ -452,7 +608,7 @@ public final class WallpaperWindowController {
     /// picture does not jump. Muting the player would not do: a muted player
     /// still runs the Mac's audio output (`LoopRange.make`).
     private func rebuildForSound() {
-        guard pending == nil, soundBuild.hasSound, soundBuild.playsSound != soundOn else { return }
+        guard pending == nil, soundBuild.hasSound, soundBuild.playsSound != soundOn, let currentURL else { return }
 
         let nextPlayer = AVQueuePlayer()
         nextPlayer.isMuted = true
@@ -550,18 +706,16 @@ public final class WallpaperWindowController {
     // MARK: - Match the Song's words
 
     /// The words of a song's Lyrics or Verse look over its video, or nil for
-    /// none. They fade in with the song's video and stop moving whenever the
-    /// video does: a still wallpaper costs nothing, words included.
+    /// none. Each song has its own: the next one's cover is still coming when
+    /// they are taken away, and its words come in at that cover's pace, so
+    /// one song's words are never read over another's cover. They stop moving
+    /// whenever the video does: a still wallpaper costs nothing, words
+    /// included.
     public func setSongWords(_ overlay: SongLyricsOverlay?) {
         songOverlay = overlay
         guard let overlay else {
-            guard let leaving = songWords else { return }
+            songWords?.fadeOut(over: Self.crossfadeSeconds)
             songWords = nil
-            CATransaction.begin()
-            CATransaction.setAnimationDuration(0.6)
-            CATransaction.setCompletionBlock { leaving.remove() }
-            leaving.layer.opacity = 0
-            CATransaction.commit()
             return
         }
         let words: SongLyricsLayer
@@ -570,7 +724,6 @@ public final class WallpaperWindowController {
         } else {
             words = SongLyricsLayer(queue: .main)
             words.layer.zPosition = 100
-            words.layer.opacity = 0
             CATransaction.begin()
             CATransaction.setDisableActions(true)
             window.contentView?.layer?.addSublayer(words.layer)
@@ -578,10 +731,7 @@ public final class WallpaperWindowController {
             songWords = words
             words.setSurface(window.contentView?.bounds.size ?? window.frame.size, scale: window.backingScaleFactor)
             words.setActive(true)
-            CATransaction.begin()
-            CATransaction.setAnimationDuration(EngineController.songCrossfade)
-            words.layer.opacity = 1
-            CATransaction.commit()
+            words.fadeIn(over: EngineController.songCrossfade)
         }
         words.setSurface(window.contentView?.bounds.size ?? window.frame.size, scale: window.backingScaleFactor)
         words.show(overlay.words, layout: overlay.layout, finding: overlay.finding, missing: overlay.missing)

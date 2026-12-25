@@ -183,11 +183,46 @@ public enum SongCovers {
         return image(from: data)
     }
 
+    /// Asked again beside the first time when there is no answer after each of
+    /// these, in seconds. Most answers take a third of a second, but now and
+    /// then one takes 1 to 4 (a packet lost on the way; 3 of 12 on
+    /// 2026-12-25), and the screens keep the song before meanwhile.
+    static let askAgainAfter: [TimeInterval] = [0.6, 1.8]
+
     static func data(at url: URL) async -> Data? {
-        guard let (data, response) = try? await session.data(from: url),
-              (response as? HTTPURLResponse)?.statusCode == 200
-        else { return nil }
-        return data
+        await firstAnswer(askAgainAfter: askAgainAfter) {
+            do {
+                let (data, response) = try await session.data(from: url)
+                return .some((response as? HTTPURLResponse)?.statusCode == 200 ? data : nil)
+            } catch let error as URLError where error.code == .notConnectedToInternet {
+                return .some(nil)
+            } catch {
+                return nil
+            }
+        }
+    }
+
+    /// The first answer of `ask`, asked again after each of the pauses while
+    /// there is none. `ask` gives nil when it got no answer, and an answer
+    /// that is nil when there is nothing to find, which ends it: the next
+    /// place is looked in at once.
+    static func firstAnswer(
+        askAgainAfter pauses: [TimeInterval], _ ask: @escaping @Sendable () async -> Data??
+    ) async -> Data? {
+        await withTaskGroup(of: Data??.self) { tries in
+            for pause in [0] + pauses {
+                tries.addTask {
+                    if pause > 0 { try? await Task.sleep(for: .seconds(pause)) }
+                    return Task.isCancelled ? nil : await ask()
+                }
+            }
+            for await answer in tries {
+                guard let answer else { continue }
+                tries.cancelAll()
+                return answer
+            }
+            return nil
+        }
     }
 
     /// The small picture a browser has for what it plays, as a cover: its

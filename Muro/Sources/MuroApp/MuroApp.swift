@@ -33,9 +33,7 @@ final class MuroAppDelegate: NSObject, NSApplicationDelegate {
         Self.applyActivationPolicy()
         engine.onRestingChange = { resting in AppStore.shared.desktopResting = resting }
         AppStore.shared.replayDesktop = { [weak self] in self?.engine.replayAll() }
-        AppStore.shared.showSongVideo = { [weak self] video, shapes, loop in
-            self?.engine.setSongVideo(video, shapes: shapes, loopSeconds: loop)
-        }
+        AppStore.shared.showSong = { [weak self] song in self?.engine.song = song }
         SongMatching.shared.desktopTime = { [weak self] in self?.engine.songPlaybackTime }
         AppStore.shared.showSongWords = { [weak self] words in self?.engine.songLyrics = words }
         engine.start()

@@ -337,6 +337,33 @@ public final class SongLyricsLayer {
         }
     }
 
+    /// Comes in over `seconds`, slowly at first, the way a song's cover does.
+    /// By name: this layer fades by itself for nothing (`noActions`).
+    public func fadeIn(over seconds: TimeInterval) {
+        fade(from: 0, to: 1, over: seconds)
+    }
+
+    /// Leaves over `seconds`, from as much of it as shows by now, and is then
+    /// taken off the surface for good.
+    public func fadeOut(over seconds: TimeInterval) {
+        CATransaction.begin()
+        CATransaction.setCompletionBlock { [self] in remove() }
+        fade(from: layer.presentation()?.opacity ?? layer.opacity, to: 0, over: seconds)
+        CATransaction.commit()
+    }
+
+    private func fade(from start: Float, to end: Float, over seconds: TimeInterval) {
+        let fade = CABasicAnimation(keyPath: "opacity")
+        fade.fromValue = start
+        fade.toValue = end
+        fade.duration = seconds
+        fade.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        commit {
+            layer.opacity = end
+            layer.add(fade, forKey: "fade")
+        }
+    }
+
     /// Taken off the surface for good.
     public func remove() {
         timer?.cancel()

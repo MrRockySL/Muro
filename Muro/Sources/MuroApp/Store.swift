@@ -1649,11 +1649,9 @@ final class AppStore: ObservableObject {
     /// Plays the resting wallpapers again. Set by the app delegate, which
     /// owns the engine.
     var replayDesktop: (() -> Void)?
-    /// Shows a song's video on every display (Match the Song), with the
-    /// videos made for other screen shapes and the seconds their loop
-    /// takes, or nil for each display's own live wallpaper. Set by the app
-    /// delegate too.
-    var showSongVideo: ((URL?, [SongLookSize: URL], TimeInterval?) -> Void)?
+    /// Shows a song on every display (Match the Song), or nil for each
+    /// display's own live wallpaper. Set by the app delegate too.
+    var showSong: ((SongScene?) -> Void)?
     /// Shows the words of Lyrics and Verse over the song's video on every
     /// display, or nil for none. Set by the app delegate too.
     var showSongWords: ((SongLyricsOverlay?) -> Void)?
@@ -4396,10 +4394,7 @@ extension AppStore {
     /// Makes the screens show what `SongMatching` says.
     func songChanged() {
         let showing = songOnScreen
-        showSongVideo?(
-            showing?.places[.desktop]?.playing, (showing?.desktopShapes ?? [:]).mapValues(\.playing),
-            (showing?.places[.desktop]?.seconds).map(TimeInterval.init)
-        )
+        showSong?(showing?.scene)
         reconcileDesktopStills()
         let wanted = showing == nil ? [] : songPlaces
         for place in [SchedulePlace.lockScreen, .screenSaver] where !wanted.contains(place) && songHolds(place) {
@@ -4617,14 +4612,15 @@ extension AppStore {
     /// The words of Lyrics and Verse, where a place shows one: on the desktop
     /// through the engine, on the lock screen and the screen saver through
     /// the wallpaper extension (`SongLyricsShare`). Words that are not of the
-    /// song in the video are never shown over it.
+    /// song on screen are never shown over it, and neither is what Muro has
+    /// to say about them.
     func songWordsChanged() {
         let songs = SongMatching.shared
         let showing = songOnScreen
         var desktop: SongLyricsOverlay?
         if let showing, let video = showing.places[.desktop] {
             desktop = songOverlay(video, track: showing.track, songs: songs)
-            // Screens of another shape play a video made for it, with the
+            // Screens of another shape show what was made for it, with the
             // words placed for it.
             for (shape, other) in showing.desktopShapes {
                 desktop?.shapes[shape] = SongLyricsLayout.of(other.look, aspect: other.size.aspect, variant: other.variant)
@@ -4637,13 +4633,15 @@ extension AppStore {
     private func songOverlay(
         _ video: SongMatching.PlaceVideo, track: SongTrack, songs: SongMatching
     ) -> SongLyricsOverlay? {
-        guard video.look.showsWords,
+        let identity = track.cacheIdentity
+        // The next song is playing and its cover is still coming: the words
+        // of the one on screen are over. "Finding the words…" was said of the
+        // new song, and stood over the cover of the old one.
+        guard video.look.showsWords, songs.wordsTrack == identity,
               let layout = SongLyricsLayout.of(video.look, aspect: video.size.aspect, variant: video.variant)
         else { return nil }
-        let identity = track.cacheIdentity
-        let words = songs.wordsTrack == identity ? (songs.words ?? .finding) : .finding
         return SongLyricsOverlay(
-            words: words, layout: layout, clock: songs.clockTrack == identity ? songs.clock : nil,
+            words: songs.words ?? .finding, layout: layout, clock: songs.clockTrack == identity ? songs.clock : nil,
             finding: L("Finding the words…"), missing: L("No words found for this song")
         )
     }
