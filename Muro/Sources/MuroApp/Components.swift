@@ -811,7 +811,7 @@ struct GlassMenuList: View {
     }
 }
 
-private struct GlassMenuRow: View {
+struct GlassMenuRow: View {
     let option: MenuOption
     var dismiss: () -> Void
     @State private var hovering = false

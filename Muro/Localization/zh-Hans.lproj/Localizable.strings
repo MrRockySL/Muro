@@ -592,6 +592,9 @@
 "By %@" = "作者：%@";
 "Shared by %@" = "分享者：%@";
 "Desktop only" = "仅限桌面";
+"Wallpaper Settings" = "墙纸设置";
+"Reset All" = "全部还原";
+"Theme Color" = "主题颜色";
 "An interactive wallpaper moves with your pointer and your Mac's sound. The lock screen and the screen saver have neither, so it plays on the desktop." = "互动墙纸会随指针和 Mac 的声音而动。锁屏和屏幕保护程序两者都没有，因此它在桌面上播放。";
 "INTERACTIVE" = "互动";
 "%@ is too large. An interactive wallpaper can be up to 500 MB." = "“%@”太大。互动墙纸最大为 500 MB。";

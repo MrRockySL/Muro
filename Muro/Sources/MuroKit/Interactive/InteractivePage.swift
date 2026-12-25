@@ -83,6 +83,9 @@ public final class InteractivePage: NSObject, WKNavigationDelegate, WKUIDelegate
         if view.responds(to: Selector(("setDrawsBackground:"))) {
             view.setValue(false, forKey: "drawsBackground")
         }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(settingsChanged), name: WallpaperEngineSettings.didChange, object: nil
+        )
     }
 
     /// Loads the page, once the rules that keep it off the internet are in.
@@ -142,6 +145,16 @@ public final class InteractivePage: NSObject, WKNavigationDelegate, WKUIDelegate
         run("window.muro&&muro.__audio([\(list)])")
     }
 
+    /// A setting was changed on the wallpaper's page. Told to a paused page
+    /// too, which would miss it otherwise. One still loading is given it with
+    /// all the others.
+    @objc private func settingsChanged(_ note: Notification) {
+        guard note.userInfo?["folder"] as? String == folder.lastPathComponent,
+              let script = note.userInfo?["script"] as? String
+        else { return }
+        run(script)
+    }
+
     private func run(_ script: String) {
         guard loaded, !closed else { return }
         view.evaluateJavaScript(script, completionHandler: nil)
@@ -195,6 +208,9 @@ public final class InteractivePage: NSObject, WKNavigationDelegate, WKUIDelegate
 
     public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         loaded = true
+        if let settings = WallpaperEngineSettings.script(folder: folder, language: Localization.shared.language) {
+            run(settings)
+        }
         if paused { view.evaluateJavaScript("window.muro&&muro.__pause(true)", completionHandler: nil) }
         // The first frames are drawn a moment after the page says it is done.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in self?.tellReady() }

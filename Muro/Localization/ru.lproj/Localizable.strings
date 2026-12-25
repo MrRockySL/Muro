@@ -614,6 +614,9 @@
 "By %@" = "Автор: %@";
 "Shared by %@" = "От %@";
 "Desktop only" = "Только рабочий стол";
+"Wallpaper Settings" = "Настройки обоев";
+"Reset All" = "Сбросить все";
+"Theme Color" = "Цвет темы";
 "An interactive wallpaper moves with your pointer and your Mac's sound. The lock screen and the screen saver have neither, so it plays on the desktop." = "Интерактивные обои двигаются вслед за указателем и звуком Mac. На экране блокировки и в заставке нет ни того, ни другого, поэтому они работают на рабочем столе.";
 "INTERACTIVE" = "ИНТЕРАКТИВНЫЕ";
 "%@ is too large. An interactive wallpaper can be up to 500 MB." = "«%@» слишком велик. Интерактивные обои могут занимать до 500 МБ.";

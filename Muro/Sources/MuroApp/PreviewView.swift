@@ -48,6 +48,9 @@ struct PreviewView: View {
     @State private var customPauseAfter = false
     /// Hands a click on a running interactive wallpaper to its page.
     @State private var pageLink = InteractivePreviewLink()
+    /// What a page made for Wallpaper Engine lets the person change.
+    @State private var engineSettings: [WallpaperEngineSettings.Setting] = []
+    @State private var showEngineSettings = false
     @StateObject private var loader = PreviewLoader()
     /// Apple's aerials learn their real size and their sharp picture while
     /// this is open, and this has to redraw when they do.
@@ -108,6 +111,11 @@ struct PreviewView: View {
                 prepareAerial()
                 store.prefetchColorPreviews(for: itemID)
                 store.prefetchDayNightPreviews(for: itemID)
+            }
+            .task(id: store.pageURL(for: item)) {
+                engineSettings = []
+                guard let folder = store.pageURL(for: item)?.deletingLastPathComponent() else { return }
+                engineSettings = await Task.detached { WallpaperEngineSettings.settings(in: folder) }.value
             }
         }
     }
@@ -318,6 +326,10 @@ struct PreviewView: View {
 
             if item.isDownloaded, !isAerial, !item.isInteractive, !item.isStatic { pauseAfterPill(item) }
 
+            if !engineSettings.isEmpty, let page = store.pageURL(for: item) {
+                engineSettingsButton(folder: page.deletingLastPathComponent())
+            }
+
             HeartButton(item: item, size: 40)
 
             setButton(item)
@@ -430,6 +442,18 @@ struct PreviewView: View {
                 .offset(y: opticalYOffset)
         }
         .frame(width: 40, height: 40)
+    }
+
+    private func engineSettingsButton(folder: URL) -> some View {
+        Button { showEngineSettings.toggle() } label: { barIcon("slider.horizontal.3") }
+            .buttonStyle(.plain)
+            .help(L("Wallpaper Settings"))
+            .accessibilityLabel(L("Wallpaper Settings"))
+            .anchoredCard(isPresented: $showEngineSettings, width: WallpaperEnginePanel.width, align: .center) {
+                WallpaperEnginePanel(settings: engineSettings, folder: folder)
+            }
+            // It opens over the wallpaper, like Set Wallpaper's.
+            .environment(\.muroRegularGlass, true)
     }
 
     // MARK: - Smooth / Efficient toggle
