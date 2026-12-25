@@ -3123,7 +3123,30 @@ final class AppStore: ObservableObject {
 
     // MARK: - Import (user's own videos)
 
-    func importFiles(_ urls: [URL]) {
+    func importFiles(_ picked: [URL]) {
+        // A Wallpaper Engine folder with a video in it is that video, under
+        // the name the folder gives it (issue #83).
+        var titles: [URL: String] = [:]
+        var refused: [String] = []
+        let files = picked.compactMap { url -> URL? in
+            guard let project = WallpaperEngineProject(folder: url) else { return url }
+            if project.kind == .scene || project.kind == .application {
+                refused.append(project.title ?? url.lastPathComponent)
+                return nil
+            }
+            guard let video = project.video else { return url }
+            titles[video] = project.title
+            return video
+        }
+        if !refused.isEmpty {
+            importError = refused.map {
+                L("%@ is a Wallpaper Engine scene or app. Muro can import Wallpaper Engine videos and web pages.", $0)
+            }.joined(separator: "\n\n")
+        }
+        importFiles(files, titles: titles)
+    }
+
+    private func importFiles(_ urls: [URL], titles: [URL: String]) {
         // Interactive wallpapers: a page, or a folder with one in it.
         let pages = urls.filter(InteractiveWallpapers.canImport)
         if !pages.isEmpty { importInteractive(pages) }
@@ -3172,7 +3195,7 @@ final class AppStore: ObservableObject {
                     // turning on Live Wallpaper Sound later needs no import
                     // again. It plays only while that switch is on.
                     library.append(try importVideo(
-                        source: url, root: root, sourceFingerprint: fingerprint,
+                        source: url, title: titles[url], root: root, sourceFingerprint: fingerprint,
                         keepAudio: true
                     ) { done in
                         Task { @MainActor in

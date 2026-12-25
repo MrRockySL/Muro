@@ -596,6 +596,7 @@
 "INTERACTIVE" = "互動";
 "%@ is too large. An interactive wallpaper can be up to 500 MB." = "「%@」太大。互動背景圖片最大為 500 MB。";
 "%@ has no HTML page in it." = "「%@」中沒有 HTML 頁面。";
+"%@ is a Wallpaper Engine scene or app. Muro can import Wallpaper Engine videos and web pages." = "「%@」是 Wallpaper Engine 的場景或 App。Muro 可以匯入 Wallpaper Engine 的影片和網頁。";
 "%@ interactive wallpapers added." = "已加入 %@ 張互動背景圖片。";
 "%@ static wallpapers added." = "已加入 %@ 張靜態背景圖片。";
 "Those pictures are already in your Library." = "這些圖片已在你的資料庫中。";
