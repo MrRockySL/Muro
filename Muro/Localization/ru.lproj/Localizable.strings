@@ -748,6 +748,11 @@
 "%@ from Apple#other" = "От Apple: %@";
 "%@ screen savers#other" = "Заставок: %@";
 
+/* Hiding a wallpaper from Explore and Home, 2026-12-23 */
+"Hidden@@category" = "Скрытые";
+"Hide" = "Скрыть";
+"Show Again" = "Показать снова";
+
 /* Day and night live wallpapers, 2026-12-16 */
 "Day and Night@@category" = "День и ночь";
 "DAY & NIGHT" = "ДЕНЬ И НОЧЬ";

@@ -726,6 +726,11 @@
 "%@ from Apple#other" = "來自 Apple %@ 個";
 "%@ screen savers#other" = "%@ 個螢幕保護程式";
 
+/* Hiding a wallpaper from Explore and Home, 2026-12-23 */
+"Hidden@@category" = "已隱藏";
+"Hide" = "隱藏";
+"Show Again" = "重新顯示";
+
 /* Day and night live wallpapers, 2026-12-16 */
 "Day and Night@@category" = "日夜";
 "DAY & NIGHT" = "日夜";

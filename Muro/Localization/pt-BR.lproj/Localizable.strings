@@ -768,6 +768,11 @@
 "%@ screen savers#one" = "%@ protetor de tela";
 "%@ screen savers#other" = "%@ protetores de tela";
 
+/* Hiding a wallpaper from Explore and Home, 2026-12-23 */
+"Hidden@@category" = "Ocultas";
+"Hide" = "Ocultar";
+"Show Again" = "Mostrar Novamente";
+
 /* Day and night live wallpapers, 2026-12-16 */
 "Day and Night@@category" = "Dia e noite";
 "DAY & NIGHT" = "DIA E NOITE";

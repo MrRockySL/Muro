@@ -120,6 +120,9 @@ public struct SyncRecord: Codable, Equatable, Sendable {
 /// "playlist:6a1f..." or "setting:appearance".
 public enum SyncKind: String, CaseIterable, Sendable {
     case like
+    /// A wallpaper hidden from Explore and Home (`HiddenWallpapers`). A Muro
+    /// from before it passes these on untouched, like any kind it lacks.
+    case hidden
     case playlist
     case automation
     case setting
@@ -188,6 +191,7 @@ public struct SyncMacFile: Codable, Equatable, Sendable {
 /// which would send a delete for every playlist to every Mac.
 public struct SyncSnapshot: Equatable {
     public var likes: Set<String>?
+    public var hidden: Set<String>?
     public var playlists: [Playlist]?
     public var automations: [Automation]?
     public var settings: [String: SyncValue]?
@@ -195,11 +199,12 @@ public struct SyncSnapshot: Equatable {
     public var library: [String: SyncValue]?
 
     public init(
-        likes: Set<String>? = nil, playlists: [Playlist]? = nil,
+        likes: Set<String>? = nil, hidden: Set<String>? = nil, playlists: [Playlist]? = nil,
         automations: [Automation]? = nil, settings: [String: SyncValue]? = nil,
         library: [String: SyncValue]? = nil
     ) {
         self.likes = likes
+        self.hidden = hidden
         self.playlists = playlists
         self.automations = automations
         self.settings = settings
@@ -210,6 +215,7 @@ public struct SyncSnapshot: Equatable {
     public var readableKinds: Set<SyncKind> {
         var kinds: Set<SyncKind> = []
         if likes != nil { kinds.insert(.like) }
+        if hidden != nil { kinds.insert(.hidden) }
         if playlists != nil { kinds.insert(.playlist) }
         if automations != nil { kinds.insert(.automation) }
         if settings != nil { kinds.insert(.setting) }
@@ -221,6 +227,7 @@ public struct SyncSnapshot: Equatable {
     public func values() -> [String: SyncValue] {
         var out: [String: SyncValue] = [:]
         for id in likes ?? [] { out[SyncKey.make(.like, id)] = .bool(true) }
+        for id in hidden ?? [] { out[SyncKey.make(.hidden, id)] = .bool(true) }
         for playlist in playlists ?? [] {
             if let value = try? SyncValue(encoding: playlist) { out[SyncKey.make(.playlist, playlist.id)] = value }
         }

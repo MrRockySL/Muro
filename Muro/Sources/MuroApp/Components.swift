@@ -1295,6 +1295,9 @@ struct WallpaperCard: View {
     /// The number of hearts always shows, not only under the pointer: Home's
     /// Most Loved row, and Explore sorted by Most Loved (owner, 2026-12-09).
     var alwaysShowsHearts = false
+    /// Explore and Home's rows: Hide in the right-click menu, which is Show
+    /// Again in Explore's Hidden section.
+    var canHide = false
 
     @State private var hovering = false
 
@@ -1343,7 +1346,12 @@ struct WallpaperCard: View {
                     store.openPreview(item)
                 }
             }
-            .glassContextMenu(width: 210) { selecting ? [] : menuOptions }
+            .glassContextMenu(width: 210) { selecting ? [] : hideOptions + menuOptions }
+    }
+
+    private var hideOptions: [MenuOption] {
+        guard canHide else { return [] }
+        return [MenuOption(title: store.isHidden(item) ? L("Show Again") : L("Hide")) { store.toggleHidden(item) }]
     }
 
     /// Outside the Library a wallpaper is usually only about reclaiming space

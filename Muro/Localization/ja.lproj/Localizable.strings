@@ -726,6 +726,11 @@
 "%@ from Apple#other" = "Apple から %@ 件";
 "%@ screen savers#other" = "スクリーンセーバ %@ 件";
 
+/* Hiding a wallpaper from Explore and Home, 2026-12-23 */
+"Hidden@@category" = "非表示";
+"Hide" = "非表示にする";
+"Show Again" = "再表示";
+
 /* Day and night live wallpapers, 2026-12-16 */
 "Day and Night@@category" = "昼と夜";
 "DAY & NIGHT" = "昼と夜";

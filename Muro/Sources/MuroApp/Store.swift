@@ -919,7 +919,7 @@ final class AppStore: ObservableObject {
     var latestDropItems: [WallpaperItem] {
         guard let newest = catalog.compactMap(\.publishedAt).max() else { return [] }
         return newestFirstItems.filter {
-            $0.remote?.publishedAt == newest && !$0.isColorVariant && !$0.isNightPart
+            $0.remote?.publishedAt == newest && !$0.isColorVariant && !$0.isNightPart && !isHidden($0)
         }
     }
 
@@ -966,7 +966,7 @@ final class AppStore: ObservableObject {
         // (owner, 2026-12-01).
         let pool = items.filter {
             !drop.contains($0.id) && !$0.isPersonalImport && !$0.isColorVariant
-                && !$0.isStatic && !$0.isInteractive && !$0.isNightPart
+                && !$0.isStatic && !$0.isInteractive && !$0.isNightPart && !isHidden($0)
         }
         let today = Calendar.current.startOfDay(for: Date())
         let drawnIDs = defaults.stringArray(forKey: "pickIDs") ?? []
@@ -981,7 +981,12 @@ final class AppStore: ObservableObject {
             // left and the day is drawn again.
             let saved = drawnIDs.compactMap { item(id: $0) }
                 .filter { !$0.isStatic && !$0.isInteractive }
-            if saved.count >= min(AppStore.pickCount, pool.count) { return saved }
+            if saved.count >= min(AppStore.pickCount, pool.count) {
+                // One hidden since only leaves the row, which is not drawn
+                // again under the pointer until none of it is left.
+                let shown = saved.filter { !isHidden($0) }
+                if !shown.isEmpty || pool.isEmpty { return shown }
+            }
         }
         let drawn = Array(pool.shuffled().prefix(AppStore.pickCount))
         defaults.set(today, forKey: "pickDrawDay")
@@ -2978,6 +2983,44 @@ final class AppStore: ObservableObject {
         defaults.set(Array(likedIDs), forKey: "likedIDs")
         invalidateItemCache()
         noteHearts(add.union(remove))
+    }
+
+    // MARK: - Hidden
+
+    /// The cards the person hid from Explore and Home (`HiddenWallpapers`),
+    /// kept like `likedIDs`. No heart is touched and nothing is sent to
+    /// Muro's server.
+    private(set) lazy var hiddenIDs = Set(defaults.stringArray(forKey: "hiddenIDs") ?? [])
+
+    func isHidden(_ item: WallpaperItem) -> Bool {
+        HiddenWallpapers.isHidden(item.id, in: hiddenIDs)
+    }
+
+    /// Whether Explore has a Hidden section.
+    var hasHidden: Bool { !hiddenIDs.isEmpty && exploreItems.contains(where: isHidden) }
+
+    func toggleHidden(_ item: WallpaperItem) {
+        let id = HiddenWallpapers.id(for: item.id)
+        if hiddenIDs.contains(id) {
+            setHidden(hiddenIDs.subtracting([id]))
+            SyncController.shared.noteDeleted(.hidden, [id])
+        } else {
+            setHidden(hiddenIDs.union([id]))
+            SyncController.shared.localChanged()
+        }
+    }
+
+    /// Hidden or shown again on the person's other Macs (cloud sync).
+    func applySyncedHidden(add: Set<String>, remove: Set<String>) {
+        guard !add.isEmpty || !remove.isEmpty else { return }
+        setHidden(hiddenIDs.union(add).subtracting(remove))
+    }
+
+    private func setHidden(_ ids: Set<String>) {
+        objectWillChange.send()
+        hiddenIDs = ids
+        defaults.set(Array(ids), forKey: "hiddenIDs")
+        cachedMostLovedItems = nil
     }
 
     /// Muro's own interactive wallpapers the person has put in the Library

@@ -406,7 +406,8 @@ Each Mac writes one file of its own in `Muro Sync/Macs` and reads the others'.
 The file is named after an id made from that Mac's hardware id, scrambled with
 SHA-256 so it cannot be read back. It holds the Mac's name as you set it in
 System Settings, the Muro version, and your likes, playlists, automations, the
-list of live wallpapers in your Library, and these settings: Appearance, Menu
+wallpapers you hid, the list of live wallpapers in your Library, and these
+settings: Appearance, Menu
 Bar Icon, Language, Default Quality, Playback Speed, Live Wallpaper Sound,
 Pause After and Replay on Clear Desktop. What plays on each screen, the lock
 screen and the screen saver, and every other setting stay on each Mac.

@@ -52,6 +52,8 @@ struct ExploreView: View {
     private var filtered: [WallpaperItem] {
         let search = SearchWords(store.searchText)
         let found = store.exploreItems.filter { item in
+            // A hidden one is in the Hidden section and in no other.
+            if store.isHidden(item) != (category == HiddenWallpapers.section) { return false }
             if category == HostedColors.section {
                 // Not a category: the live wallpapers that have colours,
                 // whatever their own category is (owner, 2026-11-27).
@@ -60,6 +62,8 @@ struct ExploreView: View {
                 // Nor this: the day and night live wallpapers, each as its
                 // day one, whatever their own category is (owner, 2026-12-16).
                 if !item.isDayNight { return false }
+            } else if category == HiddenWallpapers.section {
+                // Every kind together, whatever their own category is.
             } else if category == "All" {
                 // Still pictures and interactive wallpapers have sections of
                 // their own, and All is for live wallpapers, which is what
@@ -147,10 +151,13 @@ struct ExploreView: View {
         // to nothing, with no lit segment to say why.
         .onChange(of: store.categories) { _, list in
             if category != "All", category != HostedColors.section, category != HostedDayNight.section,
-               !list.contains(category) { category = "All" }
+               category != HiddenWallpapers.section, !list.contains(category) { category = "All" }
         }
         .onChange(of: store.hasColorOptions) { _, has in
             if !has, category == HostedColors.section { category = "All" }
+        }
+        .onChange(of: store.hasHidden) { _, has in
+            if !has, category == HiddenWallpapers.section { category = "All" }
         }
         .onChange(of: store.hasDayNight) { _, has in
             if !has, category == HostedDayNight.section { category = "All" }
@@ -160,13 +167,15 @@ struct ExploreView: View {
     // MARK: - Categories
 
     /// The categories, then Colors after Static, while any live wallpaper
-    /// has colours (owner, 2026-11-27), then Day and Night last, while any
-    /// pair is listed (owner, 2026-12-16).
+    /// has colours (owner, 2026-11-27), then Day and Night, while any pair
+    /// is listed (owner, 2026-12-16), then Hidden last, while the person has
+    /// hidden any.
     private var categoryOptions: [PillOption] {
         [PillOption("All", L("All", ctx: "filter"))]
             + store.categories.map { PillOption($0, categoryTitle($0)) }
             + (store.hasColorOptions ? [PillOption(HostedColors.section, categoryTitle(HostedColors.section))] : [])
             + (store.hasDayNight ? [PillOption(HostedDayNight.section, categoryTitle(HostedDayNight.section))] : [])
+            + (store.hasHidden ? [PillOption(HiddenWallpapers.section, categoryTitle(HiddenWallpapers.section))] : [])
     }
 
     private var categorySelection: Binding<String> {
@@ -330,13 +339,14 @@ struct ExploreView: View {
     /// Cards carry the Library's trash button rather than a right-click menu.
     /// A wallpaper you downloaded can be sent away from here the same way it
     /// can from the Library, through the same confirmation, and the menu that
-    /// used to be the only route to it is gone (owner, 2026-08-24).
+    /// used to be the only route to it is gone (owner, 2026-08-24). The menu
+    /// they have now only hides a card, or shows it again.
     private var grid: some View {
         LazyVGrid(columns: gridColumns, spacing: 24) {
             ForEach(filtered) { item in
                 WallpaperCard(
                     item: item, persistentTitle: true, showsDelete: true,
-                    alwaysShowsHearts: sort == .mostLoved
+                    alwaysShowsHearts: sort == .mostLoved, canHide: true
                 )
             }
         }
